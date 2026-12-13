@@ -1,0 +1,4 @@
+// Archivo de compilación raíz: la configuración va en app/build.gradle.
+plugins {
+    alias(libs.plugins.android.application) apply false
+}

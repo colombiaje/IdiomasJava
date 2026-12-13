@@ -45,4 +45,8 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 
 ## 6. Pendientes al inicio del chat nuevo
 - Crear cuentas y claves: API de Anthropic y Azure Speech (el usuario las crea; las claves nunca se escriben en el chat ni en el repo).
-- Versión mínima de Android (los dispositivos de prueba son Xiaomi 13T y Pad 5).
+- ~~Versión mínima de Android~~ → decidido 13 dic 2026: minSdk 26 (Android 8), compileSdk/targetSdk 36 (Android 16). Pad 5 = Android 13; 13T Pro = Android 16.
+
+## 7. Estructura inicial (13 dic 2026)
+- Proyecto Gradle estándar (AGP 8.11.1, Gradle 8.14.3, Java 17), módulo `app`, pantalla de inicio con nombre y lema.
+- APK: workflow manual `.github/workflows/build-apk.yml` (Actions → Run workflow). Con los 4 secretos `RELEASE_*` sale release firmado; sin ellos, APK debug.

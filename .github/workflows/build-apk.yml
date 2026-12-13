@@ -1,0 +1,85 @@
+name: Compilar Cratilo (APK)
+
+# Se dispara SOLO a mano: github.com (o app de GitHub) → Actions → este
+# workflow → "Run workflow". Así no se genera un Release por cada commit.
+#
+# Firma: si el repo tiene los 4 secretos RELEASE_* (los mismos de BalanceJava
+# sirven), sale un APK release firmado que se instala encima del anterior.
+# Si faltan, sale un APK debug: sirve para probar, pero cada build trae una
+# firma distinta y hay que desinstalar la versión previa antes de instalarlo.
+on:
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: "Rama a compilar"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write   # para publicar el Release con el APK
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.rama }}
+
+      - name: Validar el Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Dar permiso de ejecución a Gradle
+        run: chmod +x ./gradlew
+
+      - name: Decidir tipo de compilación
+        id: tipo
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            echo "firmado=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "firmado=no" >> "$GITHUB_OUTPUT"
+            echo "### Sin secretos de firma: se compila APK debug" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Compilar APK release firmado
+        if: steps.tipo.outputs.firmado == 'si'
+        run: |
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+          RELEASE_STORE_FILE="$GITHUB_WORKSPACE/release.jks" ./gradlew :app:assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "Cratilo-${{ github.run_number }}.apk"
+
+      - name: Compilar APK debug
+        if: steps.tipo.outputs.firmado == 'no'
+        run: |
+          ./gradlew :app:assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "Cratilo-${{ github.run_number }}-debug.apk"
+
+      - name: Borrar el keystore del runner
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/release.jks"
+
+      - name: Publicar el APK como Release de GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "Cratilo build ${{ github.run_number }} (${{ github.event.inputs.rama }})"
+          body: |
+            APK compilado desde la rama `${{ github.event.inputs.rama }}` (commit ${{ github.sha }}).
+            Firmado: ${{ steps.tipo.outputs.firmado }}.
+
+            Para instalar: abrir este Release en el dispositivo, descargar el .apk y abrirlo.
+          files: Cratilo-*.apk

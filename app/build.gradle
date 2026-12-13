@@ -1,0 +1,60 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Firma del APK release: estas variables solo existen cuando el workflow
+// .github/workflows/build-apk.yml las inyecta desde los secretos del repo.
+// En Android Studio quedan null y el release simplemente sale sin firmar.
+def releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+def releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+def canSignRelease = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+// En CI, versionCode = número de ejecución del workflow (siempre creciente,
+// requisito para instalar un APK encima del anterior). En local, 1.
+def ciVersionCode = System.getenv("APP_VERSION_CODE")
+
+android {
+    namespace 'com.colombiaje.idiomas'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.colombiaje.idiomas"
+        minSdk 26          // Android 8.0
+        targetSdk 36       // Android 16
+        versionCode ciVersionCode ? ciVersionCode.toInteger() : 1
+        versionName "0.1"
+    }
+
+    if (canSignRelease) {
+        signingConfigs {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (canSignRelease) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation libs.appcompat
+    implementation libs.material
+    testImplementation libs.junit
+}
