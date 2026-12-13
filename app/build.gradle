@@ -16,12 +16,12 @@ def ciVersionCode = System.getenv("APP_VERSION_CODE")
 
 android {
     namespace 'com.colombiaje.idiomas'
-    compileSdk 36
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.colombiaje.idiomas"
         minSdk 26          // Android 8.0
-        targetSdk 36       // Android 16
+        targetSdk 35       // Android 15 (sube a 36 al actualizar AGP)
         versionCode ciVersionCode ? ciVersionCode.toInteger() : 1
         versionName "0.1"
     }
