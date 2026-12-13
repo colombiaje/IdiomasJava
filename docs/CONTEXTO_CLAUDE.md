@@ -1,0 +1,48 @@
+# Informe de contexto — App Android de aprendizaje de inglés
+
+Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo).
+
+## 1. Quién y cómo trabajamos
+- Usuario: Jorge (Colombia), hispanohablante, principiante en inglés. Quiere hacerse entender (acepta algo de acento), con la mejor exactitud posible, sobre todo en pronunciación.
+- Método (el de BalanceJava): diagnosticar y explicar opciones antes de cambiar código → cambios conservadores → push a GitHub → build (APK) con enlace en el chat → prueba en dispositivos → informe en puntos numerados con causa raíz → corrección.
+- Dispositivos de prueba: Xiaomi 13T (teléfono) y Xiaomi Pad 5 (tableta).
+- Android Studio: el proyecto también se clona en el computador de Jorge y se mantiene al día con `git pull` cuando haga falta (revisar código, compilar localmente). Desde el inicio el proyecto debe abrir y compilar sin cambios en Android Studio (estructura Gradle estándar, sin claves en el repo).
+- Primero los pendientes pequeños; lo complejo al final. Respuestas breves y directas.
+
+## 2. Antecedente: lector web (ya existe)
+- Repositorio: colombiaje/Idiomas. Lector: `pagina/index.html` (artifact "Lector de inglés: Timeo"). Texto limpio: `ingles/lecturas/platon/timaeus-jowett.json` (Jowett 1871).
+- Funciones: tocar palabra/frase → idea raíz, traducción en contexto, IPA, sílabas, guía para hispanohablantes, ejemplo, etimología, formación, aviso de arcaísmo; botón Sonidos; vocabulario guardado; pestaña Pronunciar (pares mínimos + semáforo por sonido).
+- Principios del método (README del repo): Platón (*Crátilo*): idea raíz y descomposición en sonidos/sílabas; Aristóteles (*Peri Hermeneias*): asociar palabra con la idea antes que con la traducción; palabras siempre dentro de una frase.
+- Límites encontrados (motivo de la app nativa):
+  1. Audio: no suena dentro de la app de Claude en Android; sí en Chrome.
+  2. Pronunciación: el reconocimiento convierte a texto la palabra más probable y "corrige" errores; solo detecta errores que cambian la palabra (~50-60 %).
+- Verificación de exactitud (muestra 13 palabras, `ingles/verificacion/`): IPA 13/13, traducción 13/13, origen etimológico 13/13; 3 fallos en detalles (rutas intermedias, hipótesis dadas como hecho).
+
+## 3. Decisiones tomadas para la app
+- Lenguaje: **Java + Android Studio** (no Flutter: el SDK oficial de Azure es para Java/Android).
+- Esquema **híbrido**:
+  - Diccionario abierto (datos de Wiktionary/kaikki) dentro de la app → IPA y etimología con fuente, gratis y sin internet.
+  - API de Anthropic solo para lo que requiere comprensión: traducción en contexto, idea raíz, frases. Guardar respuestas (caché) para no pagar dos veces. Estimado: USD 5-12/mes con ~50 consultas/día.
+  - Botón **Sonidos** sin API: tabla fija escrita una vez con los ~44 sonidos del inglés (cómo se forma, comparación con español, error típico) + IPA del diccionario + ejemplos con la voz de Android.
+- Audio modelo: TextToSpeech de Android.
+- Evaluación de pronunciación: **Azure Speech – Pronunciation Assessment** (puntaje por fonema, palabra y fluidez). Plan gratuito: 5 horas de audio/mes, compartidas con la transcripción de Azure. Además: grabar la propia voz y compararla con la voz modelo.
+- Podcasts: RSS; usar transcripción del podcast si existe; si no, dos opciones: (1) gratuita dentro del teléfono (por defecto) y (2) Azure si no alcanza o se necesita más precisión. Texto resaltado sincronizado con el audio; tocar palabra → explicación.
+- Música: el usuario carga su audio y sus letras (inglés y, si las tiene, español) obtenidas legalmente; la app sincroniza (archivo LRC, o modo manual de marcar el inicio de cada línea). Tocar palabra/frase → explicación. Claude no suministra letras con derechos ni traduce canciones completas con derechos; canciones de dominio público (antes de 1929): todo disponible.
+- Vocabulario y estadísticas de pronunciación persistentes (SQLite).
+
+## 4. Plan por fases (estimado ~4-6 semanas al ritmo de BalanceJava)
+1. Lector (textos del repo) + TTS + explicaciones (diccionario + Claude con caché) + vocabulario — 1-2 semanas.
+2. Pronunciación con Azure + grabar/comparar + semáforo por sonido — 1 semana.
+3. Podcasts sincronizados — 1-2 semanas.
+4. Música con letra sincronizada — 1 semana.
+
+## 5. Identidad del proyecto (decidido)
+- Repositorio y proyecto de Android Studio: **colombiaje/IdiomasJava**.
+- Identificador de la app (applicationId / paquete): **com.colombiaje.idiomas** (neutro; no cambia aunque cambie el nombre visible).
+- Nombre visible de la app: **Crátilo** (en código y archivos sin tilde: `Cratilo`).
+- Lema en la pantalla de inicio: **Onoma y Rhema** (ὄνομα y ῥῆμα: nombre y verbo; su unión forma el lógos — Platón, *Sofista*; Aristóteles, *Peri Hermeneias*).
+- Nombre alternativo reservado: **Onorema** (búsqueda del 13 dic 2026 sin coincidencias). Antes de publicar en Google Play, verificar marca "Crátilo" en la SIC.
+
+## 6. Pendientes al inicio del chat nuevo
+- Crear cuentas y claves: API de Anthropic y Azure Speech (el usuario las crea; las claves nunca se escriben en el chat ni en el repo).
+- Versión mínima de Android (los dispositivos de prueba son Xiaomi 13T y Pad 5).
