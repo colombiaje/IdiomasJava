@@ -56,3 +56,6 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 - 13T: build 3 instalado (debug); pendiente su prueba y observaciones.
 - Pad 5: corre desde Android Studio (git pull + Run). Los APK debug de GitHub no instalan ("No se instaló la app"); causa no confirmada. Solución prevista: cargar los 4 secretos RELEASE_* (Settings → Secrets and variables → Actions) para tener APK firmado; si se quiere confirmar la causa: `adb install` del APK.
 - CI: un fallo transitorio por límite de Maven Central (HTTP 429); al relanzar pasó.
+
+## 9. Firma (14 dic 2026)
+- Llave propia de Crátilo creada por Jorge (alias `cratilo`, archivo fuera del repo) y cargada en los 4 secretos RELEASE_*. Desde build 5 los APK de GitHub salen release firmados y se instalan encima. Las versiones de Android Studio (firma debug) no se instalan encima de estas: desinstalar antes, o probar con el APK.
