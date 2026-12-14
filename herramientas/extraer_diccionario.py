@@ -12,6 +12,7 @@ Por cada palabra se guarda una lista de entradas (una por categoría gramatical)
   sil silabeo (si Wiktionary lo trae)
   es  traducciones generales al español (sin contexto)
   def primeras definiciones en inglés
+  au  grabaciones de voz humana: lista de [variante, url mp3] (US primero)
   of  lema, si la palabra es una forma de otra (p. ej. guests -> guest)
   et  etimología (texto de Wiktionary, recortado)
 Fuente: Wiktionary (CC BY-SA), vía kaikki.org.
@@ -74,6 +75,27 @@ def compactar(e):
         # US primero, luego UK, luego el resto
         orden = {"US": 0, "UK": 1, "": 2}
         out["ipa"] = sorted(ipas, key=lambda x: orden.get(x[0], 3))[:4]
+
+    # Grabaciones de voz humana (Wikimedia Commons)
+    audios, vistos = [], set()
+    for s in e.get("sounds", []) or []:
+        url = s.get("mp3_url") or s.get("ogg_url")
+        if not url or url in vistos:
+            continue
+        nombre = (s.get("audio") or url).lower()
+        v = variante(s.get("tags"))
+        if not v:
+            if "en-us" in nombre or "en-us-" in nombre:
+                v = "US"
+            elif "en-uk" in nombre or "en-gb" in nombre:
+                v = "UK"
+        if v not in ("US", "UK"):
+            continue
+        vistos.add(url)
+        audios.append([v, url])
+    if audios:
+        orden = {"US": 0, "UK": 1}
+        out["au"] = sorted(audios, key=lambda x: orden[x[0]])[:2]
 
     for h in e.get("hyphenations", []) or []:
         partes = h.get("parts")
