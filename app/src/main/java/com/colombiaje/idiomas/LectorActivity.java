@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -37,32 +38,41 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lector (fase 1, paso 1): muestra el Timeo por párrafos. Tocar una palabra
- * la selecciona, la pronuncia con la voz de Android y muestra su frase.
- * Botones: repetir palabra, leer frase, leer párrafo; interruptor "Lento".
- * Recuerda el párrafo donde se quedó.
+ * Lector (fase 1): muestra el Timeo por párrafos.
+ * - Tocar una palabra: se resalta y se pronuncia.
+ * - Frase / Párrafo: se resalta el tramo y, mientras suena, se marca la
+ *   palabra que se está leyendo.
+ * - Al volver a entrar queda resaltado lo último y la lista se ubica allí.
  */
 public class LectorActivity extends AppCompatActivity {
 
     private static final String ARCHIVO = "lecturas/timaeus-jowett.json";
     private static final String PREFS = "lector";
-    private static final String KEY_POSICION = "posicion_timeo";
-    private static final int COLOR_SELECCION = 0x66FFC107; // ámbar translúcido
+    private static final String K_PARRAFO = "timeo_parrafo";
+    private static final String K_INICIO = "timeo_inicio";
+    private static final String K_FIN = "timeo_fin";
+    private static final String K_PALABRA_INI = "timeo_palabra_ini";
+    private static final String K_PALABRA_FIN = "timeo_palabra_fin";
+
+    private static final int COLOR_TRAMO = 0x40FFC107;    // frase/párrafo
+    private static final int COLOR_PALABRA = 0x80FFC107;  // palabra elegida
+    private static final int COLOR_LEYENDO = 0xB0FF9800;  // palabra que suena
 
     private final List<String> parrafos = new ArrayList<>();
-    private RecyclerView lista;
     private LinearLayoutManager layoutManager;
     private ParrafoAdapter adapter;
 
     private TextToSpeech tts;
     private boolean ttsListo = false;
 
-    private TextView tvPalabra, tvFrase;
+    private TextView tvPalabra;
     private MaterialSwitch swLento;
 
-    // Selección actual
-    private int selParrafo = -1, selInicio = -1, selFin = -1;
-    private String selPalabra = null, selFrase = null;
+    // Estado del resaltado (todo dentro del mismo párrafo)
+    private int selParrafo = -1;
+    private int palIni = -1, palFin = -1;       // palabra elegida
+    private int tramoIni = -1, tramoFin = -1;   // frase o párrafo leído
+    private int leyIni = -1, leyFin = -1;       // palabra que suena ahora
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,32 +80,30 @@ public class LectorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_lector);
 
         tvPalabra = findViewById(R.id.tvPalabra);
-        tvFrase = findViewById(R.id.tvFrase);
         swLento = findViewById(R.id.swLento);
         Button btnPalabra = findViewById(R.id.btnPalabra);
         Button btnFrase = findViewById(R.id.btnFrase);
         Button btnParrafo = findViewById(R.id.btnParrafo);
         Button btnDetener = findViewById(R.id.btnDetener);
 
-        btnPalabra.setOnClickListener(v -> hablar(selPalabra));
-        btnFrase.setOnClickListener(v -> hablar(selFrase));
-        btnParrafo.setOnClickListener(v ->
-                hablar(selParrafo >= 0 ? parrafos.get(selParrafo) : null));
-        btnDetener.setOnClickListener(v -> { if (tts != null) tts.stop(); });
+        btnPalabra.setOnClickListener(v -> leerPalabra());
+        btnFrase.setOnClickListener(v -> leerFrase());
+        btnParrafo.setOnClickListener(v -> leerParrafo());
+        btnDetener.setOnClickListener(v -> detener());
 
         cargarTexto();
 
-        lista = findViewById(R.id.listaParrafos);
+        RecyclerView lista = findViewById(R.id.listaParrafos);
         layoutManager = new LinearLayoutManager(this);
         lista.setLayoutManager(layoutManager);
         adapter = new ParrafoAdapter();
         lista.setAdapter(adapter);
 
-        int pos = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_POSICION, 0);
-        if (pos > 0 && pos < parrafos.size()) layoutManager.scrollToPosition(pos);
-
+        restaurarEstado();
         iniciarVoz();
     }
+
+    // ---- Texto ----
 
     private void cargarTexto() {
         try (InputStream in = getAssets().open(ARCHIVO)) {
@@ -112,6 +120,90 @@ public class LectorActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Frase = tramo entre signos que cierran una idea: . ? ! ; :
+     * (en Jowett muchas oraciones ocupan un párrafo entero unidas por ';').
+     */
+    private static int[] rangoFrase(String t, int offset) {
+        int ini = offset;
+        while (ini > 0 && !esCorte(t, ini - 1)) ini--;
+        int fin = offset;
+        while (fin < t.length() && !esCorte(t, fin)) fin++;
+        if (fin < t.length()) fin++; // incluye el signo
+        while (ini < fin && Character.isWhitespace(t.charAt(ini))) ini++;
+        while (fin > ini && Character.isWhitespace(t.charAt(fin - 1))) fin--;
+        return new int[]{ini, fin};
+    }
+
+    private static boolean esCorte(String t, int i) {
+        char c = t.charAt(i);
+        if (c == ';' || c == '?' || c == '!') return true;
+        if (c == '.' || c == ':') {
+            // Solo si sigue espacio o fin de texto
+            return i + 1 >= t.length() || Character.isWhitespace(t.charAt(i + 1));
+        }
+        return false;
+    }
+
+    // ---- Acciones ----
+
+    private void seleccionarPalabra(int parrafo, int inicio, int fin) {
+        int anterior = selParrafo;
+        selParrafo = parrafo;
+        palIni = inicio;
+        palFin = fin;
+        tramoIni = tramoFin = -1;
+        leyIni = leyFin = -1;
+        tvPalabra.setText(parrafos.get(parrafo).substring(inicio, fin));
+        if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
+        adapter.notifyItemChanged(parrafo);
+        leerPalabra();
+    }
+
+    private boolean haySeleccion() {
+        if (selParrafo < 0 || palIni < 0) {
+            Toast.makeText(this, R.string.toque_palabra, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        return true;
+    }
+
+    private void leerPalabra() {
+        if (!haySeleccion()) return;
+        tramoIni = tramoFin = -1;
+        adapter.notifyItemChanged(selParrafo);
+        hablar(selParrafo, palIni, palFin);
+    }
+
+    private void leerFrase() {
+        if (!haySeleccion()) return;
+        int[] r = rangoFrase(parrafos.get(selParrafo), palIni);
+        tramoIni = r[0];
+        tramoFin = r[1];
+        adapter.notifyItemChanged(selParrafo);
+        hablar(selParrafo, tramoIni, tramoFin);
+    }
+
+    private void leerParrafo() {
+        if (!haySeleccion()) return;
+        tramoIni = 0;
+        tramoFin = parrafos.get(selParrafo).length();
+        adapter.notifyItemChanged(selParrafo);
+        hablar(selParrafo, tramoIni, tramoFin);
+    }
+
+    private void detener() {
+        if (tts != null) tts.stop();
+        limpiarLectura();
+    }
+
+    private void limpiarLectura() {
+        leyIni = leyFin = -1;
+        if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+    }
+
+    // ---- Voz ----
+
     private void iniciarVoz() {
         tts = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) {
@@ -126,70 +218,108 @@ public class LectorActivity extends AppCompatActivity {
                 } catch (Exception ignored) { }
                 return;
             }
+            tts.setOnUtteranceProgressListener(new Progreso());
             ttsListo = true;
         });
     }
 
-    private void hablar(String texto) {
-        if (texto == null || texto.isEmpty()) {
-            Toast.makeText(this, R.string.toque_palabra, Toast.LENGTH_SHORT).show();
-            return;
-        }
+    /**
+     * Pronuncia el tramo [ini, fin) del párrafo. Si es más largo que el límite
+     * del motor de voz, se parte por frases. El id de cada trozo lleva su
+     * posición para poder marcar la palabra que suena.
+     */
+    private void hablar(int parrafo, int ini, int fin) {
         if (!ttsListo) {
             Toast.makeText(this, R.string.voz_no_lista, Toast.LENGTH_SHORT).show();
             return;
         }
-        tts.setSpeechRate(swLento.isChecked() ? 0.6f : 1.0f);
-        // TTS de Android limita la longitud de cada enunciado: se parte por frases.
-        int max = TextToSpeech.getMaxSpeechInputLength();
-        tts.stop();
-        if (texto.length() <= max) {
-            tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "u0");
-            return;
-        }
-        BreakIterator it = BreakIterator.getSentenceInstance(Locale.US);
-        it.setText(texto);
-        int ini = it.first(), k = 0;
-        for (int fin = it.next(); fin != BreakIterator.DONE; ini = fin, fin = it.next()) {
-            tts.speak(texto.substring(ini, fin), TextToSpeech.QUEUE_ADD, null, "u" + (k++));
-        }
-    }
-
-    private void seleccionar(int parrafo, int inicio, int fin) {
-        int anterior = selParrafo;
         String texto = parrafos.get(parrafo);
-        selParrafo = parrafo;
-        selInicio = inicio;
-        selFin = fin;
-        selPalabra = texto.substring(inicio, fin);
-        selFrase = fraseQueContiene(texto, inicio);
+        tts.stop();
+        leyIni = leyFin = -1;
+        tts.setSpeechRate(swLento.isChecked() ? 0.6f : 1.0f);
 
-        tvPalabra.setText(selPalabra);
-        tvFrase.setText(selFrase);
-        hablar(selPalabra);
-
-        if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
-        adapter.notifyItemChanged(parrafo);
+        int max = TextToSpeech.getMaxSpeechInputLength() - 1;
+        List<int[]> trozos = new ArrayList<>();
+        int a = ini;
+        while (a < fin) {
+            int b = a;
+            while (b < fin) {
+                int[] r = rangoFrase(texto, b);
+                int siguiente = Math.min(fin, Math.max(r[1], b + 1));
+                if (siguiente - a > max && b > a) break;
+                b = Math.min(siguiente, a + max);
+            }
+            trozos.add(new int[]{a, b});
+            a = b;
+        }
+        for (int i = 0; i < trozos.size(); i++) {
+            int[] t = trozos.get(i);
+            boolean ultimo = i == trozos.size() - 1;
+            String id = parrafo + ":" + t[0] + ":" + (ultimo ? "f" : "m");
+            tts.speak(texto.substring(t[0], t[1]), TextToSpeech.QUEUE_ADD, null, id);
+        }
     }
 
-    private static String fraseQueContiene(String texto, int offset) {
-        BreakIterator it = BreakIterator.getSentenceInstance(Locale.US);
-        it.setText(texto);
-        int fin = it.following(offset);
-        int ini = it.previous();
-        if (fin == BreakIterator.DONE) fin = texto.length();
-        if (ini == BreakIterator.DONE) ini = 0;
-        return texto.substring(ini, fin).trim();
+    private class Progreso extends UtteranceProgressListener {
+        @Override public void onStart(String id) { }
+
+        @Override
+        public void onRangeStart(String id, int start, int end, int frame) {
+            String[] p = id.split(":");
+            int parrafo = Integer.parseInt(p[0]);
+            int base = Integer.parseInt(p[1]);
+            runOnUiThread(() -> {
+                if (parrafo != selParrafo) return;
+                leyIni = base + start;
+                leyFin = base + end;
+                adapter.notifyItemChanged(parrafo);
+            });
+        }
+
+        @Override
+        public void onDone(String id) {
+            if (id.endsWith(":f")) runOnUiThread(LectorActivity.this::limpiarLectura);
+        }
+
+        @Override
+        public void onError(String id) {
+            runOnUiThread(LectorActivity.this::limpiarLectura);
+        }
+    }
+
+    // ---- Guardar / restaurar dónde quedó ----
+
+    private void restaurarEstado() {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        int p = sp.getInt(K_PARRAFO, -1);
+        if (p < 0 || p >= parrafos.size()) return;
+        int len = parrafos.get(p).length();
+        int pi = sp.getInt(K_PALABRA_INI, -1), pf = sp.getInt(K_PALABRA_FIN, -1);
+        int ti = sp.getInt(K_INICIO, -1), tf = sp.getInt(K_FIN, -1);
+        if (pi < 0 || pf > len || pi >= pf) return;
+        selParrafo = p;
+        palIni = pi;
+        palFin = pf;
+        if (ti >= 0 && tf <= len && ti < tf) {
+            tramoIni = ti;
+            tramoFin = tf;
+        }
+        tvPalabra.setText(parrafos.get(p).substring(pi, pf));
+        layoutManager.scrollToPositionWithOffset(p, 0);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (layoutManager != null) {
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                    .putInt(KEY_POSICION, layoutManager.findFirstVisibleItemPosition())
-                    .apply();
-        }
+        if (tts != null) tts.stop();
+        leyIni = leyFin = -1;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(K_PARRAFO, selParrafo)
+                .putInt(K_PALABRA_INI, palIni)
+                .putInt(K_PALABRA_FIN, palFin)
+                .putInt(K_INICIO, tramoIni)
+                .putInt(K_FIN, tramoFin)
+                .apply();
     }
 
     @Override
@@ -237,7 +367,7 @@ public class LectorActivity extends AppCompatActivity {
                     @Override
                     public void onClick(@NonNull View widget) {
                         int pos = h.getBindingAdapterPosition();
-                        if (pos != RecyclerView.NO_POSITION) seleccionar(pos, a, b);
+                        if (pos != RecyclerView.NO_POSITION) seleccionarPalabra(pos, a, b);
                     }
 
                     @Override
@@ -246,9 +376,18 @@ public class LectorActivity extends AppCompatActivity {
                     }
                 }, a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-            if (position == selParrafo && selInicio >= 0) {
-                sp.setSpan(new BackgroundColorSpan(COLOR_SELECCION), selInicio, selFin,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (position == selParrafo) {
+                if (tramoIni >= 0) {
+                    sp.setSpan(new BackgroundColorSpan(COLOR_TRAMO), tramoIni, tramoFin,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                } else if (palIni >= 0) {
+                    sp.setSpan(new BackgroundColorSpan(COLOR_PALABRA), palIni, palFin,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                if (leyIni >= 0 && leyFin <= texto.length() && leyIni < leyFin) {
+                    sp.setSpan(new BackgroundColorSpan(COLOR_LEYENDO), leyIni, leyFin,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
             }
             h.tv.setText(sp);
         }
