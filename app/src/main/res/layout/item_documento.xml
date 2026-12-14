@@ -22,11 +22,15 @@
 
         <TextView
             android:id="@+id/tvFormato"
-            android:layout_width="56dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@color/primario_contenedor"
             android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="64dp"
+            android:paddingStart="6dp"
             android:paddingTop="6dp"
+            android:paddingEnd="6dp"
             android:paddingBottom="6dp"
             android:textColor="@color/primario"
             android:textSize="11sp"
