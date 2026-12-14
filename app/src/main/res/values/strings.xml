@@ -37,4 +37,10 @@
     <string name="seleccion_libre">Selección libre</string>
     <string name="seleccion_mismo_parrafo">El inicio y el final deben estar en el mismo párrafo</string>
     <string name="panel_manija">Subir o bajar el panel</string>
+
+    <!-- Fuente del audio -->
+    <string name="audio_humano">🔊 Voz humana (%1$s) · Wikimedia Commons</string>
+    <string name="audio_cargando">🔊 Descargando voz humana (%1$s)…</string>
+    <string name="audio_sintetico">🔈 Voz sintética de Android (no hay grabación humana)</string>
+    <string name="audio_sin_red">🔈 Voz sintética de Android (no se pudo descargar la grabación)</string>
 </resources>

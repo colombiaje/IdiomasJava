@@ -78,6 +78,29 @@ public class Diccionario {
         return null;
     }
 
+    /**
+     * Grabación de voz humana de la palabra exacta (no la del lema, que se
+     * pronuncia distinto): {variante, url} o null. US primero.
+     */
+    public static synchronized String[] audioDe(String palabra) {
+        JSONArray entradas = buscar(palabra);
+        if (entradas == null) return null;
+        String[] uk = null;
+        for (int k = 0; k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            JSONArray au = e == null ? null : e.optJSONArray("au");
+            if (au == null) continue;
+            for (int j = 0; j < au.length(); j++) {
+                JSONArray par = au.optJSONArray(j);
+                if (par == null) continue;
+                String[] r = {par.optString(0), par.optString(1)};
+                if ("US".equals(r[0])) return r;
+                if (uk == null) uk = r;
+            }
+        }
+        return uk;
+    }
+
     /** Texto con formato para el panel de explicación. */
     public static CharSequence explicar(Context ctx, String palabra) {
         SpannableStringBuilder sb = new SpannableStringBuilder();

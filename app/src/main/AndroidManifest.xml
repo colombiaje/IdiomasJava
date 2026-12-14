@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Descargar las grabaciones de voz humana (Wikimedia) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android 11+: necesario para encontrar el motor de voz (texto a voz) -->
     <queries>
         <intent>

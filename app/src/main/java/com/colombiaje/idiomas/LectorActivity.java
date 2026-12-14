@@ -73,6 +73,8 @@ public class LectorActivity extends AppCompatActivity {
 
     private TextView tvPalabra;
     private TextView tvExplicacion;
+    private TextView tvFuenteAudio;
+    private VozHumana vozHumana;
     private android.widget.ScrollView scrollExplicacion;
     private MaterialButtonToggleGroup grupoVelocidad;
 
@@ -100,6 +102,8 @@ public class LectorActivity extends AppCompatActivity {
 
         tvPalabra = findViewById(R.id.tvPalabra);
         tvExplicacion = findViewById(R.id.tvExplicacion);
+        tvFuenteAudio = findViewById(R.id.tvFuenteAudio);
+        vozHumana = new VozHumana(this);
         scrollExplicacion = findViewById(R.id.scrollExplicacion);
         // El diccionario se carga en segundo plano (varios MB)
         new Thread(() -> {
@@ -211,7 +215,31 @@ public class LectorActivity extends AppCompatActivity {
         tramoIni = tramoFin = -1;
         tramoLibre = false;
         adapter.notifyItemChanged(selParrafo);
-        hablar(selParrafo, palIni, palFin);
+        final int p = selParrafo, a = palIni, b = palFin;
+        String[] audio = Diccionario.audioDe(parrafos.get(p).substring(a, b));
+        if (audio == null) {
+            tvFuenteAudio.setText(R.string.audio_sintetico);
+            hablar(p, a, b);
+            return;
+        }
+        if (tts != null) tts.stop();
+        tvFuenteAudio.setText(getString(R.string.audio_cargando, audio[0]));
+        vozHumana.reproducir(audio[1], velocidadHumana(), ok -> {
+            if (ok) {
+                tvFuenteAudio.setText(getString(R.string.audio_humano, audio[0]));
+            } else {
+                tvFuenteAudio.setText(R.string.audio_sin_red);
+                hablar(p, a, b);
+            }
+        });
+    }
+
+    /** Grabación humana: se reproduce más lenta sin cambiar el tono. */
+    private float velocidadHumana() {
+        int id = grupoVelocidad.getCheckedButtonId();
+        if (id == R.id.btnLento) return 0.5f;
+        if (id == R.id.btnMedio) return 0.75f;
+        return 1.0f;
     }
 
     private void leerFrase() {
@@ -239,6 +267,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void detener() {
         if (tts != null) tts.stop();
+        if (vozHumana != null) vozHumana.detener();
         limpiarLectura();
     }
 
@@ -424,6 +453,8 @@ public class LectorActivity extends AppCompatActivity {
             return;
         }
         String texto = parrafos.get(parrafo);
+        vozHumana.detener();
+        if (fin - ini > 0 && !(ini == palIni && fin == palFin)) tvFuenteAudio.setText("");
         leyIni = leyFin = -1;
         clIni = clFin = -1;
         tts.setSpeechRate(velocidad());
@@ -539,6 +570,7 @@ public class LectorActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         if (tts != null) tts.stop();
+        if (vozHumana != null) vozHumana.detener();
         leyIni = leyFin = -1;
         clIni = clFin = -1;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
