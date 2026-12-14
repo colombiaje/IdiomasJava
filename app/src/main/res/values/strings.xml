@@ -2,4 +2,20 @@
     <string name="app_name">Crátilo</string>
     <string name="lema">Onoma y Rhema</string>
     <string name="lema_griego">ὄνομα καὶ ῥῆμα</string>
+
+    <!-- Inicio -->
+    <string name="btn_leer_timeo">Leer: Timeo (Platón)</string>
+
+    <!-- Lector -->
+    <string name="titulo_timeo">Timaeus — Plato (trad. Jowett)</string>
+    <string name="toque_palabra">Toque una palabra</string>
+    <string name="lento">Lento</string>
+    <string name="btn_palabra">Palabra</string>
+    <string name="btn_frase">Frase</string>
+    <string name="btn_parrafo">Párrafo</string>
+    <string name="btn_detener">Detener</string>
+    <string name="voz_no_disponible">La voz de Android no está disponible en este equipo.</string>
+    <string name="voz_falta_ingles">Falta la voz en inglés: instálela en Ajustes de texto a voz.</string>
+    <string name="voz_no_lista">La voz todavía se está cargando…</string>
+    <string name="error_texto">No se pudo cargar el texto: %1$s</string>
 </resources>
