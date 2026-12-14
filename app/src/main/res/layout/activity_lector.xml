@@ -64,19 +64,111 @@
             app:strokeColor="@color/encabezado_lema" />
     </LinearLayout>
 
-    <!-- 2. Título de la obra -->
-    <TextView
+    <!-- 2. Título de la obra, con buscador -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/titulo_fondo"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="6dp"
-        android:text="@string/titulo_timeo"
-        android:textAppearance="?attr/textAppearanceTitleSmall"
-        android:textColor="@color/titulo_texto"
-        android:textStyle="italic" />
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="@string/titulo_timeo"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="@color/titulo_texto"
+            android:textStyle="italic" />
+
+        <Button
+            android:id="@+id/btnBuscar"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:text="@string/btn_buscar"
+            android:textColor="@color/titulo_texto" />
+    </LinearLayout>
+
+    <!-- Barra de búsqueda (oculta hasta pulsar Buscar) -->
+    <LinearLayout
+        android:id="@+id/barraBusqueda"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/titulo_fondo"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+
+        <EditText
+            android:id="@+id/etBuscar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/buscar_pista"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvConteo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:gravity="center"
+            android:textColor="@color/titulo_texto" />
+
+        <Button
+            android:id="@+id/btnAnterior"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/buscar_anterior"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="▲"
+            android:textColor="@color/titulo_texto" />
+
+        <Button
+            android:id="@+id/btnSiguiente"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/buscar_siguiente"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="▼"
+            android:textColor="@color/titulo_texto" />
+
+        <Button
+            android:id="@+id/btnCerrarBusqueda"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/buscar_cerrar"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="✕"
+            android:textColor="@color/titulo_texto" />
+    </LinearLayout>
 
     <!-- 3. Lectura -->
     <androidx.recyclerview.widget.RecyclerView

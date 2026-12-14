@@ -43,4 +43,13 @@
     <string name="audio_cargando">🔊 Descargando voz humana (%1$s)…</string>
     <string name="audio_sintetico">🔈 Voz sintética de Android (no hay grabación humana)</string>
     <string name="audio_sin_red">🔈 Voz sintética de Android (no se pudo descargar la grabación)</string>
+
+    <!-- Buscador -->
+    <string name="btn_buscar">🔍 Buscar</string>
+    <string name="buscar_pista">Buscar en el texto</string>
+    <string name="buscar_anterior">Anterior</string>
+    <string name="buscar_siguiente">Siguiente</string>
+    <string name="buscar_cerrar">Cerrar búsqueda</string>
+    <string name="buscar_conteo">%1$d/%2$d</string>
+    <string name="buscar_sin_resultados">0</string>
 </resources>

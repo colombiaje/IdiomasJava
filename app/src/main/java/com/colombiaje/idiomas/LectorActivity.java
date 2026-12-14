@@ -63,6 +63,8 @@ public class LectorActivity extends AppCompatActivity {
     private static final int COLOR_CLAUSULA = 0x70FF9800; // cláusula que suena
     private static final int COLOR_LEYENDO = 0xC0FF9800;  // palabra que suena
     private static final int COLOR_MARCA = 0x8066BB6A;    // inicio de selección libre (verde)
+    private static final int COLOR_HALLAZGO = 0x5542A5F5;  // coincidencias de búsqueda (azul claro)
+    private static final int COLOR_HALLAZGO_ACTUAL = 0xB01E88E5; // coincidencia actual
 
     private final List<String> parrafos = new ArrayList<>();
     private LinearLayoutManager layoutManager;
@@ -88,6 +90,12 @@ public class LectorActivity extends AppCompatActivity {
     private int marcaParrafo = -1, marcaIni = -1, marcaFin = -1;
     private boolean tramoLibre = false;
 
+    // Búsqueda: coincidencias {párrafo, inicio, fin}
+    private final List<int[]> hallazgos = new ArrayList<>();
+    private int hallazgoActual = -1;
+    private android.widget.EditText etBuscar;
+    private TextView tvConteo;
+
     // Panel de consulta: bajo (inicial) o subido
     private boolean panelSubido = false;
     private int altoPanelBajo;
@@ -99,6 +107,7 @@ public class LectorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_lector);
         aplicarMargenesDelSistema();
         prepararManija();
+        prepararBuscador();
 
         tvPalabra = findViewById(R.id.tvPalabra);
         tvExplicacion = findViewById(R.id.tvExplicacion);
@@ -331,6 +340,85 @@ public class LectorActivity extends AppCompatActivity {
         if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
         adapter.notifyItemChanged(parrafo);
         Toast.makeText(this, R.string.seleccion_inicio, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- Buscador ----
+
+    private void prepararBuscador() {
+        View barra = findViewById(R.id.barraBusqueda);
+        etBuscar = findViewById(R.id.etBuscar);
+        tvConteo = findViewById(R.id.tvConteo);
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+
+        findViewById(R.id.btnBuscar).setOnClickListener(v -> {
+            barra.setVisibility(View.VISIBLE);
+            etBuscar.requestFocus();
+            imm.showSoftInput(etBuscar, 0);
+        });
+        findViewById(R.id.btnCerrarBusqueda).setOnClickListener(v -> {
+            imm.hideSoftInputFromWindow(etBuscar.getWindowToken(), 0);
+            etBuscar.setText("");
+            barra.setVisibility(View.GONE);
+        });
+        findViewById(R.id.btnSiguiente).setOnClickListener(v -> irAHallazgo(hallazgoActual + 1));
+        findViewById(R.id.btnAnterior).setOnClickListener(v -> irAHallazgo(hallazgoActual - 1));
+        etBuscar.setOnEditorActionListener((v, actionId, ev) -> {
+            imm.hideSoftInputFromWindow(etBuscar.getWindowToken(), 0);
+            irAHallazgo(hallazgoActual + 1);
+            return true;
+        });
+        etBuscar.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                buscar(e.toString());
+            }
+        });
+    }
+
+    /** Busca sin distinguir mayúsculas; marca todas y va a la primera visible. */
+    private void buscar(String q) {
+        java.util.Set<Integer> tocados = new java.util.HashSet<>();
+        for (int[] h : hallazgos) tocados.add(h[0]);
+        hallazgos.clear();
+        hallazgoActual = -1;
+        String b = q.trim().toLowerCase(Locale.ROOT);
+        if (b.length() >= 2) {
+            for (int p = 0; p < parrafos.size(); p++) {
+                String t = parrafos.get(p).toLowerCase(Locale.ROOT);
+                int i = t.indexOf(b);
+                while (i >= 0) {
+                    hallazgos.add(new int[]{p, i, i + b.length()});
+                    tocados.add(p);
+                    i = t.indexOf(b, i + b.length());
+                }
+            }
+        }
+        for (int p : tocados) adapter.notifyItemChanged(p);
+        if (hallazgos.isEmpty()) {
+            tvConteo.setText(b.length() >= 2 ? getString(R.string.buscar_sin_resultados) : "");
+            return;
+        }
+        // Primera coincidencia desde donde se está leyendo
+        int desde = Math.max(0, layoutManager.findFirstVisibleItemPosition());
+        int k = 0;
+        while (k < hallazgos.size() && hallazgos.get(k)[0] < desde) k++;
+        irAHallazgo(k < hallazgos.size() ? k : 0);
+    }
+
+    private void irAHallazgo(int k) {
+        if (hallazgos.isEmpty()) return;
+        int n = hallazgos.size();
+        k = ((k % n) + n) % n; // da la vuelta
+        int anterior = hallazgoActual >= 0 && hallazgoActual < n ? hallazgos.get(hallazgoActual)[0] : -1;
+        hallazgoActual = k;
+        int p = hallazgos.get(k)[0];
+        if (anterior >= 0 && anterior != p) adapter.notifyItemChanged(anterior);
+        adapter.notifyItemChanged(p);
+        tvConteo.setText(getString(R.string.buscar_conteo, k + 1, n));
+        layoutManager.scrollToPositionWithOffset(p, 0);
     }
 
     // ---- Pantalla: barras del sistema y panel ----
@@ -643,6 +731,13 @@ public class LectorActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH h, int position) {
             String texto = parrafos.get(position);
             SpannableString sp = new SpannableString(texto);
+            for (int k = 0; k < hallazgos.size(); k++) {
+                int[] hz = hallazgos.get(k);
+                if (hz[0] != position) continue;
+                sp.setSpan(new BackgroundColorSpan(k == hallazgoActual
+                                ? COLOR_HALLAZGO_ACTUAL : COLOR_HALLAZGO), hz[1], hz[2],
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             if (position == marcaParrafo && marcaIni >= 0) {
                 sp.setSpan(new BackgroundColorSpan(COLOR_MARCA), marcaIni, marcaFin,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
