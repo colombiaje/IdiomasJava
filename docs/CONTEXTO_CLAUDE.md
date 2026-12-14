@@ -66,3 +66,7 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 - Palabra: voz humana Wikimedia (US/UK), descarga una vez, velocidad sin cambiar el tono (0.5/0.75/1x). Se descartan grabaciones que son frases ("was" débil = "I was there").
 - Biblioteca: Timeo + documentos importados (TXT, EPUB, PDF con texto, DOCX, HTML) por selector del sistema o Compartir → Crátilo (también enlaces web). Posición por documento. .doc antiguo y PDF escaneado: no.
 - Siguiente: diccionario opción C (diccionario completo descargable una vez + consulta en línea si falta). Después: Claude (traducción en contexto, idea raíz) y Azure (voz neuronal lenta para frases, evaluación de pronunciación).
+
+## 11. Ideas anotadas para el desarrollo
+- (14 dic 2026, Jorge) Pequeña base de datos de enlaces para buscar libros y documentos de interés o científicos en internet (p. ej. Project Gutenberg, Standard Ebooks, arXiv, etc.), mostrada en un panel inferior desplegable hacia arriba para tocarlos. Pendiente de definir la lista y si el usuario puede agregar enlaces.
+- Formatos: preferir EPUB sobre PDF (el EPUB trae los párrafos/versos marcados; el PDF se adivina por posición).

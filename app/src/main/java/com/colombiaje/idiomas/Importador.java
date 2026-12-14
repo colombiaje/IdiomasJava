@@ -149,20 +149,49 @@ public class Importador {
         r.titulo = d.title();
         d.select("script, style, nav, header, footer, aside, noscript, form, figure").remove();
         bloques(d.body() != null ? d.body() : d, r.parrafos);
+        recortarGutenberg(r.parrafos);
         return r;
     }
 
+    /** Quita lo anterior a "*** START OF …" y desde "*** END OF …" (cabecera y licencia). */
+    static void recortarGutenberg(List<String> ps) {
+        int fin = -1;
+        for (int i = 0; i < ps.size(); i++) {
+            if (ps.get(i).contains("*** END OF")) {
+                fin = i;
+                break;
+            }
+        }
+        if (fin >= 0) ps.subList(fin, ps.size()).clear();
+        int ini = -1;
+        for (int i = 0; i < ps.size(); i++) {
+            if (ps.get(i).contains("*** START OF")) {
+                ini = i;
+                break;
+            }
+        }
+        if (ini >= 0) ps.subList(0, ini + 1).clear();
+    }
+
+    /** Marca de salto de línea (<br>) que sobrevive a la normalización de espacios de jsoup. */
+    private static final String SALTO = "\u2028";
+
     private static void bloques(Element raiz, List<String> out) {
+        // Los <br> separan versos o líneas: cada uno queda como su propio párrafo
+        for (Element br : raiz.select("br")) br.replaceWith(new org.jsoup.nodes.TextNode(SALTO));
+        raiz.select("#pg-header, #pg-footer, .pg-boilerplate").remove(); // Gutenberg
         Elements els = raiz.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, dd, dt");
         for (Element e : els) {
             // Evita duplicar: si contiene otros bloques, se toman los de adentro
             if (e.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, dd, dt").size() > 1) continue;
-            String t = e.text().trim();
-            if (!t.isEmpty()) out.add(t);
+            for (String linea : e.text().split(SALTO)) {
+                String t = linea.trim();
+                if (!t.isEmpty()) out.add(t);
+            }
         }
         if (out.isEmpty()) {
             for (String l : raiz.wholeText().split("\n\\s*\n")) {
-                String t = l.replaceAll("\\s+", " ").trim();
+                String t = l.replace(SALTO, " ").replaceAll("\\s+", " ").trim();
                 if (!t.isEmpty()) out.add(t);
             }
         }
@@ -199,6 +228,7 @@ public class Importador {
             d.select("script, style, nav").remove();
             if (d.body() != null) bloques(d.body(), r.parrafos);
         }
+        recortarGutenberg(r.parrafos);
         return r;
     }
 
