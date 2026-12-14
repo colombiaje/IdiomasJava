@@ -15,5 +15,6 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnLeerTimeo).setOnClickListener(v ->
                 startActivity(new Intent(this, LectorActivity.class)));
+        findViewById(R.id.btnSalirApp).setOnClickListener(v -> finishAffinity());
     }
 }

@@ -10,7 +10,10 @@
     <!-- Lector -->
     <string name="titulo_timeo">Timaeus — Plato (trad. Jowett)</string>
     <string name="toque_palabra">Toque una palabra</string>
-    <string name="lento">Lento</string>
+    <string name="vel_lento">Lento</string>
+    <string name="vel_medio">Medio</string>
+    <string name="vel_normal">Normal</string>
+    <string name="btn_salir">Salir</string>
     <string name="btn_palabra">Palabra</string>
     <string name="btn_frase">Frase</string>
     <string name="btn_parrafo">Párrafo</string>

@@ -24,7 +24,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -53,6 +53,7 @@ public class LectorActivity extends AppCompatActivity {
     private static final String K_FIN = "timeo_fin";
     private static final String K_PALABRA_INI = "timeo_palabra_ini";
     private static final String K_PALABRA_FIN = "timeo_palabra_fin";
+    private static final String K_VELOCIDAD = "velocidad"; // id del botón elegido
 
     private static final int COLOR_TRAMO = 0x40FFC107;    // frase/párrafo
     private static final int COLOR_PALABRA = 0x80FFC107;  // palabra elegida
@@ -67,7 +68,7 @@ public class LectorActivity extends AppCompatActivity {
     private boolean ttsListo = false;
 
     private TextView tvPalabra;
-    private MaterialSwitch swLento;
+    private MaterialButtonToggleGroup grupoVelocidad;
 
     // Estado del resaltado (todo dentro del mismo párrafo)
     private int selParrafo = -1;
@@ -82,7 +83,10 @@ public class LectorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_lector);
 
         tvPalabra = findViewById(R.id.tvPalabra);
-        swLento = findViewById(R.id.swLento);
+        grupoVelocidad = findViewById(R.id.grupoVelocidad);
+        int vel = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(K_VELOCIDAD, 2);
+        grupoVelocidad.check(vel == 0 ? R.id.btnLento : vel == 1 ? R.id.btnMedio : R.id.btnNormal);
+        findViewById(R.id.btnSalir).setOnClickListener(v -> finish());
         Button btnPalabra = findViewById(R.id.btnPalabra);
         Button btnFrase = findViewById(R.id.btnFrase);
         Button btnParrafo = findViewById(R.id.btnParrafo);
@@ -207,6 +211,19 @@ public class LectorActivity extends AppCompatActivity {
 
     // ---- Voz ----
 
+    /** Lento 0.3 · Medio 0.5 (el "Lento" de la versión 7) · Normal 1.0 */
+    private float velocidad() {
+        int id = grupoVelocidad.getCheckedButtonId();
+        if (id == R.id.btnLento) return 0.3f;
+        if (id == R.id.btnMedio) return 0.5f;
+        return 1.0f;
+    }
+
+    private int nivelVelocidad() {
+        int id = grupoVelocidad.getCheckedButtonId();
+        return id == R.id.btnLento ? 0 : id == R.id.btnMedio ? 1 : 2;
+    }
+
     private void iniciarVoz() {
         tts = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) {
@@ -240,7 +257,7 @@ public class LectorActivity extends AppCompatActivity {
         String texto = parrafos.get(parrafo);
         leyIni = leyFin = -1;
         clIni = clFin = -1;
-        tts.setSpeechRate(swLento.isChecked() ? 0.5f : 1.0f);
+        tts.setSpeechRate(velocidad());
 
         int max = TextToSpeech.getMaxSpeechInputLength() - 1;
         List<int[]> trozos = new ArrayList<>();
@@ -338,6 +355,7 @@ public class LectorActivity extends AppCompatActivity {
                 .putInt(K_PALABRA_FIN, palFin)
                 .putInt(K_INICIO, tramoIni)
                 .putInt(K_FIN, tramoFin)
+                .putInt(K_VELOCIDAD, nivelVelocidad())
                 .apply();
     }
 
