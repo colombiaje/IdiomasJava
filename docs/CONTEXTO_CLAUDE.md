@@ -50,3 +50,9 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 ## 7. Estructura inicial (13 dic 2026)
 - Proyecto Gradle estándar (AGP 8.9.0, Gradle 8.11.1, Java 17 — igual que BalanceJava, que compila en el PC de Jorge), módulo `app`, pantalla de inicio con nombre y lema.
 - APK: workflow manual `.github/workflows/build-apk.yml` (Actions → Run workflow). Con los 4 secretos `RELEASE_*` sale release firmado; sin ellos, APK debug.
+
+## 8. Estado al 13 dic 2026, 19:45 (pausa)
+- Fase 1, paso 1 hecho (build 3): botón "Leer: Timeo", texto Jowett en assets, tocar palabra → resalta, suena (TTS) y muestra su frase; botones Palabra/Frase/Párrafo/Detener, interruptor Lento; recuerda el párrafo.
+- 13T: build 3 instalado (debug); pendiente su prueba y observaciones.
+- Pad 5: corre desde Android Studio (git pull + Run). Los APK debug de GitHub no instalan ("No se instaló la app"); causa no confirmada. Solución prevista: cargar los 4 secretos RELEASE_* (Settings → Secrets and variables → Actions) para tener APK firmado; si se quiere confirmar la causa: `adb install` del APK.
+- CI: un fallo transitorio por límite de Maven Central (HTTP 429); al relanzar pasó.
