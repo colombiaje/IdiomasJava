@@ -59,3 +59,10 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 
 ## 9. Firma (14 dic 2026)
 - Llave propia de Crátilo creada por Jorge (alias `cratilo`, archivo fuera del repo) y cargada en los 4 secretos RELEASE_*. Desde build 5 los APK de GitHub salen release firmados y se instalan encima. Las versiones de Android Studio (firma debug) no se instalan encima de estas: desinstalar antes, o probar con el APK.
+
+## 10. Estado al 14 dic 2026, 15:50 (build 14)
+- Lector: secciones con jerarquía visual (encabezado azul, título, papel, panel con manija que sube/baja), buscador en la obra, selección libre (mantener pulsada la palabra inicial y tocar la final), velocidades Lento/Medio/Normal (TTS 0.3/0.55/0.85 + pausas 700/300 ms en comas y cortes; medición: 50 / 37,5 / 25 s).
+- Diccionario Wiktionary (kaikki) solo de las palabras de las lecturas incluidas: IPA, sílabas, español, definición, lema, etimología, cada propiedad con su color. Workflow manual "Generar diccionario".
+- Palabra: voz humana Wikimedia (US/UK), descarga una vez, velocidad sin cambiar el tono (0.5/0.75/1x). Se descartan grabaciones que son frases ("was" débil = "I was there").
+- Biblioteca: Timeo + documentos importados (TXT, EPUB, PDF con texto, DOCX, HTML) por selector del sistema o Compartir → Crátilo (también enlaces web). Posición por documento. .doc antiguo y PDF escaneado: no.
+- Siguiente: diccionario opción C (diccionario completo descargable una vez + consulta en línea si falta). Después: Claude (traducción en contexto, idea raíz) y Azure (voz neuronal lenta para frases, evaluación de pronunciación).
