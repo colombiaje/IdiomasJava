@@ -75,9 +75,12 @@
         android:paddingEnd="8dp">
 
         <TextView
+            android:id="@+id/tvTituloObra"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="@string/titulo_timeo"

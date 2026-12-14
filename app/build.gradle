@@ -57,5 +57,7 @@ dependencies {
     implementation libs.appcompat
     implementation libs.material
     implementation libs.recyclerview
+    implementation libs.jsoup
+    implementation libs.pdfbox.android
     testImplementation libs.junit
 }

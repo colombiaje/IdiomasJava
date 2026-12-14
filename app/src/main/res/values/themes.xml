@@ -13,4 +13,12 @@
     </style>
 
     <style name="Theme.Cratilo" parent="Base.Theme.Cratilo" />
+
+    <!-- Para recibir "Compartir": solo se ve el diálogo de importación -->
+    <style name="Theme.Cratilo.Transparente" parent="Theme.Cratilo">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
 </resources>

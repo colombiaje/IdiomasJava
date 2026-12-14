@@ -29,12 +29,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,13 +44,11 @@ import java.util.Locale;
  */
 public class LectorActivity extends AppCompatActivity {
 
-    private static final String ARCHIVO = "lecturas/timaeus-jowett.json";
+    public static final String EXTRA_DOC = "doc";
     private static final String PREFS = "lector";
-    private static final String K_PARRAFO = "timeo_parrafo";
-    private static final String K_INICIO = "timeo_inicio";
-    private static final String K_FIN = "timeo_fin";
-    private static final String K_PALABRA_INI = "timeo_palabra_ini";
-    private static final String K_PALABRA_FIN = "timeo_palabra_fin";
+    // Claves por documento: <id>_parrafo, ... (para el Timeo: timeo_parrafo, como antes)
+    private String docId = Biblioteca.ID_TIMEO;
+    private String K_PARRAFO, K_INICIO, K_FIN, K_PALABRA_INI, K_PALABRA_FIN;
     private static final String K_VELOCIDAD = "velocidad"; // id del botón elegido
 
     private static final int COLOR_TRAMO = 0x40FFC107;    // frase/párrafo
@@ -148,14 +141,18 @@ public class LectorActivity extends AppCompatActivity {
     // ---- Texto ----
 
     private void cargarTexto() {
-        try (InputStream in = getAssets().open(ARCHIVO)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            JSONObject json = new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
-            JSONArray arr = json.getJSONArray("paragraphs");
-            for (int i = 0; i < arr.length(); i++) parrafos.add(arr.getString(i));
+        String id = getIntent().getStringExtra(EXTRA_DOC);
+        if (id != null) docId = id;
+        K_PARRAFO = docId + "_parrafo";
+        K_INICIO = docId + "_inicio";
+        K_FIN = docId + "_fin";
+        K_PALABRA_INI = docId + "_palabra_ini";
+        K_PALABRA_FIN = docId + "_palabra_fin";
+        try {
+            Biblioteca.Documento d = Biblioteca.cargar(this, docId);
+            parrafos.addAll(d.parrafos);
+            TextView tit = findViewById(R.id.tvTituloObra);
+            tit.setText(d.autor == null || d.autor.isEmpty() ? d.titulo : d.titulo + " (" + d.autor + ")");
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.error_texto, e.getMessage()),
                     Toast.LENGTH_LONG).show();

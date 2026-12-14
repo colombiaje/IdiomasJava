@@ -52,4 +52,15 @@
     <string name="buscar_cerrar">Cerrar búsqueda</string>
     <string name="buscar_conteo">%1$d/%2$d</string>
     <string name="buscar_sin_resultados">0</string>
+
+    <!-- Biblioteca e importación -->
+    <string name="mis_lecturas">Mis lecturas</string>
+    <string name="btn_agregar">＋ Agregar documento</string>
+    <string name="ayuda_biblioteca">TXT · EPUB · PDF · DOCX · HTML — también desde “Compartir → Crátilo”. Mantenga pulsado un documento para borrarlo.</string>
+    <string name="importando">Importando el documento…</string>
+    <string name="importar_titulo_error">No se pudo importar</string>
+    <string name="importar_error">Error al leer el archivo (%1$s).</string>
+    <string name="borrar_titulo">Borrar de la biblioteca</string>
+    <string name="borrar_mensaje">¿Borrar «%1$s» de Crátilo? El archivo original no se toca.</string>
+    <string name="borrar_si">Borrar</string>
 </resources>
