@@ -143,6 +143,21 @@
             </com.google.android.material.button.MaterialButtonToggleGroup>        </LinearLayout>
 
 
+        <!-- Explicación de la palabra (diccionario) -->
+        <ScrollView
+            android:id="@+id/scrollExplicacion"
+            android:layout_width="match_parent"
+            android:layout_height="150dp"
+            android:layout_marginTop="4dp">
+
+            <TextView
+                android:id="@+id/tvExplicacion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textIsSelectable="true" />
+        </ScrollView>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

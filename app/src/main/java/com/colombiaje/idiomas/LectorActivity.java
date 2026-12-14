@@ -68,6 +68,8 @@ public class LectorActivity extends AppCompatActivity {
     private boolean ttsListo = false;
 
     private TextView tvPalabra;
+    private TextView tvExplicacion;
+    private android.widget.ScrollView scrollExplicacion;
     private MaterialButtonToggleGroup grupoVelocidad;
 
     // Estado del resaltado (todo dentro del mismo párrafo)
@@ -83,6 +85,13 @@ public class LectorActivity extends AppCompatActivity {
         setContentView(R.layout.activity_lector);
 
         tvPalabra = findViewById(R.id.tvPalabra);
+        tvExplicacion = findViewById(R.id.tvExplicacion);
+        scrollExplicacion = findViewById(R.id.scrollExplicacion);
+        // El diccionario se carga en segundo plano (varios MB)
+        new Thread(() -> {
+            Diccionario.cargar(getApplicationContext());
+            runOnUiThread(this::mostrarExplicacion);
+        }).start();
         grupoVelocidad = findViewById(R.id.grupoVelocidad);
         int vel = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(K_VELOCIDAD, 2);
         grupoVelocidad.check(vel == 0 ? R.id.btnLento : vel == 1 ? R.id.btnMedio : R.id.btnNormal);
@@ -161,9 +170,17 @@ public class LectorActivity extends AppCompatActivity {
         tramoIni = tramoFin = -1;
         leyIni = leyFin = -1;
         tvPalabra.setText(parrafos.get(parrafo).substring(inicio, fin));
+        mostrarExplicacion();
         if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
         adapter.notifyItemChanged(parrafo);
         leerPalabra();
+    }
+
+    private void mostrarExplicacion() {
+        if (selParrafo < 0 || palIni < 0) return;
+        String w = parrafos.get(selParrafo).substring(palIni, palFin);
+        tvExplicacion.setText(Diccionario.explicar(this, w));
+        scrollExplicacion.scrollTo(0, 0);
     }
 
     private boolean haySeleccion() {

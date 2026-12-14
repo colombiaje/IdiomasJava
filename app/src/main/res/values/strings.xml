@@ -22,4 +22,13 @@
     <string name="voz_falta_ingles">Falta la voz en inglés: instálela en Ajustes de texto a voz.</string>
     <string name="voz_no_lista">La voz todavía se está cargando…</string>
     <string name="error_texto">No se pudo cargar el texto: %1$s</string>
+
+    <!-- Diccionario -->
+    <string name="dic_no_disponible">Diccionario no disponible todavía.</string>
+    <string name="dic_sin_entrada">Esta palabra no está en el diccionario.</string>
+    <string name="dic_espanol">Español:</string>
+    <string name="dic_definicion">Definición:</string>
+    <string name="dic_forma_de">Forma de:</string>
+    <string name="dic_etimologia">Etimología:</string>
+    <string name="dic_fuente">Fuente: %1$s</string>
 </resources>
