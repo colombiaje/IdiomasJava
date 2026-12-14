@@ -366,12 +366,26 @@ public class LectorActivity extends AppCompatActivity {
 
     // ---- Voz ----
 
-    /** Lento 0.3 · Medio 0.5 (el "Lento" de la versión 7) · Normal 1.0 */
+    /*
+     * Velocidad. Medición de Jorge (build 10, mismo párrafo largo):
+     * 0.3 → 40 s, 0.5 → 35 s, 1.0 → 23 s. El motor de voz no baja de cierto
+     * ritmo aunque se le pida menos (0.3 debió dar ~77 s), así que para Lento
+     * y Medio se agregan pausas en comas y cortes de frase. Normal se baja a 0.85
+     * para un ritmo de diálogo.
+     */
     private float velocidad() {
         int id = grupoVelocidad.getCheckedButtonId();
         if (id == R.id.btnLento) return 0.3f;
-        if (id == R.id.btnMedio) return 0.5f;
-        return 1.0f;
+        if (id == R.id.btnMedio) return 0.55f;
+        return 0.85f;
+    }
+
+    /** Silencio (ms) que se agrega después de cada coma o corte de frase. */
+    private int pausaMs() {
+        int id = grupoVelocidad.getCheckedButtonId();
+        if (id == R.id.btnLento) return 700;
+        if (id == R.id.btnMedio) return 300;
+        return 0;
     }
 
     private int nivelVelocidad() {
@@ -415,6 +429,7 @@ public class LectorActivity extends AppCompatActivity {
         tts.setSpeechRate(velocidad());
 
         int max = TextToSpeech.getMaxSpeechInputLength() - 1;
+        int pausa = pausaMs();
         List<int[]> trozos = new ArrayList<>();
         int a = ini;
         while (a < fin) {
@@ -424,7 +439,10 @@ public class LectorActivity extends AppCompatActivity {
             // salta espacios entre cláusulas
             int c = a;
             while (c < b && Character.isWhitespace(texto.charAt(c))) c++;
-            if (c < b) trozos.add(new int[]{c, b});
+            if (c < b) {
+                if (pausa > 0) partirEnComas(texto, c, b, trozos);
+                else trozos.add(new int[]{c, b});
+            }
             a = b;
         }
         for (int i = 0; i < trozos.size(); i++) {
@@ -434,12 +452,30 @@ public class LectorActivity extends AppCompatActivity {
             // El primero vacía la cola (como en la versión 3, donde Lento funcionaba)
             tts.speak(texto.substring(t[0], t[1]),
                     i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
+            if (!ultimo && pausa > 0) {
+                tts.playSilentUtterance(pausa, TextToSpeech.QUEUE_ADD, "pausa");
+            }
         }
+    }
+
+    /** Divide [a, b) después de cada coma (para hacer pausas en Lento y Medio). */
+    private static void partirEnComas(String t, int a, int b, List<int[]> out) {
+        int ini = a;
+        for (int i = a; i < b; i++) {
+            if (t.charAt(i) == ',' && i + 1 < b) {
+                out.add(new int[]{ini, i + 1});
+                ini = i + 1;
+                while (ini < b && Character.isWhitespace(t.charAt(ini))) ini++;
+                i = ini - 1;
+            }
+        }
+        if (ini < b) out.add(new int[]{ini, b});
     }
 
     private class Progreso extends UtteranceProgressListener {
         @Override
         public void onStart(String id) {
+            if (!id.contains(":")) return; // silencio entre trozos
             String[] p = id.split(":");
             int parrafo = Integer.parseInt(p[0]);
             int a = Integer.parseInt(p[1]);
@@ -455,6 +491,7 @@ public class LectorActivity extends AppCompatActivity {
 
         @Override
         public void onRangeStart(String id, int start, int end, int frame) {
+            if (!id.contains(":")) return; // silencio entre trozos
             String[] p = id.split(":");
             int parrafo = Integer.parseInt(p[0]);
             int base = Integer.parseInt(p[1]);
