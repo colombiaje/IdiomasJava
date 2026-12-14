@@ -41,7 +41,7 @@ import java.util.Locale;
  * Lector (fase 1): muestra el Timeo por párrafos.
  * - Tocar una palabra: se resalta y se pronuncia.
  * - Frase / Párrafo: se resalta el tramo y, mientras suena, se marca la
- *   palabra que se está leyendo.
+ *   cláusula que se está leyendo (y la palabra, si el motor de voz lo informa).
  * - Al volver a entrar queda resaltado lo último y la lista se ubica allí.
  */
 public class LectorActivity extends AppCompatActivity {
@@ -56,7 +56,8 @@ public class LectorActivity extends AppCompatActivity {
 
     private static final int COLOR_TRAMO = 0x40FFC107;    // frase/párrafo
     private static final int COLOR_PALABRA = 0x80FFC107;  // palabra elegida
-    private static final int COLOR_LEYENDO = 0xB0FF9800;  // palabra que suena
+    private static final int COLOR_CLAUSULA = 0x70FF9800; // cláusula que suena
+    private static final int COLOR_LEYENDO = 0xC0FF9800;  // palabra que suena
 
     private final List<String> parrafos = new ArrayList<>();
     private LinearLayoutManager layoutManager;
@@ -72,6 +73,7 @@ public class LectorActivity extends AppCompatActivity {
     private int selParrafo = -1;
     private int palIni = -1, palFin = -1;       // palabra elegida
     private int tramoIni = -1, tramoFin = -1;   // frase o párrafo leído
+    private int clIni = -1, clFin = -1;         // cláusula que suena ahora
     private int leyIni = -1, leyFin = -1;       // palabra que suena ahora
 
     @Override
@@ -199,6 +201,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void limpiarLectura() {
         leyIni = leyFin = -1;
+        clIni = clFin = -1;
         if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
     }
 
@@ -224,9 +227,10 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     /**
-     * Pronuncia el tramo [ini, fin) del párrafo. Si es más largo que el límite
-     * del motor de voz, se parte por frases. El id de cada trozo lleva su
-     * posición para poder marcar la palabra que suena.
+     * Pronuncia el tramo [ini, fin) del párrafo, una cláusula por enunciado
+     * (cortes en . ? ! ; :). Así se puede resaltar la cláusula que suena
+     * (onStart, lo reportan todos los motores) y, si el motor lo informa,
+     * también la palabra (onRangeStart).
      */
     private void hablar(int parrafo, int ini, int fin) {
         if (!ttsListo) {
@@ -234,34 +238,48 @@ public class LectorActivity extends AppCompatActivity {
             return;
         }
         String texto = parrafos.get(parrafo);
-        tts.stop();
         leyIni = leyFin = -1;
-        tts.setSpeechRate(swLento.isChecked() ? 0.6f : 1.0f);
+        clIni = clFin = -1;
+        tts.setSpeechRate(swLento.isChecked() ? 0.5f : 1.0f);
 
         int max = TextToSpeech.getMaxSpeechInputLength() - 1;
         List<int[]> trozos = new ArrayList<>();
         int a = ini;
         while (a < fin) {
-            int b = a;
-            while (b < fin) {
-                int[] r = rangoFrase(texto, b);
-                int siguiente = Math.min(fin, Math.max(r[1], b + 1));
-                if (siguiente - a > max && b > a) break;
-                b = Math.min(siguiente, a + max);
-            }
-            trozos.add(new int[]{a, b});
+            int[] r = rangoFrase(texto, a);
+            int b = Math.min(fin, Math.max(r[1], a + 1));
+            if (b - a > max) b = a + max;
+            // salta espacios entre cláusulas
+            int c = a;
+            while (c < b && Character.isWhitespace(texto.charAt(c))) c++;
+            if (c < b) trozos.add(new int[]{c, b});
             a = b;
         }
         for (int i = 0; i < trozos.size(); i++) {
             int[] t = trozos.get(i);
             boolean ultimo = i == trozos.size() - 1;
-            String id = parrafo + ":" + t[0] + ":" + (ultimo ? "f" : "m");
-            tts.speak(texto.substring(t[0], t[1]), TextToSpeech.QUEUE_ADD, null, id);
+            String id = parrafo + ":" + t[0] + ":" + t[1] + ":" + (ultimo ? "f" : "m");
+            // El primero vacía la cola (como en la versión 3, donde Lento funcionaba)
+            tts.speak(texto.substring(t[0], t[1]),
+                    i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
         }
     }
 
     private class Progreso extends UtteranceProgressListener {
-        @Override public void onStart(String id) { }
+        @Override
+        public void onStart(String id) {
+            String[] p = id.split(":");
+            int parrafo = Integer.parseInt(p[0]);
+            int a = Integer.parseInt(p[1]);
+            int b = Integer.parseInt(p[2]);
+            runOnUiThread(() -> {
+                if (parrafo != selParrafo) return;
+                clIni = a;
+                clFin = b;
+                leyIni = leyFin = -1;
+                adapter.notifyItemChanged(parrafo);
+            });
+        }
 
         @Override
         public void onRangeStart(String id, int start, int end, int frame) {
@@ -313,6 +331,7 @@ public class LectorActivity extends AppCompatActivity {
         super.onPause();
         if (tts != null) tts.stop();
         leyIni = leyFin = -1;
+        clIni = clFin = -1;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(K_PARRAFO, selParrafo)
                 .putInt(K_PALABRA_INI, palIni)
@@ -382,6 +401,10 @@ public class LectorActivity extends AppCompatActivity {
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else if (palIni >= 0) {
                     sp.setSpan(new BackgroundColorSpan(COLOR_PALABRA), palIni, palFin,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                if (clIni >= 0 && clFin <= texto.length() && clIni < clFin) {
+                    sp.setSpan(new BackgroundColorSpan(COLOR_CLAUSULA), clIni, clFin,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 if (leyIni >= 0 && leyFin <= texto.length() && leyIni < leyFin) {

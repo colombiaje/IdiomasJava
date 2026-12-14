@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Crátilo</string>
     <string name="lema">Onoma y Rhema</string>
+    <string name="lema_completo">Onoma y Rhema · ὄνομα καὶ ῥῆμα</string>
     <string name="lema_griego">ὄνομα καὶ ῥῆμα</string>
 
     <!-- Inicio -->
