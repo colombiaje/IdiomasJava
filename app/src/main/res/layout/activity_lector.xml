@@ -1,24 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Lector. Cuatro secciones con jerarquía visual:
+     1 encabezado (azul), 2 título de la obra (franja clara), 3 lectura (papel),
+     4 panel de consulta (tarjeta con manija, se puede subir y bajar). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
+    android:background="@color/papel"
     android:orientation="vertical">
 
-    <!-- Encabezado: logo, nombre de la app y lema -->
+    <!-- 1. Encabezado -->
     <LinearLayout
+        android:id="@+id/encabezado"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/encabezado_fondo"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingTop="10dp"
-        android:paddingEnd="16dp">
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp">
 
         <ImageView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="@drawable/fondo_logo"
             android:contentDescription="@string/app_name"
             android:scaleType="centerCrop"
@@ -36,13 +43,15 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
+                android:textColor="@color/encabezado_texto"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/lema_completo"
-                android:textAppearance="?attr/textAppearanceBodySmall" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="@color/encabezado_lema" />
         </LinearLayout>
 
         <Button
@@ -50,36 +59,63 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/btn_salir" />
+            android:text="@string/btn_salir"
+            android:textColor="@color/encabezado_texto"
+            app:strokeColor="@color/encabezado_lema" />
     </LinearLayout>
 
+    <!-- 2. Título de la obra -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/titulo_fondo"
         android:paddingStart="20dp"
-        android:paddingTop="8dp"
+        android:paddingTop="6dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="4dp"
+        android:paddingBottom="6dp"
         android:text="@string/titulo_timeo"
-        android:textAppearance="?attr/textAppearanceTitleMedium" />
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/titulo_texto"
+        android:textStyle="italic" />
 
+    <!-- 3. Lectura -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/listaParrafos"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@color/papel"
         android:clipToPadding="false"
         android:paddingStart="20dp"
+        android:paddingTop="4dp"
         android:paddingEnd="20dp"
         android:paddingBottom="12dp" />
 
-    <!-- Panel inferior: palabra seleccionada, su frase y controles de voz -->
+    <!-- 4. Panel de consulta -->
     <LinearLayout
+        android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
+        android:background="@drawable/fondo_panel"
+        android:elevation="8dp"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="10dp">
+
+        <!-- Manija: tocar o deslizar para subir/bajar el panel -->
+        <FrameLayout
+            android:id="@+id/manija"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:contentDescription="@string/panel_manija">
+
+            <View
+                android:layout_width="44dp"
+                android:layout_height="5dp"
+                android:layout_gravity="center"
+                android:background="@drawable/manija" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -93,7 +129,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/toque_palabra"
-                android:textAppearance="?attr/textAppearanceTitleLarge" />
+                android:textAppearance="?attr/textAppearanceTitleLarge"
+                android:textColor="@color/primario"
+                android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/grupoVelocidad"
@@ -106,7 +144,7 @@
                     android:id="@+id/btnLento"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="38dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -119,7 +157,7 @@
                     android:id="@+id/btnMedio"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="38dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -132,7 +170,7 @@
                     android:id="@+id/btnNormal"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="38dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -140,8 +178,8 @@
                     android:paddingEnd="8dp"
                     android:text="@string/vel_normal"
                     android:textSize="13sp" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>        </LinearLayout>
-
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
 
         <!-- Explicación de la palabra (diccionario) -->
         <ScrollView
@@ -154,6 +192,7 @@
                 android:id="@+id/tvExplicacion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.15"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textIsSelectable="true" />
         </ScrollView>
@@ -168,7 +207,7 @@
                 android:id="@+id/btnPalabra"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
@@ -184,7 +223,7 @@
                 android:id="@+id/btnFrase"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
@@ -200,7 +239,7 @@
                 android:id="@+id/btnParrafo"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
@@ -215,7 +254,7 @@
             <Button
                 android:id="@+id/btnDetener"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"

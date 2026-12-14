@@ -31,4 +31,10 @@
     <string name="dic_forma_de">Forma de:</string>
     <string name="dic_etimologia">Etimología:</string>
     <string name="dic_fuente">Fuente: %1$s</string>
+
+    <!-- Selección libre y panel -->
+    <string name="seleccion_inicio">Inicio marcado: toque la palabra final</string>
+    <string name="seleccion_libre">Selección libre</string>
+    <string name="seleccion_mismo_parrafo">El inicio y el final deben estar en el mismo párrafo</string>
+    <string name="panel_manija">Subir o bajar el panel</string>
 </resources>

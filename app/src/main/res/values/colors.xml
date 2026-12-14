@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta de Crátilo: azul del logo + papel cálido para leer -->
+<resources>
+    <!-- 1. Encabezado (lo más alto en jerarquía) -->
+    <color name="encabezado_fondo">#1F3A5F</color>
+    <color name="encabezado_texto">#FFFFFF</color>
+    <color name="encabezado_lema">#C9D6E8</color>
+
+    <!-- 2. Título de la obra -->
+    <color name="titulo_fondo">#E3EAF3</color>
+    <color name="titulo_texto">#1F3A5F</color>
+
+    <!-- 3. Área de lectura -->
+    <color name="papel">#FFFCF5</color>
+    <color name="texto_lectura">#2B2B2B</color>
+
+    <!-- 4. Panel de consulta -->
+    <color name="panel_fondo">#EDF1F6</color>
+    <color name="panel_borde">#C5D0DE</color>
+    <color name="panel_manija">#9AA9BD</color>
+
+    <!-- Colores de las propiedades del diccionario -->
+    <color name="dic_categoria">#1F3A5F</color>
+    <color name="dic_espanol">#1B6E3A</color>
+    <color name="dic_definicion">#3A3A3A</color>
+    <color name="dic_forma">#6A3FA0</color>
+    <color name="dic_etimologia">#8A5A2B</color>
+    <color name="dic_fuente">#7A7A7A</color>
+
+    <!-- Tema -->
+    <color name="primario">#1F3A5F</color>
+    <color name="primario_contenedor">#D6E2F2</color>
+</resources>

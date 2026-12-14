@@ -1,3 +1,16 @@
 <resources>
-    <style name="Theme.Cratilo" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!-- Tema claro fijo: los colores de las secciones están pensados para fondo claro.
+         Las barras del sistema son transparentes: el encabezado (azul) queda detrás de
+         la barra de estado y el panel detrás de la barra de navegación. -->
+    <style name="Base.Theme.Cratilo" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primario</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">@color/primario_contenedor</item>
+        <item name="colorSecondaryContainer">@color/primario_contenedor</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Cratilo" parent="Base.Theme.Cratilo" />
 </resources>

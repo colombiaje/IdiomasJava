@@ -5,7 +5,10 @@ import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
+
+import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -93,6 +96,7 @@ public class Diccionario {
         int i = sb.length();
         sb.append(ctx.getString(R.string.dic_fuente, fuente));
         sb.setSpan(new RelativeSizeSpan(0.8f), i, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        color(ctx, sb, i, R.color.dic_fuente);
         return sb;
     }
 
@@ -102,7 +106,8 @@ public class Diccionario {
             JSONObject e = entradas.optJSONObject(k);
             if (e == null) continue;
 
-            // Línea 1: categoría, IPA, sílabas
+            // Línea 1: categoría, IPA, sílabas (azul)
+            int ini = sb.length();
             String pos = traducirCategoria(e.optString("p"));
             if (!pos.isEmpty()) negrita(sb, pos);
             JSONArray ipa = e.optJSONArray("ipa");
@@ -121,25 +126,24 @@ public class Diccionario {
             }
             if (e.has("sil")) sb.append("   · ").append(e.optString("sil"));
             sb.append("\n");
+            color(ctx, sb, ini, R.color.dic_categoria);
 
             JSONArray es = e.optJSONArray("es");
             if (es != null && es.length() > 0) {
-                negrita(sb, ctx.getString(R.string.dic_espanol));
-                sb.append(" ").append(unir(es)).append("\n");
+                linea(ctx, sb, ctx.getString(R.string.dic_espanol), unir(es), R.color.dic_espanol);
             }
             JSONArray def = e.optJSONArray("def");
             if (def != null && def.length() > 0) {
-                negrita(sb, ctx.getString(R.string.dic_definicion));
-                sb.append(" ").append(def.optString(0)).append("\n");
+                linea(ctx, sb, ctx.getString(R.string.dic_definicion), def.optString(0),
+                        R.color.dic_definicion);
             }
             String lema = e.optString("of", "");
             if (!lema.isEmpty()) {
-                negrita(sb, ctx.getString(R.string.dic_forma_de));
-                sb.append(" ").append(lema).append("\n");
+                linea(ctx, sb, ctx.getString(R.string.dic_forma_de), lema, R.color.dic_forma);
             }
             if (e.has("et")) {
-                negrita(sb, ctx.getString(R.string.dic_etimologia));
-                sb.append(" ").append(e.optString("et")).append("\n");
+                linea(ctx, sb, ctx.getString(R.string.dic_etimologia), e.optString("et"),
+                        R.color.dic_etimologia);
             }
             sb.append("\n");
 
@@ -151,10 +155,25 @@ public class Diccionario {
                     sb.append("— ").append(lema).append(" —\n");
                     sb.setSpan(new StyleSpan(Typeface.BOLD), i, sb.length(),
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    color(ctx, sb, i, R.color.dic_forma);
                     agregarEntradas(ctx, sb, le, lemas, 1);
                 }
             }
         }
+    }
+
+    /** "Etiqueta: texto" en una línea, toda del mismo color. */
+    private static void linea(Context ctx, SpannableStringBuilder sb, String etiqueta,
+                              String texto, int colorRes) {
+        int i = sb.length();
+        negrita(sb, etiqueta);
+        sb.append(" ").append(texto).append("\n");
+        color(ctx, sb, i, colorRes);
+    }
+
+    private static void color(Context ctx, SpannableStringBuilder sb, int desde, int colorRes) {
+        sb.setSpan(new ForegroundColorSpan(ContextCompat.getColor(ctx, colorRes)), desde,
+                sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private static void negrita(SpannableStringBuilder sb, String t) {

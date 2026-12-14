@@ -1,0 +1,6 @@
+<resources>
+    <!-- Android 8.1+: íconos oscuros en la barra de navegación (fondo claro del panel) -->
+    <style name="Theme.Cratilo" parent="Base.Theme.Cratilo">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

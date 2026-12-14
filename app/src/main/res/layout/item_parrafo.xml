@@ -6,4 +6,5 @@
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
     android:textAppearance="?attr/textAppearanceBodyLarge"
+    android:textColor="@color/texto_lectura"
     android:textSize="19sp" />

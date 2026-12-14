@@ -2,17 +2,16 @@ package com.colombiaje.idiomas;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.TextPaint;
-import android.text.method.LinkMovementMethod;
 import android.text.style.BackgroundColorSpan;
-import android.text.style.ClickableSpan;
+import android.transition.TransitionManager;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -21,6 +20,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -59,6 +62,7 @@ public class LectorActivity extends AppCompatActivity {
     private static final int COLOR_PALABRA = 0x80FFC107;  // palabra elegida
     private static final int COLOR_CLAUSULA = 0x70FF9800; // cláusula que suena
     private static final int COLOR_LEYENDO = 0xC0FF9800;  // palabra que suena
+    private static final int COLOR_MARCA = 0x8066BB6A;    // inicio de selección libre (verde)
 
     private final List<String> parrafos = new ArrayList<>();
     private LinearLayoutManager layoutManager;
@@ -78,11 +82,21 @@ public class LectorActivity extends AppCompatActivity {
     private int tramoIni = -1, tramoFin = -1;   // frase o párrafo leído
     private int clIni = -1, clFin = -1;         // cláusula que suena ahora
     private int leyIni = -1, leyFin = -1;       // palabra que suena ahora
+    // Selección libre: mantener pulsada la palabra inicial, luego tocar la final
+    private int marcaParrafo = -1, marcaIni = -1, marcaFin = -1;
+    private boolean tramoLibre = false;
+
+    // Panel de consulta: bajo (inicial) o subido
+    private boolean panelSubido = false;
+    private int altoPanelBajo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_lector);
+        aplicarMargenesDelSistema();
+        prepararManija();
 
         tvPalabra = findViewById(R.id.tvPalabra);
         tvExplicacion = findViewById(R.id.tvExplicacion);
@@ -168,6 +182,7 @@ public class LectorActivity extends AppCompatActivity {
         palIni = inicio;
         palFin = fin;
         tramoIni = tramoFin = -1;
+        tramoLibre = false;
         leyIni = leyFin = -1;
         tvPalabra.setText(parrafos.get(parrafo).substring(inicio, fin));
         mostrarExplicacion();
@@ -194,12 +209,18 @@ public class LectorActivity extends AppCompatActivity {
     private void leerPalabra() {
         if (!haySeleccion()) return;
         tramoIni = tramoFin = -1;
+        tramoLibre = false;
         adapter.notifyItemChanged(selParrafo);
         hablar(selParrafo, palIni, palFin);
     }
 
     private void leerFrase() {
         if (!haySeleccion()) return;
+        if (tramoLibre && tramoIni >= 0) {
+            adapter.notifyItemChanged(selParrafo);
+            hablar(selParrafo, tramoIni, tramoFin);
+            return;
+        }
         int[] r = rangoFrase(parrafos.get(selParrafo), palIni);
         tramoIni = r[0];
         tramoFin = r[1];
@@ -209,6 +230,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void leerParrafo() {
         if (!haySeleccion()) return;
+        tramoLibre = false;
         tramoIni = 0;
         tramoFin = parrafos.get(selParrafo).length();
         adapter.notifyItemChanged(selParrafo);
@@ -224,6 +246,122 @@ public class LectorActivity extends AppCompatActivity {
         leyIni = leyFin = -1;
         clIni = clFin = -1;
         if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+    }
+
+    // ---- Toques sobre el texto ----
+
+    /** Límites de la palabra en la posición dada, o null si no hay letra. */
+    private static int[] palabraEn(String t, int off) {
+        if (off < 0 || off >= t.length()) return null;
+        BreakIterator it = BreakIterator.getWordInstance(Locale.US);
+        it.setText(t);
+        int fin = it.following(off);
+        int ini = it.previous();
+        if (fin == BreakIterator.DONE) fin = t.length();
+        if (ini == BreakIterator.DONE) ini = 0;
+        return tieneLetra(t, ini, fin) ? new int[]{ini, fin} : null;
+    }
+
+    private void tocar(int parrafo, int off) {
+        int[] w = palabraEn(parrafos.get(parrafo), off);
+        if (w == null) return;
+        if (marcaParrafo >= 0) {
+            int mp = marcaParrafo;
+            int a = Math.min(marcaIni, w[0]), b = Math.max(marcaFin, w[1]);
+            marcaParrafo = marcaIni = marcaFin = -1;
+            if (mp == parrafo) {
+                selParrafo = parrafo;
+                tramoIni = a;
+                tramoFin = b;
+                tramoLibre = true;
+                tvPalabra.setText(R.string.seleccion_libre);
+                adapter.notifyItemChanged(parrafo);
+                hablar(parrafo, a, b);
+                return;
+            }
+            adapter.notifyItemChanged(mp);
+            Toast.makeText(this, R.string.seleccion_mismo_parrafo, Toast.LENGTH_SHORT).show();
+        }
+        seleccionarPalabra(parrafo, w[0], w[1]);
+    }
+
+    private void mantenerPulsado(int parrafo, int off) {
+        int[] w = palabraEn(parrafos.get(parrafo), off);
+        if (w == null) return;
+        int anterior = selParrafo;
+        marcaParrafo = parrafo;
+        marcaIni = w[0];
+        marcaFin = w[1];
+        selParrafo = parrafo;
+        palIni = w[0];
+        palFin = w[1];
+        tramoIni = tramoFin = -1;
+        tramoLibre = false;
+        tvPalabra.setText(parrafos.get(parrafo).substring(w[0], w[1]));
+        mostrarExplicacion();
+        if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
+        adapter.notifyItemChanged(parrafo);
+        Toast.makeText(this, R.string.seleccion_inicio, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- Pantalla: barras del sistema y panel ----
+
+    /** El encabezado va detrás de la barra de estado y el panel detrás de la de navegación. */
+    private void aplicarMargenesDelSistema() {
+        View raiz = findViewById(R.id.raiz);
+        View encabezado = findViewById(R.id.encabezado);
+        View panel = findViewById(R.id.panel);
+        int encTop = encabezado.getPaddingTop();
+        int panelBottom = panel.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, insets) -> {
+            Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(b.left, 0, b.right, 0);
+            encabezado.setPadding(encabezado.getPaddingLeft(), encTop + b.top,
+                    encabezado.getPaddingRight(), encabezado.getPaddingBottom());
+            panel.setPadding(panel.getPaddingLeft(), panel.getPaddingTop(),
+                    panel.getPaddingRight(), panelBottom + b.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+
+    /** Manija del panel: deslizar hacia arriba lo sube, hacia abajo lo baja; tocar alterna. */
+    private void prepararManija() {
+        View manija = findViewById(R.id.manija);
+        altoPanelBajo = scrollAlto();
+        final float[] y0 = new float[1];
+        manija.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    y0[0] = e.getRawY();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    float dy = e.getRawY() - y0[0];
+                    float umbral = 24 * getResources().getDisplayMetrics().density;
+                    if (dy < -umbral) subirPanel(true);
+                    else if (dy > umbral) subirPanel(false);
+                    else subirPanel(!panelSubido);
+                    v.performClick();
+                    return true;
+                default:
+                    return true;
+            }
+        });
+    }
+
+    private int scrollAlto() {
+        View sv = findViewById(R.id.scrollExplicacion);
+        return sv.getLayoutParams().height;
+    }
+
+    private void subirPanel(boolean subir) {
+        if (subir == panelSubido) return;
+        panelSubido = subir;
+        View raiz = findViewById(R.id.raiz);
+        ViewGroup.LayoutParams lp = scrollExplicacion.getLayoutParams();
+        lp.height = subir ? (int) (raiz.getHeight() * 0.55f) : altoPanelBajo;
+        TransitionManager.beginDelayedTransition((ViewGroup) raiz);
+        scrollExplicacion.setLayoutParams(lp);
     }
 
     // ---- Voz ----
@@ -394,8 +532,33 @@ public class LectorActivity extends AppCompatActivity {
             VH(View v) {
                 super(v);
                 tv = (TextView) v;
-                tv.setMovementMethod(LinkMovementMethod.getInstance());
-                tv.setHighlightColor(Color.TRANSPARENT);
+                GestureDetector gd = new GestureDetector(v.getContext(),
+                        new GestureDetector.SimpleOnGestureListener() {
+                            @Override
+                            public boolean onDown(@NonNull MotionEvent e) {
+                                return true;
+                            }
+
+                            @Override
+                            public boolean onSingleTapUp(@NonNull MotionEvent e) {
+                                int pos = getBindingAdapterPosition();
+                                if (pos == RecyclerView.NO_POSITION) return false;
+                                tocar(pos, tv.getOffsetForPosition(e.getX(), e.getY()));
+                                return true;
+                            }
+
+                            @Override
+                            public void onLongPress(@NonNull MotionEvent e) {
+                                int pos = getBindingAdapterPosition();
+                                if (pos == RecyclerView.NO_POSITION) return;
+                                mantenerPulsado(pos, tv.getOffsetForPosition(e.getX(), e.getY()));
+                            }
+                        });
+                tv.setOnTouchListener((view, ev) -> {
+                    boolean r = gd.onTouchEvent(ev);
+                    if (ev.getActionMasked() == MotionEvent.ACTION_UP) view.performClick();
+                    return r;
+                });
             }
         }
 
@@ -411,26 +574,11 @@ public class LectorActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH h, int position) {
             String texto = parrafos.get(position);
             SpannableString sp = new SpannableString(texto);
-            BreakIterator it = BreakIterator.getWordInstance(Locale.US);
-            it.setText(texto);
-            int ini = it.first();
-            for (int fin = it.next(); fin != BreakIterator.DONE; ini = fin, fin = it.next()) {
-                if (!tieneLetra(texto, ini, fin)) continue;
-                final int a = ini, b = fin;
-                sp.setSpan(new ClickableSpan() {
-                    @Override
-                    public void onClick(@NonNull View widget) {
-                        int pos = h.getBindingAdapterPosition();
-                        if (pos != RecyclerView.NO_POSITION) seleccionarPalabra(pos, a, b);
-                    }
-
-                    @Override
-                    public void updateDrawState(@NonNull TextPaint ds) {
-                        // Sin subrayado ni color de enlace: se ve como texto normal.
-                    }
-                }, a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (position == marcaParrafo && marcaIni >= 0) {
+                sp.setSpan(new BackgroundColorSpan(COLOR_MARCA), marcaIni, marcaFin,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-            if (position == selParrafo) {
+            if (position == selParrafo && position != marcaParrafo) {
                 if (tramoIni >= 0) {
                     sp.setSpan(new BackgroundColorSpan(COLOR_TRAMO), tramoIni, tramoFin,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
