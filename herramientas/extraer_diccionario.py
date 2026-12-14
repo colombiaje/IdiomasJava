@@ -63,6 +63,38 @@ def variante(tags):
     return ""
 
 
+SUFIJOS_BENIGNOS = {"stressed", "noun", "verb", "adj", "adjective", "adverb",
+                    "1", "2", "3", "improved", "us", "uk"}
+
+
+def nombre_audio(x):
+    """Nombre del archivo, sin ruta ni extensión, en minúsculas."""
+    from urllib.parse import unquote
+    n = unquote(x.split("/")[-1]).lower()
+    n = re.sub(r"(\.(ogg|oga|wav|flac|mp3|opus))+$", "", n)
+    return n
+
+
+def calidad_audio(nombre, palabra):
+    """0 = la palabra sola; 1 = la palabra con un sufijo benigno (noun, 2...);
+    None = frase o forma débil grabada dentro de una frase (se descarta)."""
+    p = palabra.lower().replace("-", " ").replace("_", " ").strip()
+    n = re.sub(r"^en[-_ ](us|uk|gb|au|ca|nz|ie)[-_ ]", "", nombre)
+    # Lingua Libre: "ll-q1860 (eng)-hablante-palabra"
+    if n.startswith("ll-q1860"):
+        n = n.rsplit("-", 1)[-1]
+    n = n.replace("-", " ").replace("_", " ").strip()
+    if n == p:
+        return 0
+    if "unstressed" in n or "weak" in n:
+        return None
+    if n.startswith(p + " "):
+        resto = n[len(p) + 1:].split()
+        if resto and all(r in SUFIJOS_BENIGNOS for r in resto):
+            return 1
+    return None
+
+
 def compactar(e):
     out = {"p": e.get("pos", "")}
     ipas, vistos = [], set()
@@ -76,26 +108,32 @@ def compactar(e):
         orden = {"US": 0, "UK": 1, "": 2}
         out["ipa"] = sorted(ipas, key=lambda x: orden.get(x[0], 3))[:4]
 
-    # Grabaciones de voz humana (Wikimedia Commons)
+    # Grabaciones de voz humana (Wikimedia Commons). Solo se aceptan las que
+    # son la palabra sola: algunas grabaciones son frases de ejemplo
+    # ("was" débil se grabó como "I was there", "and" como "ham and eggs").
     audios, vistos = [], set()
     for s in e.get("sounds", []) or []:
         url = s.get("mp3_url") or s.get("ogg_url")
         if not url or url in vistos:
             continue
-        nombre = (s.get("audio") or url).lower()
+        nombre = nombre_audio(s.get("audio") or url)
+        calidad = calidad_audio(nombre, e.get("word", ""))
+        if calidad is None:
+            continue
         v = variante(s.get("tags"))
         if not v:
-            if "en-us" in nombre or "en-us-" in nombre:
+            if nombre.startswith("en-us") or nombre.startswith("en us"):
                 v = "US"
-            elif "en-uk" in nombre or "en-gb" in nombre:
+            elif nombre.startswith(("en-uk", "en uk", "en-gb", "en gb")):
                 v = "UK"
         if v not in ("US", "UK"):
             continue
         vistos.add(url)
-        audios.append([v, url])
+        audios.append([calidad, v, url])
     if audios:
         orden = {"US": 0, "UK": 1}
-        out["au"] = sorted(audios, key=lambda x: orden[x[0]])[:2]
+        audios.sort(key=lambda x: (x[0], orden[x[1]]))
+        out["au"] = [[v, u] for _, v, u in audios][:2]
 
     for h in e.get("hyphenations", []) or []:
         partes = h.get("parts")
