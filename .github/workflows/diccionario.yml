@@ -1,0 +1,49 @@
+name: Generar diccionario (Wiktionary)
+
+# Manual. Descarga el diccionario inglés de kaikki.org (Wiktionary), extrae solo
+# las palabras de las lecturas de la app y sube el resultado a
+# app/src/main/assets/diccionario/ingles.json en la misma rama.
+on:
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: "Rama donde guardar el diccionario"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write
+
+jobs:
+  diccionario:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.rama }}
+
+      - name: Descargar Wiktionary inglés (kaikki.org)
+        run: |
+          curl -fL --retry 5 --retry-delay 10 -o /tmp/kaikki-en.jsonl \
+            https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl
+          ls -lh /tmp/kaikki-en.jsonl
+
+      - name: Extraer las palabras de las lecturas
+        run: |
+          pip install orjson
+          mkdir -p app/src/main/assets/diccionario
+          python3 herramientas/extraer_diccionario.py /tmp/kaikki-en.jsonl \
+            app/src/main/assets/lecturas/*.json \
+            app/src/main/assets/diccionario/ingles.json | tee /tmp/resumen.txt
+          ls -lh app/src/main/assets/diccionario/ingles.json
+          head -c 3000 /tmp/resumen.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir el diccionario al repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/diccionario/ingles.json
+          git diff --cached --quiet && echo "Sin cambios" && exit 0
+          git commit -m "Diccionario: extraído de Wiktionary (kaikki.org) para las lecturas"
+          git push
