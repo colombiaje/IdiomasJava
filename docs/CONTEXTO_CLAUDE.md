@@ -1,6 +1,6 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 15 dic 2026, build 19. Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
+Actualizado: 15 dic 2026, build 20 (diccionario completo, pendiente de prueba). Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
 
 ## 1. Quién y cómo trabajamos
 - Usuario: Jorge (Colombia), hispanohablante, aprendiendo inglés. Prioridad: pronunciación exacta y comprensión.
@@ -19,6 +19,8 @@ Actualizado: 15 dic 2026, build 19. Para continuar en un chat nuevo: leer este a
 - Dependencias: appcompat, material, recyclerview, jsoup 1.18.3, pdfbox-android 2.0.27.0, play-services-auth 21.3.0.
 - APK: workflow manual **"Compilar Cratilo (APK)"** (`.github/workflows/build-apk.yml`), publica un Release `build-N` con `Cratilo-N.apk`. Firmado con la llave de Jorge (`C:\Claves\Cratilo\cratilo-release.jks`, alias `cratilo`, secretos `RELEASE_*` en GitHub). Se instala encima. Lo instalado desde Android Studio (firma debug) choca con el APK: desinstalar antes.
 - Diccionario: workflow manual **"Generar diccionario (Wiktionary)"** → `herramientas/extraer_diccionario.py` descarga kaikki.org (Wiktionary inglés) y extrae solo las palabras de `app/src/main/assets/lecturas/*.json` a `assets/diccionario/ingles.json` (IPA US/UK, sílabas, español, definición, lema, etimología, audios humanos US/UK filtrados para que sean la palabra sola).
+- Diccionario completo: workflow manual **"Generar diccionario completo (SQLite)"** (`diccionario-db.yml`) → `herramientas/generar_db.py` (reutiliza `extraer_diccionario.py`): 50.000 palabras más frecuentes (`wordfreq`) + lecturas + lemas y nombres propios → `ingles.db` (tabla `palabras(w, j)` con el mismo JSON compacto, tabla `meta`). Se publica comprimido en el Release fijo **`diccionario`** (`ingles.db.gz`, sin marcarlo como latest). Primera versión: 49.852 palabras, 17.560 con voz humana, 61 MB (8,6 MB comprimido).
+- La API GraphQL de GitHub no está disponible desde la sesión de Claude: usar `gh api` REST (p. ej. `gh api repos/colombiaje/IdiomasJava/releases/tags/diccionario`).
 - CI: a veces Maven Central responde 429; relanzar el workflow.
 - Páginas públicas (rama `gh-pages`): https://colombiaje.github.io/IdiomasJava/ — `privacidad.html`, `condiciones.html`.
 - Google Cloud: proyecto **Cratilo**, cliente Android (paquete + SHA-1 de la llave de release), permiso `drive.file`, app **En producción** (sin verificación, sin logo). Cualquier usuario puede usarla con su propio Drive.
@@ -26,7 +28,8 @@ Actualizado: 15 dic 2026, build 19. Para continuar en un chat nuevo: leer este a
 ## 4. Archivos principales (`app/src/main/java/com/colombiaje/idiomas/`)
 - `MainActivity`: inicio "Mis lecturas" (lista, agregar con el selector del sistema, borrar con pulsación larga, Salir), botón ☁ Conectar Drive / Sincronizar.
 - `LectorActivity`: lector (4 secciones: encabezado azul, título con 🔍 Buscar, papel, panel con manija que sube/baja). Tocar palabra → resalta, suena, explica; mantener pulsado + tocar = selección libre; Palabra/Frase/Párrafo/Detener; Lento/Medio/Normal; posición por documento.
-- `Diccionario`: consulta `ingles.json`, colores por propiedad, `audioDe()`.
+- `Diccionario`: consulta en orden: completo descargado (`files/diccionario/ingles.db`) → Timeo (`assets/.../ingles.json`, respaldo) → caché en línea (`files/diccionario/cache.db`, guarda también los "no existe") → `DiccionarioEnLinea` (kaikki.org `meaning/<1ª>/<2 primeras>/<palabra>.jsonl`, compactado igual que el script). Colores por propiedad, `audioDe()`.
+- `DescargaDiccionario`: consulta el Release `diccionario` por la API REST pública, descarga y descomprime con progreso, verifica la base y la instala; botón **📖 Diccionario** en el inicio (aviso de tamaño, Descargar / Volver a descargar / Borrar).
 - `VozHumana`: descarga/caché de grabaciones Wikimedia y reproducción con velocidad sin cambiar el tono (0.5/0.75/1×).
 - `Biblioteca`: Timeo incluido (assets) + importados en `files/biblioteca/<id>.json`.
 - `Importador`: TXT, EPUB (respeta `<br>`), PDF con texto (quita números de página, encabezados y guiones), DOCX, HTML, enlaces web; quita cabecera/licencia de Gutenberg. No: .doc antiguo ni PDF escaneado.
@@ -42,7 +45,7 @@ Actualizado: 15 dic 2026, build 19. Para continuar en un chat nuevo: leer este a
 - Formatos: preferir EPUB sobre PDF.
 
 ## 7. Pendientes, en orden propuesto
-1. **Diccionario completo (opción c acordada)**: diccionario inglés compacto descargable una vez (p. ej. SQLite en un Release, palabras más frecuentes + lemas) + consulta en línea a Wiktionary si falta una palabra. Hoy el diccionario y las voces humanas solo cubren el Timeo.
+1. **Diccionario completo (opción c)**: implementado en build 20; falta la prueba de Jorge (descarga en 13T y Pad 5, palabras fuera del Timeo, consulta en línea, modo avión). Decisiones: 50.000 palabras, descarga con botón y aviso, Timeo se mantiene de respaldo. Una palabra encontrada en línea suena con TTS la primera vez; la voz humana queda para el siguiente toque.
 2. **Base de enlaces** para buscar libros y documentos (Gutenberg, Standard Ebooks, arXiv…) en un panel inferior desplegable; definir lista y si el usuario agrega enlaces.
 3. **Claude (API de Anthropic)**: traducción en contexto, idea raíz, frases; con caché. Jorge crea la clave; se pega una vez en la app, nunca en el chat ni en el repo.
 4. **Azure Speech**: voz neuronal lenta y natural para frases; evaluación de pronunciación (Pronunciation Assessment, plan gratuito 5 h/mes). Jorge crea la cuenta y la clave.
