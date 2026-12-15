@@ -70,3 +70,10 @@ Fecha: 13 dic 2026. Origen: chat "Agentes de IA vs skills" (lector web del Timeo
 ## 11. Ideas anotadas para el desarrollo
 - (14 dic 2026, Jorge) Pequeña base de datos de enlaces para buscar libros y documentos de interés o científicos en internet (p. ej. Project Gutenberg, Standard Ebooks, arXiv, etc.), mostrada en un panel inferior desplegable hacia arriba para tocarlos. Pendiente de definir la lista y si el usuario puede agregar enlaces.
 - Formatos: preferir EPUB sobre PDF (el EPUB trae los párrafos/versos marcados; el PDF se adivina por posición).
+
+## 12. Estado al 15 dic 2026 (build 19)
+- Google Cloud: proyecto "Cratilo", cliente Android (com.colombiaje.idiomas + SHA-1 de cratilo-release.jks), permiso drive.file, app publicada (En producción). Páginas públicas en rama gh-pages: https://colombiaje.github.io/IdiomasJava/ (inicio, privacidad.html, condiciones.html).
+- Sincronización con Drive (carpeta "Crátilo": <id>.json por documento + estado.json con borrados y posiciones). Completa al abrir el inicio; rápida (solo estado.json) en el lector: espera máx. 4 s al abrir, sube 3 s después de tocar, revisa cada 15 s.
+- Corregido (build 18): la salida del lector sin tocar nada guardaba la posición con hora actual y pisaba la del otro equipo.
+- Pendiente de prueba de Jorge: build 19 (posición casi en tiempo real entre 13T y Pad 5).
+- Siguiente: diccionario completo (opción c), base de enlaces a libros, Claude (traducción en contexto), Azure (voz neuronal y evaluación de pronunciación).
