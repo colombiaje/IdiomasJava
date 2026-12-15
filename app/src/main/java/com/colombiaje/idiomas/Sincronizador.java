@@ -51,6 +51,7 @@ public class Sincronizador {
     private static final String K_CARPETA = "carpeta_id";
     private static final String K_BORRADOS = "borrados_pendientes";
     private static final String K_ULTIMA = "ultima";
+    private static final String K_ESTADO = "estado_id";
 
     private static final String[] CAMPOS_POS = {"parrafo", "inicio", "fin", "palabra_ini", "palabra_fin"};
 
@@ -97,9 +98,14 @@ public class Sincronizador {
 
     /** Sincronización completa. Llamar fuera del hilo principal. */
     public static Resumen sincronizar(Context ctx) {
-        Context c = ctx.getApplicationContext();
-        Resumen res = new Resumen();
         synchronized (CANDADO) {
+            return sincronizarSinCandado(ctx.getApplicationContext());
+        }
+    }
+
+    private static Resumen sincronizarSinCandado(Context c) {
+        Resumen res = new Resumen();
+        {
             try {
                 String token = tokenSilencioso(c);
                 if (token == null) {
@@ -170,31 +176,10 @@ public class Sincronizador {
                 // 5. Posiciones de lectura: gana la más reciente
                 JSONObject pos = estado.optJSONObject("posiciones");
                 if (pos == null) pos = new JSONObject();
-                SharedPreferences lec = c.getSharedPreferences("lector", Context.MODE_PRIVATE);
                 Set<String> ids = new HashSet<>();
                 ids.add(Biblioteca.ID_TIMEO);
                 for (String n : locales) ids.add(n.replace(".json", ""));
-                for (Iterator<String> it = pos.keys(); it.hasNext(); ) ids.add(it.next());
-                SharedPreferences.Editor ed = lec.edit();
-                for (String id : ids) {
-                    if (borradosRemotos.contains(id)) {
-                        pos.remove(id);
-                        continue;
-                    }
-                    long tLocal = lec.getLong(id + "_t", 0);
-                    JSONObject r = pos.optJSONObject(id);
-                    long tRemoto = r == null ? 0 : r.optLong("t", 0);
-                    if (tRemoto > tLocal && r != null) {
-                        for (String k : CAMPOS_POS) ed.putInt(id + "_" + k, r.optInt(k, -1));
-                        ed.putLong(id + "_t", tRemoto);
-                    } else if (tLocal > 0) {
-                        JSONObject o = new JSONObject();
-                        for (String k : CAMPOS_POS) o.put(k, lec.getInt(id + "_" + k, -1));
-                        o.put("t", tLocal);
-                        pos.put(id, o);
-                    }
-                }
-                ed.apply();
+                mezclarPosiciones(c, pos, ids, borradosRemotos);
 
                 // 6. Guardar estado en Drive
                 JSONObject nuevo = new JSONObject();
@@ -203,10 +188,104 @@ public class Sincronizador {
                 String cuerpo = nuevo.toString();
                 if (remotos.containsKey(ESTADO)) {
                     actualizar(token, remotos.get(ESTADO), cuerpo);
+                    sp.edit().putString(K_ESTADO, remotos.get(ESTADO)).apply();
                 } else {
-                    subirNuevo(token, carpeta, ESTADO, cuerpo);
+                    String r = subirNuevo(token, carpeta, ESTADO, cuerpo);
+                    sp.edit().putString(K_ESTADO, new JSONObject(r).optString("id")).apply();
                 }
                 sp.edit().remove(K_BORRADOS).putLong(K_ULTIMA, System.currentTimeMillis()).apply();
+            } catch (Exception e) {
+                res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+        }
+        return res;
+    }
+
+    /**
+     * Mezcla posiciones locales y remotas (gana la más reciente). Escribe en el
+     * equipo las remotas más nuevas y deja en pos las locales más nuevas.
+     * @return true si alguna posición local era más reciente (hay que subir).
+     */
+    private static boolean mezclarPosiciones(Context c, JSONObject pos, Set<String> ids,
+                                             Set<String> borrados) throws Exception {
+        SharedPreferences lec = c.getSharedPreferences("lector", Context.MODE_PRIVATE);
+        for (String k : lec.getAll().keySet()) {
+            if (k.endsWith("_t")) ids.add(k.substring(0, k.length() - 2));
+        }
+        for (Iterator<String> it = pos.keys(); it.hasNext(); ) ids.add(it.next());
+        boolean subir = false;
+        SharedPreferences.Editor ed = lec.edit();
+        for (String id : ids) {
+            if (borrados.contains(id)) {
+                pos.remove(id);
+                continue;
+            }
+            long tLocal = lec.getLong(id + "_t", 0);
+            JSONObject r = pos.optJSONObject(id);
+            long tRemoto = r == null ? 0 : r.optLong("t", 0);
+            if (tRemoto > tLocal && r != null) {
+                for (String k : CAMPOS_POS) ed.putInt(id + "_" + k, r.optInt(k, -1));
+                ed.putLong(id + "_t", tRemoto);
+            } else if (tLocal > tRemoto) {
+                JSONObject o = new JSONObject();
+                for (String k : CAMPOS_POS) o.put(k, lec.getInt(id + "_" + k, -1));
+                o.put("t", tLocal);
+                pos.put(id, o);
+                subir = true;
+            }
+        }
+        ed.commit();
+        return subir;
+    }
+
+    /**
+     * Sincronización rápida solo de posiciones de lectura (estado.json):
+     * 2 o 3 solicitudes. Para usar con frecuencia mientras se lee.
+     */
+    public static Resumen sincronizarPosiciones(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        Resumen res = new Resumen();
+        synchronized (CANDADO) {
+            try {
+                String token = tokenSilencioso(c);
+                if (token == null) {
+                    res.error = "Hay que volver a conectar Google Drive.";
+                    return res;
+                }
+                SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                String estadoId = sp.getString(K_ESTADO, null);
+                String texto = null;
+                if (estadoId != null) {
+                    try {
+                        texto = pedir("GET", API + "/" + estadoId + "?alt=media", token, null, null);
+                    } catch (Exception e) {
+                        estadoId = null;
+                    }
+                }
+                if (estadoId == null) {
+                    String carpeta = carpeta(c, token);
+                    JSONObject l = new JSONObject(pedir("GET", API + "?q=" + enc("name='" + ESTADO
+                            + "' and '" + carpeta + "' in parents and trashed=false")
+                            + "&fields=files(id)", token, null, null));
+                    JSONArray fs = l.optJSONArray("files");
+                    if (fs == null || fs.length() == 0) {
+                        // Aún no existe: la sincronización completa lo crea
+                        return sincronizarSinCandado(c);
+                    }
+                    estadoId = fs.getJSONObject(0).getString("id");
+                    sp.edit().putString(K_ESTADO, estadoId).apply();
+                    texto = pedir("GET", API + "/" + estadoId + "?alt=media", token, null, null);
+                }
+                JSONObject estado = new JSONObject(texto);
+                JSONObject pos = estado.optJSONObject("posiciones");
+                if (pos == null) pos = new JSONObject();
+                Set<String> borrados = new HashSet<>();
+                JSONArray br = estado.optJSONArray("borrados");
+                for (int i = 0; br != null && i < br.length(); i++) borrados.add(br.getString(i));
+                if (mezclarPosiciones(c, pos, new HashSet<>(), borrados)) {
+                    estado.put("posiciones", pos);
+                    actualizar(token, estadoId, estado.toString());
+                }
             } catch (Exception e) {
                 res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
@@ -243,7 +322,7 @@ public class Sincronizador {
         return id;
     }
 
-    private static void subirNuevo(String token, String carpeta, String nombre, String contenido)
+    private static String subirNuevo(String token, String carpeta, String nombre, String contenido)
             throws Exception {
         String limite = "cratilo" + System.nanoTime();
         JSONObject meta = new JSONObject();
@@ -256,7 +335,7 @@ public class Sincronizador {
                 + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
                 + contenido + "\r\n"
                 + "--" + limite + "--";
-        pedir("POST", SUBIR + "?uploadType=multipart&fields=id", token,
+        return pedir("POST", SUBIR + "?uploadType=multipart&fields=id", token,
                 "multipart/related; boundary=" + limite, cuerpo.getBytes(StandardCharsets.UTF_8));
     }
 

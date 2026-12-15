@@ -73,4 +73,5 @@
     <string name="drive_error">☁ No se pudo sincronizar: %1$s</string>
     <string name="drive_cancelado">☁ Conexión con Google Drive cancelada.</string>
     <string name="posicion_otro_equipo">☁ Posición actualizada desde el otro equipo</string>
+    <string name="posicion_buscando">☁ Buscando su última posición…</string>
 </resources>

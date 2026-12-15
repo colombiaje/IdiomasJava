@@ -136,8 +136,7 @@ public class LectorActivity extends AppCompatActivity {
         adapter = new ParrafoAdapter();
         lista.setAdapter(adapter);
 
-        restaurarEstado();
-        traerPosicionDeDrive();
+        abrirEnPosicion();
         iniciarVoz();
     }
 
@@ -190,7 +189,7 @@ public class LectorActivity extends AppCompatActivity {
     // ---- Acciones ----
 
     private void seleccionarPalabra(int parrafo, int inicio, int fin) {
-        posicionCambiada = true;
+        marcarCambio();
         int anterior = selParrafo;
         selParrafo = parrafo;
         palIni = inicio;
@@ -254,7 +253,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void leerFrase() {
         if (!haySeleccion()) return;
-        posicionCambiada = true;
+        marcarCambio();
         if (tramoLibre && tramoIni >= 0) {
             adapter.notifyItemChanged(selParrafo);
             hablar(selParrafo, tramoIni, tramoFin);
@@ -269,7 +268,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void leerParrafo() {
         if (!haySeleccion()) return;
-        posicionCambiada = true;
+        marcarCambio();
         tramoLibre = false;
         tramoIni = 0;
         tramoFin = parrafos.get(selParrafo).length();
@@ -315,7 +314,7 @@ public class LectorActivity extends AppCompatActivity {
                 tramoIni = a;
                 tramoFin = b;
                 tramoLibre = true;
-                posicionCambiada = true;
+                marcarCambio();
                 tvPalabra.setText(R.string.seleccion_libre);
                 adapter.notifyItemChanged(parrafo);
                 hablar(parrafo, a, b);
@@ -328,7 +327,7 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void mantenerPulsado(int parrafo, int off) {
-        posicionCambiada = true;
+        marcarCambio();
         int[] w = palabraEn(parrafos.get(parrafo), off);
         if (w == null) return;
         int anterior = selParrafo;
@@ -640,32 +639,118 @@ public class LectorActivity extends AppCompatActivity {
 
     // ---- Guardar / restaurar dónde quedó ----
 
+    // ---- Posición compartida entre equipos (Google Drive) ----
+
+    private final android.os.Handler manejador = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean posicionAplicada = false;
+    private static final long ESPERA_INICIAL_MS = 4000;  // máximo para esperar a Drive al abrir
+    private static final long SUBIR_TRAS_MS = 3000;      // sube la posición 3 s después de tocar
+    private static final long CONSULTA_CADA_MS = 15000;  // revisa el otro equipo cada 15 s
+
     /**
-     * Al abrir, trae de Drive la posición guardada por el otro equipo. Si es más
-     * reciente y el usuario todavía no ha tocado nada aquí, la aplica.
+     * Al abrir: si Drive está conectado, espera (máx. 4 s) la posición más
+     * reciente antes de mostrarla, para no saltar de una a otra.
      */
-    private void traerPosicionDeDrive() {
-        if (!Sincronizador.activo(this)) return;
+    private void abrirEnPosicion() {
+        if (!Sincronizador.activo(this)) {
+            restaurarEstado();
+            posicionAplicada = true;
+            return;
+        }
+        final View lista = findViewById(R.id.listaParrafos);
+        lista.setAlpha(0.3f);
+        tvFuenteAudio.setText(R.string.posicion_buscando);
+        final Runnable aplicarLocal = () -> {
+            lista.setAlpha(1f);
+            if (posicionAplicada) return; // el usuario ya tocó algo: no mover
+            posicionAplicada = true;
+            tvFuenteAudio.setText("");
+            restaurarEstado();
+            if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+            mostrarExplicacion();
+        };
+        manejador.postDelayed(aplicarLocal, ESPERA_INICIAL_MS);
+        consultarOtroEquipo(() -> {
+            manejador.removeCallbacks(aplicarLocal);
+            aplicarLocal.run();
+        });
+    }
+
+    /** Sincroniza posiciones; si llegó una más reciente para este documento, la aplica. */
+    private void consultarOtroEquipo(Runnable alTerminarSinCambio) {
         final SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         final long antes = sp.getLong(docId + "_t", 0);
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
-            Sincronizador.Resumen r = Sincronizador.sincronizar(app);
+            Sincronizador.Resumen r = Sincronizador.sincronizarPosiciones(app);
             long despues = sp.getLong(docId + "_t", 0);
-            if (r.error != null || despues <= antes) return;
             runOnUiThread(() -> {
-                if (isFinishing() || posicionCambiada) return;
-                int anterior = selParrafo;
-                selParrafo = palIni = palFin = -1;
-                tramoIni = tramoFin = -1;
-                tramoLibre = false;
-                restaurarEstado();
-                if (anterior >= 0) adapter.notifyItemChanged(anterior);
-                if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
-                mostrarExplicacion();
-                Toast.makeText(this, R.string.posicion_otro_equipo, Toast.LENGTH_SHORT).show();
+                if (isFinishing()) return;
+                if (r.error == null && despues > antes && posicionAplicada && !posicionCambiada) {
+                    aplicarPosicionRemota();
+                } else if (alTerminarSinCambio != null) {
+                    alTerminarSinCambio.run();
+                }
             });
         }).start();
+    }
+
+    private void aplicarPosicionRemota() {
+        int anterior = selParrafo;
+        selParrafo = palIni = palFin = -1;
+        tramoIni = tramoFin = -1;
+        tramoLibre = false;
+        restaurarEstado();
+        if (anterior >= 0) adapter.notifyItemChanged(anterior);
+        if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+        mostrarExplicacion();
+        Toast.makeText(this, R.string.posicion_otro_equipo, Toast.LENGTH_SHORT).show();
+    }
+
+    /** El usuario cambió lo resaltado: se sube a Drive unos segundos después. */
+    private void marcarCambio() {
+        posicionCambiada = true;
+        posicionAplicada = true;
+        manejador.removeCallbacks(subirPosicion);
+        manejador.postDelayed(subirPosicion, SUBIR_TRAS_MS);
+    }
+
+    private final Runnable subirPosicion = () -> {
+        if (!posicionCambiada) return;
+        guardarPosicionLocal();
+        if (Sincronizador.activo(this)) {
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> Sincronizador.sincronizarPosiciones(app)).start();
+        }
+    };
+
+    private void guardarPosicionLocal() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(K_PARRAFO, selParrafo)
+                .putInt(K_PALABRA_INI, palIni)
+                .putInt(K_PALABRA_FIN, palFin)
+                .putInt(K_INICIO, tramoIni)
+                .putInt(K_FIN, tramoFin)
+                .putLong(docId + "_t", System.currentTimeMillis())
+                .commit();
+        posicionCambiada = false;
+    }
+
+    /** Mientras el lector está abierto, revisa cada 15 s si el otro equipo avanzó. */
+    private final Runnable consultaPeriodica = new Runnable() {
+        @Override
+        public void run() {
+            if (Sincronizador.activo(LectorActivity.this) && posicionAplicada && !posicionCambiada) {
+                consultarOtroEquipo(null);
+            }
+            manejador.postDelayed(this, CONSULTA_CADA_MS);
+        }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        manejador.postDelayed(consultaPeriodica, CONSULTA_CADA_MS);
     }
 
     private void restaurarEstado() {
@@ -694,23 +779,12 @@ public class LectorActivity extends AppCompatActivity {
         if (vozHumana != null) vozHumana.detener();
         leyIni = leyFin = -1;
         clIni = clFin = -1;
-        SharedPreferences.Editor ed = getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putInt(K_VELOCIDAD, nivelVelocidad());
-        if (posicionCambiada) {
-            ed.putInt(K_PARRAFO, selParrafo)
-                    .putInt(K_PALABRA_INI, palIni)
-                    .putInt(K_PALABRA_FIN, palFin)
-                    .putInt(K_INICIO, tramoIni)
-                    .putInt(K_FIN, tramoFin)
-                    .putLong(docId + "_t", System.currentTimeMillis());
-        }
-        ed.apply();
-        // La posición viaja a Drive (si está conectado) solo si cambió en esta visita
-        if (posicionCambiada && Sincronizador.activo(this)) {
-            posicionCambiada = false;
-            final android.content.Context app = getApplicationContext();
-            new Thread(() -> Sincronizador.sincronizar(app)).start();
-        }
+        manejador.removeCallbacks(consultaPeriodica);
+        manejador.removeCallbacks(subirPosicion);
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(K_VELOCIDAD, nivelVelocidad()).apply();
+        // Lo tocado en esta visita que aún no se subió, se sube ahora
+        if (posicionCambiada) subirPosicion.run();
     }
 
     @Override
