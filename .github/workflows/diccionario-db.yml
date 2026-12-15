@@ -1,0 +1,53 @@
+name: Generar diccionario completo (SQLite)
+
+# Manual. Descarga Wiktionary inglés (kaikki.org), toma las N palabras más
+# frecuentes (wordfreq) + las lecturas + sus lemas, genera ingles.db (SQLite),
+# lo comprime y lo publica en el Release fijo "diccionario" (sin marcarlo como
+# el más reciente, para no tapar los APK). La app lo descarga desde:
+# https://github.com/colombiaje/IdiomasJava/releases/download/diccionario/ingles.db.gz
+on:
+  workflow_dispatch:
+    inputs:
+      palabras:
+        description: "Cantidad de palabras frecuentes"
+        required: true
+        default: "50000"
+
+permissions:
+  contents: write
+
+jobs:
+  diccionario:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Descargar Wiktionary inglés (kaikki.org)
+        run: |
+          curl -fL --retry 5 --retry-delay 10 -o /tmp/kaikki-en.jsonl \
+            https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl
+          ls -lh /tmp/kaikki-en.jsonl
+
+      - name: Generar ingles.db
+        run: |
+          pip install orjson wordfreq
+          python3 herramientas/generar_db.py /tmp/kaikki-en.jsonl \
+            "${{ github.event.inputs.palabras }}" /tmp/ingles.db \
+            app/src/main/assets/lecturas/*.json | tee /tmp/resumen.txt
+          gzip -9 -k /tmp/ingles.db
+          ls -lh /tmp/ingles.db /tmp/ingles.db.gz | tee -a /tmp/resumen.txt
+          head -c 4000 /tmp/resumen.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar en el Release "diccionario"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTAS="Diccionario inglés para Crátilo. Fuente: Wiktionary (CC BY-SA 4.0) vía kaikki.org; frecuencias: wordfreq. Generado $(date -u +%F)."
+          if gh release view diccionario >/dev/null 2>&1; then
+            gh release edit diccionario --notes "$NOTAS"
+          else
+            gh release create diccionario --title "Diccionario inglés" \
+              --notes "$NOTAS" --latest=false
+          fi
+          gh release upload diccionario /tmp/ingles.db.gz --clobber
