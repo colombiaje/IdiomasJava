@@ -82,6 +82,8 @@ public class LectorActivity extends AppCompatActivity {
     // Selección libre: mantener pulsada la palabra inicial, luego tocar la final
     private int marcaParrafo = -1, marcaIni = -1, marcaFin = -1;
     private boolean tramoLibre = false;
+    /** true solo si en esta visita el usuario cambió lo resaltado (evita pisar la posición del otro equipo). */
+    private boolean posicionCambiada = false;
 
     // Búsqueda: coincidencias {párrafo, inicio, fin}
     private final List<int[]> hallazgos = new ArrayList<>();
@@ -135,6 +137,7 @@ public class LectorActivity extends AppCompatActivity {
         lista.setAdapter(adapter);
 
         restaurarEstado();
+        traerPosicionDeDrive();
         iniciarVoz();
     }
 
@@ -187,6 +190,7 @@ public class LectorActivity extends AppCompatActivity {
     // ---- Acciones ----
 
     private void seleccionarPalabra(int parrafo, int inicio, int fin) {
+        posicionCambiada = true;
         int anterior = selParrafo;
         selParrafo = parrafo;
         palIni = inicio;
@@ -250,6 +254,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void leerFrase() {
         if (!haySeleccion()) return;
+        posicionCambiada = true;
         if (tramoLibre && tramoIni >= 0) {
             adapter.notifyItemChanged(selParrafo);
             hablar(selParrafo, tramoIni, tramoFin);
@@ -264,6 +269,7 @@ public class LectorActivity extends AppCompatActivity {
 
     private void leerParrafo() {
         if (!haySeleccion()) return;
+        posicionCambiada = true;
         tramoLibre = false;
         tramoIni = 0;
         tramoFin = parrafos.get(selParrafo).length();
@@ -309,6 +315,7 @@ public class LectorActivity extends AppCompatActivity {
                 tramoIni = a;
                 tramoFin = b;
                 tramoLibre = true;
+                posicionCambiada = true;
                 tvPalabra.setText(R.string.seleccion_libre);
                 adapter.notifyItemChanged(parrafo);
                 hablar(parrafo, a, b);
@@ -321,6 +328,7 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void mantenerPulsado(int parrafo, int off) {
+        posicionCambiada = true;
         int[] w = palabraEn(parrafos.get(parrafo), off);
         if (w == null) return;
         int anterior = selParrafo;
@@ -632,6 +640,34 @@ public class LectorActivity extends AppCompatActivity {
 
     // ---- Guardar / restaurar dónde quedó ----
 
+    /**
+     * Al abrir, trae de Drive la posición guardada por el otro equipo. Si es más
+     * reciente y el usuario todavía no ha tocado nada aquí, la aplica.
+     */
+    private void traerPosicionDeDrive() {
+        if (!Sincronizador.activo(this)) return;
+        final SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        final long antes = sp.getLong(docId + "_t", 0);
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            Sincronizador.Resumen r = Sincronizador.sincronizar(app);
+            long despues = sp.getLong(docId + "_t", 0);
+            if (r.error != null || despues <= antes) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || posicionCambiada) return;
+                int anterior = selParrafo;
+                selParrafo = palIni = palFin = -1;
+                tramoIni = tramoFin = -1;
+                tramoLibre = false;
+                restaurarEstado();
+                if (anterior >= 0) adapter.notifyItemChanged(anterior);
+                if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+                mostrarExplicacion();
+                Toast.makeText(this, R.string.posicion_otro_equipo, Toast.LENGTH_SHORT).show();
+            });
+        }).start();
+    }
+
     private void restaurarEstado() {
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         int p = sp.getInt(K_PARRAFO, -1);
@@ -658,17 +694,20 @@ public class LectorActivity extends AppCompatActivity {
         if (vozHumana != null) vozHumana.detener();
         leyIni = leyFin = -1;
         clIni = clFin = -1;
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putInt(K_PARRAFO, selParrafo)
-                .putInt(K_PALABRA_INI, palIni)
-                .putInt(K_PALABRA_FIN, palFin)
-                .putInt(K_INICIO, tramoIni)
-                .putInt(K_FIN, tramoFin)
-                .putInt(K_VELOCIDAD, nivelVelocidad())
-                .putLong(docId + "_t", System.currentTimeMillis())
-                .apply();
-        // La posición de lectura viaja a Drive (si está conectado) para el otro equipo
-        if (Sincronizador.activo(this)) {
+        SharedPreferences.Editor ed = getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(K_VELOCIDAD, nivelVelocidad());
+        if (posicionCambiada) {
+            ed.putInt(K_PARRAFO, selParrafo)
+                    .putInt(K_PALABRA_INI, palIni)
+                    .putInt(K_PALABRA_FIN, palFin)
+                    .putInt(K_INICIO, tramoIni)
+                    .putInt(K_FIN, tramoFin)
+                    .putLong(docId + "_t", System.currentTimeMillis());
+        }
+        ed.apply();
+        // La posición viaja a Drive (si está conectado) solo si cambió en esta visita
+        if (posicionCambiada && Sincronizador.activo(this)) {
+            posicionCambiada = false;
             final android.content.Context app = getApplicationContext();
             new Thread(() -> Sincronizador.sincronizar(app)).start();
         }
