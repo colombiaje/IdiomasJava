@@ -209,6 +209,23 @@ public class LectorActivity extends AppCompatActivity {
         String w = parrafos.get(selParrafo).substring(palIni, palFin);
         tvExplicacion.setText(Diccionario.explicar(this, w));
         scrollExplicacion.scrollTo(0, 0);
+        if (Diccionario.listo() && Diccionario.necesitaConsulta(w)) {
+            // No está en el equipo: se busca en Wiktionary y se muestra al llegar
+            final int p = selParrafo, a = palIni, b = palFin;
+            new Thread(() -> {
+                Diccionario.EnLinea r = Diccionario.consultarEnLinea(w);
+                runOnUiThread(() -> {
+                    if (isFinishing() || r == Diccionario.EnLinea.EN_CURSO) return;
+                    if (selParrafo != p || palIni != a || palFin != b) return; // ya tocó otra
+                    if (r == Diccionario.EnLinea.SIN_RED) {
+                        tvExplicacion.setText(R.string.dic_sin_red);
+                    } else {
+                        tvExplicacion.setText(Diccionario.explicar(this, w));
+                    }
+                    scrollExplicacion.scrollTo(0, 0);
+                });
+            }).start();
+        }
     }
 
     private boolean haySeleccion() {

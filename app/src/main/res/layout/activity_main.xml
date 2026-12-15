@@ -78,6 +78,19 @@
                 android:textColor="@color/titulo_texto" />
 
             <Button
+                android:id="@+id/btnDiccionario"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/dic_boton"
+                android:textColor="@color/titulo_texto" />
+
+            <Button
                 android:id="@+id/btnDrive"
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"

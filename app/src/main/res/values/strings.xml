@@ -31,6 +31,26 @@
     <string name="dic_forma_de">Forma de:</string>
     <string name="dic_etimologia">Etimología:</string>
     <string name="dic_fuente">Fuente: %1$s</string>
+    <string name="dic_buscando_en_linea">No está en el diccionario del equipo. Buscando en Wiktionary…</string>
+    <string name="dic_sin_red">No está en el diccionario del equipo y no hay conexión para buscarla en Wiktionary.</string>
+
+    <!-- Diccionario completo (descarga) -->
+    <string name="dic_boton">📖 Diccionario</string>
+    <string name="dic_titulo">Diccionario inglés completo</string>
+    <string name="dic_consultando">Consultando el diccionario disponible…</string>
+    <string name="dic_sin_conexion">No se pudo consultar el diccionario disponible. Revise la conexión a internet.</string>
+    <string name="dic_ofrecer">Las 50.000 palabras más frecuentes del inglés y sus formas base, con pronunciación (IPA), sílabas, español, definición, etimología y voz humana cuando existe.\n\nDescarga: %1$s (publicado %2$s). Se recomienda wifi.\n\nSin él, Crátilo usa el diccionario del Timeo y busca en línea las palabras que falten.</string>
+    <string name="dic_instalado">Instalado: %1$s palabras (generado %2$s).</string>
+    <string name="dic_servidor">\n\nDisponible: publicado %1$s, %2$s.</string>
+    <string name="dic_descargar">Descargar</string>
+    <string name="dic_redescargar">Volver a descargar</string>
+    <string name="dic_borrar">Borrar</string>
+    <string name="dic_cerrar">Cerrar</string>
+    <string name="dic_descargando">Descargando el diccionario…</string>
+    <string name="dic_progreso">%1$s de %2$s</string>
+    <string name="dic_listo">📖 Diccionario completo instalado: %1$s palabras.</string>
+    <string name="dic_error">No se pudo descargar el diccionario: %1$s</string>
+    <string name="dic_borrado">Diccionario completo borrado. Queda el del Timeo.</string>
 
     <!-- Selección libre y panel -->
     <string name="seleccion_inicio">Inicio marcado: toque la palabra final</string>

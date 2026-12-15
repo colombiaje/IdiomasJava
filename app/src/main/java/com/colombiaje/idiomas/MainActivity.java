@@ -6,7 +6,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.text.format.Formatter;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -29,6 +32,7 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Inicio de Crátilo: biblioteca de lecturas y botón para agregar documentos. */
 public class MainActivity extends AppCompatActivity {
@@ -115,6 +119,98 @@ public class MainActivity extends AppCompatActivity {
             else conectarDrive();
         });
         actualizarBotonDrive();
+        findViewById(R.id.btnDiccionario).setOnClickListener(v -> abrirDiccionario());
+    }
+
+    // ---------- Diccionario completo (descarga con aviso) ----------
+
+    private void abrirDiccionario() {
+        AlertDialog espera = new AlertDialog.Builder(this)
+                .setMessage(R.string.dic_consultando).setCancelable(true).show();
+        new Thread(() -> {
+            Diccionario.cargar(getApplicationContext());
+            String[] instalado = Diccionario.infoCompleto();
+            DescargaDiccionario.Info info = DescargaDiccionario.consultar();
+            runOnUiThread(() -> {
+                if (isFinishing() || !espera.isShowing()) return;
+                espera.dismiss();
+                mostrarDialogoDiccionario(instalado, info);
+            });
+        }).start();
+    }
+
+    private void mostrarDialogoDiccionario(String[] instalado, DescargaDiccionario.Info info) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(R.string.dic_titulo);
+        if (instalado == null) {
+            if (info == null) {
+                b.setMessage(R.string.dic_sin_conexion).setPositiveButton(R.string.dic_cerrar, null);
+            } else {
+                b.setMessage(getString(R.string.dic_ofrecer, tamano(info.tamano), info.fecha))
+                        .setPositiveButton(R.string.dic_descargar, (d, w) -> descargarDiccionario(info))
+                        .setNegativeButton(android.R.string.cancel, null);
+            }
+        } else {
+            String m = getString(R.string.dic_instalado, instalado[0], instalado[1]);
+            if (info != null) m += getString(R.string.dic_servidor, info.fecha, tamano(info.tamano));
+            b.setMessage(m)
+                    .setNegativeButton(R.string.dic_borrar, (d, w) -> {
+                        DescargaDiccionario.borrar(this);
+                        mostrarSync(getString(R.string.dic_borrado));
+                    })
+                    .setNeutralButton(R.string.dic_cerrar, null);
+            if (info != null) {
+                b.setPositiveButton(R.string.dic_redescargar, (d, w) -> descargarDiccionario(info));
+            }
+        }
+        b.show();
+    }
+
+    private String tamano(long bytes) {
+        return bytes > 0 ? Formatter.formatShortFileSize(this, bytes) : "?";
+    }
+
+    private void descargarDiccionario(DescargaDiccionario.Info info) {
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(pad, pad / 2, pad, 0);
+        ProgressBar barra = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(1000);
+        TextView texto = new TextView(this);
+        caja.addView(barra);
+        caja.addView(texto);
+
+        AtomicBoolean cancelado = new AtomicBoolean(false);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle(R.string.dic_descargando)
+                .setView(caja)
+                .setCancelable(false)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> cancelado.set(true))
+                .show();
+        final long[] ultimo = {0};
+        new Thread(() -> {
+            String error = DescargaDiccionario.descargar(getApplicationContext(), info, (n, total) -> {
+                long ahora = System.currentTimeMillis();
+                if (ahora - ultimo[0] < 200) return; // no saturar la pantalla
+                ultimo[0] = ahora;
+                runOnUiThread(() -> {
+                    if (total > 0) barra.setProgress((int) (n * 1000 / total));
+                    texto.setText(getString(R.string.dic_progreso, tamano(n), tamano(total)));
+                });
+            }, cancelado);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (dlg.isShowing()) dlg.dismiss();
+                if (error == null) {
+                    String[] i = Diccionario.infoCompleto();
+                    mostrarSync(getString(R.string.dic_listo, i == null ? "?" : i[0]));
+                } else if (!error.isEmpty()) {
+                    new AlertDialog.Builder(this).setTitle(R.string.dic_titulo)
+                            .setMessage(getString(R.string.dic_error, error))
+                            .setPositiveButton(android.R.string.ok, null).show();
+                }
+            });
+        }).start();
     }
 
     // ---------- Google Drive ----------

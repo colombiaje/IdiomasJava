@@ -1,6 +1,8 @@
 package com.colombiaje.idiomas;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -14,26 +16,46 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Diccionario abierto dentro de la app: assets/diccionario/ingles.json,
- * generado por herramientas/extraer_diccionario.py desde Wiktionary (kaikki.org).
- * Sin internet y sin costo.
+ * Diccionario abierto (Wiktionary vía kaikki.org), sin costo. Se consulta en orden:
+ * 1) diccionario completo descargado (files/diccionario/ingles.db, SQLite,
+ *    herramientas/generar_db.py, Release "diccionario");
+ * 2) el del Timeo incluido en el APK (assets/diccionario/ingles.json);
+ * 3) caché de palabras consultadas en línea (files/diccionario/cache.db);
+ * 4) consulta en línea a kaikki.org (DiccionarioEnLinea), que se guarda en la caché.
  */
 public class Diccionario {
 
     private static final String ARCHIVO = "diccionario/ingles.json";
-    private static JSONObject palabras;   // se carga una sola vez
+    private static JSONObject palabras;   // Timeo (assets), se carga una sola vez
     private static String fuente = "Wiktionary";
+    private static SQLiteDatabase completo; // descargado (puede no existir)
+    private static SQLiteDatabase cache;    // consultas en línea
+    private static final Set<String> enCurso = new HashSet<>();
 
-    /** Carga el archivo (llamar fuera del hilo principal). */
+    /** Resultado de una consulta en línea. */
+    public enum EnLinea { ENCONTRADA, NO_EXISTE, SIN_RED, EN_CURSO }
+
+    static File carpeta(Context ctx) {
+        return new File(ctx.getFilesDir(), "diccionario");
+    }
+
+    static File archivoCompleto(Context ctx) {
+        return new File(carpeta(ctx), "ingles.db");
+    }
+
+    /** Carga los diccionarios (llamar fuera del hilo principal). */
     public static synchronized boolean cargar(Context ctx) {
+        abrirBases(ctx);
         if (palabras != null) return true;
         try (InputStream in = ctx.getAssets().open(ARCHIVO)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -45,12 +67,142 @@ public class Diccionario {
             palabras = json.getJSONObject("palabras");
             return true;
         } catch (Exception e) {
-            return false;
+            return listo();
+        }
+    }
+
+    private static synchronized void abrirBases(Context ctx) {
+        if (completo == null) {
+            File f = archivoCompleto(ctx);
+            if (f.exists()) {
+                try {
+                    completo = SQLiteDatabase.openDatabase(f.getPath(), null,
+                            SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+                } catch (Exception e) {
+                    completo = null;
+                }
+            }
+        }
+        if (cache == null) {
+            try {
+                File dir = carpeta(ctx);
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                cache = SQLiteDatabase.openOrCreateDatabase(new File(dir, "cache.db"), null);
+                cache.execSQL("CREATE TABLE IF NOT EXISTS palabras "
+                        + "(w TEXT PRIMARY KEY, j TEXT NOT NULL) WITHOUT ROWID");
+            } catch (Exception e) {
+                cache = null;
+            }
+        }
+    }
+
+    /** Cierra el diccionario completo (antes de reemplazarlo o borrarlo). */
+    static synchronized void cerrarCompleto() {
+        if (completo != null) {
+            try { completo.close(); } catch (Exception ignored) { }
+            completo = null;
+        }
+    }
+
+    /** Reabre el diccionario completo después de instalarlo. */
+    static synchronized boolean reabrirCompleto(Context ctx) {
+        cerrarCompleto();
+        abrirBases(ctx);
+        return completo != null;
+    }
+
+    /** "palabras|fecha" del diccionario completo instalado, o null. */
+    static synchronized String[] infoCompleto() {
+        if (completo == null) return null;
+        String n = meta(completo, "palabras"), f = meta(completo, "fecha");
+        return new String[]{n == null ? "?" : n, f == null ? "?" : f};
+    }
+
+    static String meta(SQLiteDatabase db, String k) {
+        try (Cursor c = db.rawQuery("SELECT v FROM meta WHERE k=?", new String[]{k})) {
+            return c.moveToFirst() ? c.getString(0) : null;
+        } catch (Exception e) {
+            return null;
         }
     }
 
     public static synchronized boolean listo() {
-        return palabras != null;
+        return palabras != null || completo != null;
+    }
+
+    private static JSONArray leer(SQLiteDatabase db, String w) {
+        if (db == null) return null;
+        try (Cursor c = db.rawQuery("SELECT j FROM palabras WHERE w=?", new String[]{w})) {
+            return c.moveToFirst() ? new JSONArray(c.getString(0)) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static synchronized void guardarCache(String w, JSONArray a) {
+        if (cache == null) return;
+        try {
+            cache.execSQL("INSERT OR REPLACE INTO palabras (w, j) VALUES (?, ?)",
+                    new Object[]{w, a.toString()});
+        } catch (Exception ignored) { }
+    }
+
+    /** true si la palabra no está en el equipo y vale la pena buscarla en línea. */
+    public static synchronized boolean necesitaConsulta(String w) {
+        if (w == null || w.trim().isEmpty() || buscar(w) != null) return false;
+        if (enCurso.contains(w)) return true;
+        for (String c : candidatas(w)) {
+            JSONArray a = leer(cache, c);
+            if (a == null) return true; // esta forma no se ha consultado
+        }
+        return false; // todas las formas ya se consultaron y no existen
+    }
+
+    /**
+     * Busca la palabra en Wiktionary (kaikki.org) y la guarda en la caché,
+     * con su lema si es una forma flexionada. Bloquea: llamar en segundo plano.
+     */
+    public static EnLinea consultarEnLinea(String w) {
+        synchronized (Diccionario.class) {
+            if (!enCurso.add(w)) return EnLinea.EN_CURSO; // ya hay otra consulta igual
+        }
+        try {
+            boolean faltoRed = false;
+            for (String c : candidatas(w)) {
+                JSONArray r = DiccionarioEnLinea.consultar(c);
+                if (r == null) {
+                    faltoRed = true;
+                    continue;
+                }
+                guardarCache(c, r);
+                if (r.length() == 0) continue;
+                String lema = lemaDe(r);
+                if (lema != null && buscarSinc(lema) == null) {
+                    JSONArray l = DiccionarioEnLinea.consultar(lema);
+                    if (l != null) guardarCache(lema, l);
+                }
+                return EnLinea.ENCONTRADA;
+            }
+            return faltoRed ? EnLinea.SIN_RED : EnLinea.NO_EXISTE;
+        } finally {
+            synchronized (Diccionario.class) {
+                enCurso.remove(w);
+            }
+        }
+    }
+
+    private static String lemaDe(JSONArray entradas) {
+        for (int k = 0; k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            String of = e == null ? "" : e.optString("of", "");
+            if (!of.isEmpty()) return of;
+        }
+        return null;
+    }
+
+    private static synchronized JSONArray buscarSinc(String w) {
+        return buscar(w);
     }
 
     /** Formas a buscar: tal cual, minúscula, sin 's, partes con guion. */
@@ -70,10 +222,11 @@ public class Diccionario {
     }
 
     private static synchronized JSONArray buscar(String w) {
-        if (palabras == null) return null;
         for (String c : candidatas(w)) {
-            JSONArray a = palabras.optJSONArray(c);
-            if (a != null) return a;
+            JSONArray a = leer(completo, c);
+            if (a == null && palabras != null) a = palabras.optJSONArray(c);
+            if (a == null) a = leer(cache, c);
+            if (a != null && a.length() > 0) return a;
         }
         return null;
     }
@@ -110,7 +263,8 @@ public class Diccionario {
         }
         JSONArray entradas = buscar(palabra);
         if (entradas == null) {
-            sb.append(ctx.getString(R.string.dic_sin_entrada));
+            sb.append(ctx.getString(necesitaConsulta(palabra)
+                    ? R.string.dic_buscando_en_linea : R.string.dic_sin_entrada));
             return sb;
         }
         Set<String> lemasMostrados = new LinkedHashSet<>();
