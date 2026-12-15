@@ -59,5 +59,6 @@ dependencies {
     implementation libs.recyclerview
     implementation libs.jsoup
     implementation libs.pdfbox.android
+    implementation libs.play.services.auth
     testImplementation libs.junit
 }

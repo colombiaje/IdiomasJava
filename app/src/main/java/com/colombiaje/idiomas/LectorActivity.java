@@ -665,7 +665,13 @@ public class LectorActivity extends AppCompatActivity {
                 .putInt(K_INICIO, tramoIni)
                 .putInt(K_FIN, tramoFin)
                 .putInt(K_VELOCIDAD, nivelVelocidad())
+                .putLong(docId + "_t", System.currentTimeMillis())
                 .apply();
+        // La posición de lectura viaja a Drive (si está conectado) para el otro equipo
+        if (Sincronizador.activo(this)) {
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> Sincronizador.sincronizar(app)).start();
+        }
     }
 
     @Override

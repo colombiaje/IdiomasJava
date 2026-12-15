@@ -111,6 +111,7 @@ public class Biblioteca {
         ctx.getSharedPreferences("lector", Context.MODE_PRIVATE).edit()
                 .remove(id + "_parrafo").remove(id + "_inicio").remove(id + "_fin")
                 .remove(id + "_palabra_ini").remove(id + "_palabra_fin").apply();
+        Sincronizador.anotarBorrado(ctx, id);
         return new File(dir(ctx), id + ".json").delete();
     }
 

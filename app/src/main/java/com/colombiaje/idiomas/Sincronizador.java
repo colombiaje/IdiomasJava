@@ -1,0 +1,317 @@
+package com.colombiaje.idiomas;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.tasks.Tasks;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Sincroniza la biblioteca con la carpeta "Crátilo" del Google Drive del usuario.
+ * Permiso limitado drive.file: la app solo ve lo que ella misma creó.
+ *
+ * En Drive:  <id>.json  (cada documento importado, mismo formato que en el equipo)
+ *            estado.json {"borrados":[ids], "posiciones":{id:{parrafo,...,t}}}
+ * Reglas:  lo que falta en un lado se copia al otro; lo borrado en un equipo se
+ *          borra en todos; la posición de lectura más reciente gana.
+ */
+public class Sincronizador {
+
+    public static final String SCOPE = "https://www.googleapis.com/auth/drive.file";
+    private static final String API = "https://www.googleapis.com/drive/v3/files";
+    private static final String SUBIR = "https://www.googleapis.com/upload/drive/v3/files";
+    private static final String CARPETA = "Crátilo";
+    private static final String ESTADO = "estado.json";
+
+    private static final String PREFS = "sync";
+    private static final String K_ACTIVO = "activo";
+    private static final String K_CARPETA = "carpeta_id";
+    private static final String K_BORRADOS = "borrados_pendientes";
+    private static final String K_ULTIMA = "ultima";
+
+    private static final String[] CAMPOS_POS = {"parrafo", "inicio", "fin", "palabra_ini", "palabra_fin"};
+
+    /** Evita dos sincronizaciones a la vez. */
+    private static final Object CANDADO = new Object();
+
+    public static AuthorizationRequest solicitud() {
+        return AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)))
+                .build();
+    }
+
+    public static boolean activo(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_ACTIVO, false);
+    }
+
+    public static void activar(Context c, boolean si) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(K_ACTIVO, si).apply();
+    }
+
+    public static long ultima(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(K_ULTIMA, 0);
+    }
+
+    /** Anota un borrado local para propagarlo a Drive en la próxima sincronización. */
+    public static void anotarBorrado(Context c, String id) {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Set<String> s = new HashSet<>(sp.getStringSet(K_BORRADOS, new HashSet<>()));
+        s.add(id);
+        sp.edit().putStringSet(K_BORRADOS, s).apply();
+    }
+
+    /** Token de acceso sin mostrar pantallas (null si hace falta que el usuario autorice). */
+    static String tokenSilencioso(Context c) throws Exception {
+        AuthorizationResult r = Tasks.await(Identity.getAuthorizationClient(c).authorize(solicitud()));
+        if (r.hasResolution()) return null;
+        return r.getAccessToken();
+    }
+
+    public static class Resumen {
+        public int subidos, bajados, borrados;
+        public String error;
+    }
+
+    /** Sincronización completa. Llamar fuera del hilo principal. */
+    public static Resumen sincronizar(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        Resumen res = new Resumen();
+        synchronized (CANDADO) {
+            try {
+                String token = tokenSilencioso(c);
+                if (token == null) {
+                    res.error = "Hay que volver a conectar Google Drive.";
+                    return res;
+                }
+                String carpeta = carpeta(c, token);
+
+                // 1. Lo que hay en Drive
+                Map<String, String> remotos = new HashMap<>(); // nombre -> fileId
+                JSONObject lista = new JSONObject(pedir("GET", API + "?q=" + enc("'" + carpeta
+                        + "' in parents and trashed=false") + "&fields=files(id,name)&pageSize=1000",
+                        token, null, null));
+                JSONArray fs = lista.optJSONArray("files");
+                for (int i = 0; fs != null && i < fs.length(); i++) {
+                    JSONObject f = fs.getJSONObject(i);
+                    remotos.put(f.getString("name"), f.getString("id"));
+                }
+                JSONObject estado = new JSONObject();
+                if (remotos.containsKey(ESTADO)) {
+                    estado = new JSONObject(pedir("GET", API + "/" + remotos.get(ESTADO) + "?alt=media",
+                            token, null, null));
+                }
+                Set<String> borradosRemotos = new HashSet<>();
+                JSONArray br = estado.optJSONArray("borrados");
+                for (int i = 0; br != null && i < br.length(); i++) borradosRemotos.add(br.getString(i));
+
+                // 2. Borrados hechos en este equipo → Drive
+                SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                Set<String> pendientes = new HashSet<>(sp.getStringSet(K_BORRADOS, new HashSet<>()));
+                for (String id : pendientes) {
+                    String fid = remotos.remove(id + ".json");
+                    if (fid != null) pedir("DELETE", API + "/" + fid, token, null, null);
+                    borradosRemotos.add(id);
+                    res.borrados++;
+                }
+
+                // 3. Borrados hechos en otro equipo → este equipo
+                File dir = new File(c.getFilesDir(), "biblioteca");
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                for (String id : borradosRemotos) {
+                    File f = new File(dir, id + ".json");
+                    if (f.exists() && f.delete()) res.borrados++;
+                }
+
+                // 4. Documentos: subir los que faltan en Drive, bajar los que faltan aquí
+                Set<String> locales = new HashSet<>();
+                File[] arch = dir.listFiles((d, n) -> n.endsWith(".json"));
+                if (arch != null) for (File f : arch) locales.add(f.getName());
+                for (String nombre : locales) {
+                    if (remotos.containsKey(nombre)) continue;
+                    subirNuevo(token, carpeta, nombre, leer(new FileInputStream(new File(dir, nombre))));
+                    res.subidos++;
+                }
+                for (Map.Entry<String, String> e : remotos.entrySet()) {
+                    String nombre = e.getKey();
+                    if (nombre.equals(ESTADO) || locales.contains(nombre)) continue;
+                    if (borradosRemotos.contains(nombre.replace(".json", ""))) continue;
+                    byte[] b = pedir("GET", API + "/" + e.getValue() + "?alt=media", token, null, null)
+                            .getBytes(StandardCharsets.UTF_8);
+                    try (OutputStream o = new FileOutputStream(new File(dir, nombre))) {
+                        o.write(b);
+                    }
+                    res.bajados++;
+                }
+
+                // 5. Posiciones de lectura: gana la más reciente
+                JSONObject pos = estado.optJSONObject("posiciones");
+                if (pos == null) pos = new JSONObject();
+                SharedPreferences lec = c.getSharedPreferences("lector", Context.MODE_PRIVATE);
+                Set<String> ids = new HashSet<>();
+                ids.add(Biblioteca.ID_TIMEO);
+                for (String n : locales) ids.add(n.replace(".json", ""));
+                for (Iterator<String> it = pos.keys(); it.hasNext(); ) ids.add(it.next());
+                SharedPreferences.Editor ed = lec.edit();
+                for (String id : ids) {
+                    if (borradosRemotos.contains(id)) {
+                        pos.remove(id);
+                        continue;
+                    }
+                    long tLocal = lec.getLong(id + "_t", 0);
+                    JSONObject r = pos.optJSONObject(id);
+                    long tRemoto = r == null ? 0 : r.optLong("t", 0);
+                    if (tRemoto > tLocal && r != null) {
+                        for (String k : CAMPOS_POS) ed.putInt(id + "_" + k, r.optInt(k, -1));
+                        ed.putLong(id + "_t", tRemoto);
+                    } else if (tLocal > 0) {
+                        JSONObject o = new JSONObject();
+                        for (String k : CAMPOS_POS) o.put(k, lec.getInt(id + "_" + k, -1));
+                        o.put("t", tLocal);
+                        pos.put(id, o);
+                    }
+                }
+                ed.apply();
+
+                // 6. Guardar estado en Drive
+                JSONObject nuevo = new JSONObject();
+                nuevo.put("borrados", new JSONArray(borradosRemotos));
+                nuevo.put("posiciones", pos);
+                String cuerpo = nuevo.toString();
+                if (remotos.containsKey(ESTADO)) {
+                    actualizar(token, remotos.get(ESTADO), cuerpo);
+                } else {
+                    subirNuevo(token, carpeta, ESTADO, cuerpo);
+                }
+                sp.edit().remove(K_BORRADOS).putLong(K_ULTIMA, System.currentTimeMillis()).apply();
+            } catch (Exception e) {
+                res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+        }
+        return res;
+    }
+
+    // ---------- Drive REST ----------
+
+    private static String carpeta(Context c, String token) throws Exception {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String id = sp.getString(K_CARPETA, null);
+        if (id != null) {
+            try {
+                JSONObject f = new JSONObject(pedir("GET", API + "/" + id + "?fields=id,trashed",
+                        token, null, null));
+                if (!f.optBoolean("trashed")) return id;
+            } catch (Exception ignored) { }
+        }
+        JSONObject l = new JSONObject(pedir("GET", API + "?q=" + enc(
+                "mimeType='application/vnd.google-apps.folder' and name='" + CARPETA
+                        + "' and trashed=false") + "&fields=files(id)", token, null, null));
+        JSONArray fs = l.optJSONArray("files");
+        if (fs != null && fs.length() > 0) {
+            id = fs.getJSONObject(0).getString("id");
+        } else {
+            JSONObject m = new JSONObject();
+            m.put("name", CARPETA);
+            m.put("mimeType", "application/vnd.google-apps.folder");
+            id = new JSONObject(pedir("POST", API + "?fields=id", token, "application/json; charset=UTF-8",
+                    m.toString().getBytes(StandardCharsets.UTF_8))).getString("id");
+        }
+        sp.edit().putString(K_CARPETA, id).apply();
+        return id;
+    }
+
+    private static void subirNuevo(String token, String carpeta, String nombre, String contenido)
+            throws Exception {
+        String limite = "cratilo" + System.nanoTime();
+        JSONObject meta = new JSONObject();
+        meta.put("name", nombre);
+        meta.put("parents", new JSONArray().put(carpeta));
+        String cuerpo = "--" + limite + "\r\n"
+                + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                + meta + "\r\n"
+                + "--" + limite + "\r\n"
+                + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                + contenido + "\r\n"
+                + "--" + limite + "--";
+        pedir("POST", SUBIR + "?uploadType=multipart&fields=id", token,
+                "multipart/related; boundary=" + limite, cuerpo.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void actualizar(String token, String fileId, String contenido) throws Exception {
+        // HttpURLConnection no admite PATCH: Google acepta POST con X-HTTP-Method-Override
+        pedir("PATCH", SUBIR + "/" + fileId + "?uploadType=media", token,
+                "application/json; charset=UTF-8", contenido.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String pedir(String metodo, String url, String token, String tipo, byte[] cuerpo)
+            throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            if ("PATCH".equals(metodo)) {
+                c.setRequestMethod("POST");
+                c.setRequestProperty("X-HTTP-Method-Override", "PATCH");
+            } else {
+                c.setRequestMethod(metodo);
+            }
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("Authorization", "Bearer " + token);
+            if (cuerpo != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", tipo);
+                try (OutputStream o = c.getOutputStream()) {
+                    o.write(cuerpo);
+                }
+            }
+            int code = c.getResponseCode();
+            InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+            String r = in == null ? "" : leer(in);
+            if (code == 404 && "DELETE".equals(metodo)) return "";
+            if (code >= 400) throw new Exception("Drive respondió " + code + ": " + recortar(r));
+            return r;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static String recortar(String s) {
+        return s.length() > 200 ? s.substring(0, 200) : s;
+    }
+
+    private static String enc(String s) throws Exception {
+        return URLEncoder.encode(s, "UTF-8");
+    }
+
+    private static String leer(InputStream in) throws Exception {
+        try (InputStream i = in) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = i.read(buf)) != -1) out.write(buf, 0, n);
+            return out.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+}

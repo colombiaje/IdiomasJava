@@ -63,4 +63,13 @@
     <string name="borrar_titulo">Borrar de la biblioteca</string>
     <string name="borrar_mensaje">¿Borrar «%1$s» de Crátilo? El archivo original no se toca.</string>
     <string name="borrar_si">Borrar</string>
+
+    <!-- Google Drive -->
+    <string name="drive_conectar">☁ Conectar Drive</string>
+    <string name="drive_sincronizar">☁ Sincronizar</string>
+    <string name="drive_sincronizando">☁ Sincronizando con Google Drive…</string>
+    <string name="drive_ok">☁ Sincronizado %1$s · %2$d subidos, %3$d bajados, %4$d borrados</string>
+    <string name="drive_ultima">☁ Última sincronización: %1$s</string>
+    <string name="drive_error">☁ No se pudo sincronizar: %1$s</string>
+    <string name="drive_cancelado">☁ Conexión con Google Drive cancelada.</string>
 </resources>

@@ -6,6 +6,7 @@ recyclerview = "1.3.2"
 junit = "4.13.2"
 jsoup = "1.18.3"
 pdfbox = "2.0.27.0"
+playauth = "21.3.0"
 
 [libraries]
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
@@ -13,6 +14,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }
+play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playauth" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

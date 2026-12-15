@@ -6,9 +6,11 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -20,7 +22,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+
+import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /** Inicio de Crátilo: biblioteca de lecturas y botón para agregar documentos. */
@@ -38,6 +45,24 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> selector =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) importar(uri);
+            });
+
+    private Button btnDrive;
+    private TextView tvSync;
+
+    /** Pantalla de Google para elegir la cuenta y aceptar el permiso de Drive. */
+    private final ActivityResultLauncher<IntentSenderRequest> autorizar =
+            registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), r -> {
+                try {
+                    AuthorizationResult res = Identity.getAuthorizationClient(this)
+                            .getAuthorizationResultFromIntent(r.getData());
+                    if (res.getAccessToken() != null) {
+                        Sincronizador.activar(this, true);
+                        sincronizar();
+                        return;
+                    }
+                } catch (Exception ignored) { }
+                mostrarSync(getString(R.string.drive_cancelado));
             });
 
     @Override
@@ -82,12 +107,78 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAgregar).setOnClickListener(v -> selector.launch(TIPOS));
         findViewById(R.id.btnSalirApp).setOnClickListener(v -> finishAffinity());
+
+        btnDrive = findViewById(R.id.btnDrive);
+        tvSync = findViewById(R.id.tvSync);
+        btnDrive.setOnClickListener(v -> {
+            if (Sincronizador.activo(this)) sincronizar();
+            else conectarDrive();
+        });
+        actualizarBotonDrive();
+    }
+
+    // ---------- Google Drive ----------
+
+    private void actualizarBotonDrive() {
+        boolean on = Sincronizador.activo(this);
+        btnDrive.setText(on ? R.string.drive_sincronizar : R.string.drive_conectar);
+        long u = Sincronizador.ultima(this);
+        if (on && u > 0 && tvSync.getVisibility() != View.VISIBLE) {
+            mostrarSync(getString(R.string.drive_ultima, cuando(u)));
+        }
+    }
+
+    private void conectarDrive() {
+        Identity.getAuthorizationClient(this).authorize(Sincronizador.solicitud())
+                .addOnSuccessListener(res -> {
+                    if (res.hasResolution() && res.getPendingIntent() != null) {
+                        autorizar.launch(new IntentSenderRequest.Builder(
+                                res.getPendingIntent().getIntentSender()).build());
+                    } else {
+                        Sincronizador.activar(this, true);
+                        sincronizar();
+                    }
+                })
+                .addOnFailureListener(e -> mostrarSync(getString(R.string.drive_error,
+                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())));
+    }
+
+    private boolean sincronizando = false;
+
+    private void sincronizar() {
+        if (sincronizando) return;
+        sincronizando = true;
+        actualizarBotonDrive();
+        mostrarSync(getString(R.string.drive_sincronizando));
+        new Thread(() -> {
+            Sincronizador.Resumen r = Sincronizador.sincronizar(this);
+            runOnUiThread(() -> {
+                sincronizando = false;
+                if (r.error != null) {
+                    mostrarSync(getString(R.string.drive_error, r.error));
+                } else {
+                    mostrarSync(getString(R.string.drive_ok, cuando(System.currentTimeMillis()),
+                            r.subidos, r.bajados, r.borrados));
+                }
+                recargar();
+            });
+        }).start();
+    }
+
+    private void mostrarSync(String t) {
+        tvSync.setText(t);
+        tvSync.setVisibility(View.VISIBLE);
+    }
+
+    private static String cuando(long ms) {
+        return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(ms));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         recargar();
+        if (Sincronizador.activo(this)) sincronizar();
     }
 
     @SuppressWarnings("NotifyDataSetChanged")
@@ -123,7 +214,7 @@ public class MainActivity extends AppCompatActivity {
                             .setMessage(ferr).setPositiveButton(android.R.string.ok, null).show();
                 } else {
                     recargar();
-                    abrir(fid);
+                    abrir(fid); // al volver al inicio, onResume sincroniza
                 }
             });
         }).start();
