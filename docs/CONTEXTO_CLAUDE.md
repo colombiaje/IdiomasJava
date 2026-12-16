@@ -1,6 +1,6 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 16 dic 2026, build 23. Diccionario completo probado por Jorge en build 20. Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
+Actualizado: 16 dic 2026, build 25. Diccionario completo probado por Jorge en build 20. Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
 
 ## 1. Quién y cómo trabajamos
 - Usuario: Jorge (Colombia), hispanohablante, aprendiendo inglés. Prioridad: pronunciación exacta y comprensión.
@@ -47,7 +47,8 @@ Actualizado: 16 dic 2026, build 23. Diccionario completo probado por Jorge en bu
 ## 7. Pendientes, en orden propuesto
 1. **Diccionario completo (opción c)**: implementado en build 20; falta la prueba de Jorge (descarga en 13T y Pad 5, palabras fuera del Timeo, consulta en línea, modo avión). Decisiones: 50.000 palabras, descarga con botón y aviso, Timeo se mantiene de respaldo. Una palabra encontrada en línea suena con TTS la primera vez; la voz humana queda para el siguiente toque.
 1b. **Depurar documentos importados**: build 23, en observación. PDF: espacios por los huecos reales (2 pasadas, `ExtractorEspacios`: valle de huecos entre 0,03 y 0,15 em), encabezados con números romanos, notas al pie (marcas en superíndice y líneas `n:n` en la mitad inferior), marcas *†‡§, número de versículo pegado, número de capítulo = corte, página de licencia final, título sin "N páginas". Si el texto viene en versos/líneas sueltas se agrupa en párrafos de frases completas de ~500-700 caracteres (solo PDF). **Acordado con Jorge:** si el agrupamiento no convence en la práctica, dejar solo la limpieza (opción B) con los párrafos originales.
-2. **Base de enlaces** para buscar libros y documentos (Gutenberg, Standard Ebooks, arXiv…) en un panel inferior desplegable; definir lista y si el usuario agrega enlaces.
+1c. **Volumen de voces humanas** (build 24): `VozHumana` mide cada grabación una vez (MediaExtractor/MediaCodec, nivel de las partes habladas y pico), guarda la ganancia en `<audio>.gan` y sube las bajas hacia −20 dBFS (máx. +15 dB) con `LoudnessEnhancer`; nunca baja las fuertes. Pendiente de prueba.
+2. **Base de enlaces** (build 25, pendiente de prueba): botón **🔗 Buscar** en la barra inferior → panel inferior (`BottomSheetDialog`) con Gutenberg, Standard Ebooks, Wikisource (inglés), arXiv + enlaces propios (★, agregar / borrar con pulsación larga; `Enlaces.java`, sincronizados en `estado.json` → "enlaces"). `NavegadorActivity` (WebView): al tocar un EPUB/PDF/TXT/DOCX (DownloadListener o URL conocida: `.epub3.images`, Gutenberg `.txt.utf-8`, arXiv `/pdf/`) lo descarga e importa vía `ImportarActivity` (extras `ruta`/`mime`); botón "Importar página" (extra `url`).
 3. **Claude (API de Anthropic)**: traducción en contexto, idea raíz, frases; con caché. Jorge crea la clave; se pega una vez en la app, nunca en el chat ni en el repo.
 4. **Azure Speech**: voz neuronal lenta y natural para frases; evaluación de pronunciación (Pronunciation Assessment, plan gratuito 5 h/mes). Jorge crea la cuenta y la clave.
 5. Botón **Sonidos** (tabla fija de ~44 sonidos del inglés), vocabulario guardado (SQLite), OCR de PDF escaneados, podcasts sincronizados, música con letra sincronizada (solo letras obtenidas legalmente por el usuario; dominio público antes de 1929 sin restricción).
