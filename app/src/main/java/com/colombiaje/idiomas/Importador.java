@@ -288,9 +288,9 @@ public class Importador {
     /** Marca interna de corte obligado de párrafo (capítulo); no llega al documento final. */
     private static final String CORTE = "\u2029";
     private static final Pattern NOTA_AL_PIE =
-            Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721]+\\s*\\d+[:.]\\d+\\b.*");
+            Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721]*\\s*\\d+:\\d+\\s.*");
     private static final Pattern MARCAS = Pattern.compile("(?<!\\d)[*\u2020\u2021\u00a7\u2721](?!\\d)");
-    private static final Pattern SOLO_MARCAS = Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721]+$");
+    private static final Pattern SOLO_MARCAS = Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721\\s]+$");
     private static final Pattern NUMERO_PEGADO = Pattern.compile("\\b(\\d{1,3})(?=[A-Z][a-z])");
 
     /**
@@ -350,14 +350,17 @@ public class Importador {
         StringBuilder p = new StringBuilder();
         for (List<String> pg : paginas) {
             List<String> b = bordes(pg);
-            for (String l : pg) {
+            for (int li = 0; li < pg.size(); li++) {
+                String l = pg.get(li);
                 if (l.isEmpty()) {
                     agregar(bloques, p);
                     continue;
                 }
                 boolean borde = b.contains(l);
-                // Notas al pie ("* 1:1 Gr. …" o una marca sola en la línea): resto de la página
-                if (NOTA_AL_PIE.matcher(l).matches() || SOLO_MARCAS.matcher(l).matches()) break;
+                // Marcas *†‡§ solas en una línea (superíndices): se omiten
+                if (SOLO_MARCAS.matcher(l).matches()) continue;
+                // Notas al pie en la mitad inferior ("1:1 Gr. …"): se salta el resto de la página
+                if (li >= pg.size() / 2 && NOTA_AL_PIE.matcher(l).matches()) break;
                 if (soloNumero.matcher(l).matches()) {
                     // Número solo: en el borde es número de página; en medio, capítulo
                     if (!borde && l.matches("\\d{1,3}")) {
