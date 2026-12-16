@@ -1,6 +1,6 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 15 dic 2026, build 20 (diccionario completo, pendiente de prueba). Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
+Actualizado: 16 dic 2026, build 21. Diccionario completo probado por Jorge en build 20. Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
 
 ## 1. Quién y cómo trabajamos
 - Usuario: Jorge (Colombia), hispanohablante, aprendiendo inglés. Prioridad: pronunciación exacta y comprensión.
@@ -34,7 +34,7 @@ Actualizado: 15 dic 2026, build 20 (diccionario completo, pendiente de prueba). 
 - `Biblioteca`: Timeo incluido (assets) + importados en `files/biblioteca/<id>.json`.
 - `Importador`: TXT, EPUB (respeta `<br>`), PDF con texto (quita números de página, encabezados y guiones), DOCX, HTML, enlaces web; quita cabecera/licencia de Gutenberg. No: .doc antiguo ni PDF escaneado.
 - `ImportarActivity`: Compartir → Crátilo / Abrir con.
-- `Sincronizador`: Drive REST con token de `AuthorizationClient`. Carpeta "Crátilo": `<id>.json` por documento + `estado.json` (borrados y posiciones). Sincronización completa al abrir el inicio; rápida (solo `estado.json`) en el lector: espera máx. 4 s al abrir, sube 3 s después de tocar, revisa cada 15 s. Gana la posición más reciente; solo se sube si el usuario tocó algo.
+- `Sincronizador`: Drive REST con token de `AuthorizationClient`. Carpeta "Crátilo": `Título · FORMATO [id].json` por documento (build 21; renombra los antiguos `<id>.json`; la clave interna sigue siendo el id) + `LÉAME — no borrar ni renombrar.txt` + `estado.json` (borrados y posiciones). Sincronización completa al abrir el inicio; rápida (solo `estado.json`) en el lector: espera máx. 4 s al abrir, sube 3 s después de tocar, revisa cada 15 s. Gana la posición más reciente; solo se sube si el usuario tocó algo.
 
 ## 5. Voz y velocidad
 - Palabra: voz humana (Wikimedia) si existe (~3.185 palabras del Timeo); si no, TTS de Android.
@@ -46,6 +46,7 @@ Actualizado: 15 dic 2026, build 20 (diccionario completo, pendiente de prueba). 
 
 ## 7. Pendientes, en orden propuesto
 1. **Diccionario completo (opción c)**: implementado en build 20; falta la prueba de Jorge (descarga en 13T y Pad 5, palabras fuera del Timeo, consulta en línea, modo avión). Decisiones: 50.000 palabras, descarga con botón y aviso, Timeo se mantiene de respaldo. Una palabra encontrada en línea suena con TTS la primera vez; la voz humana queda para el siguiente toque.
+1b. **Depurar documentos importados** (pedido de Jorge): palabras pegadas en PDF (p. ej. The Wisdom of Salomon: "theeunuchwhichhasdoneno"), títulos con ruido. Diagnosticar con el archivo original antes de proponer.
 2. **Base de enlaces** para buscar libros y documentos (Gutenberg, Standard Ebooks, arXiv…) en un panel inferior desplegable; definir lista y si el usuario agrega enlaces.
 3. **Claude (API de Anthropic)**: traducción en contexto, idea raíz, frases; con caché. Jorge crea la clave; se pega una vez en la app, nunca en el chat ni en el repo.
 4. **Azure Speech**: voz neuronal lenta y natural para frases; evaluación de pronunciación (Pronunciation Assessment, plan gratuito 5 h/mes). Jorge crea la cuenta y la clave.
