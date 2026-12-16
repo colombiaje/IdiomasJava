@@ -2,8 +2,12 @@ package com.colombiaje.idiomas;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.MediaCodec;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.media.MediaPlayer;
 import android.media.PlaybackParams;
+import android.media.audiofx.LoudnessEnhancer;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,12 +16,18 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 
 /**
  * Reproduce grabaciones de voz humana (Wikimedia Commons, vía Wiktionary).
  * La primera vez descarga el archivo y lo guarda en el equipo; después suena
  * sin internet. La velocidad se baja sin cambiar el tono (PlaybackParams).
+ * Las grabaciones de volumen bajo se suben al nivel común: el volumen de cada
+ * una se mide una sola vez y la ganancia queda guardada junto al audio.
  */
 public class VozHumana {
 
@@ -32,6 +42,10 @@ public class VozHumana {
     private final Context ctx;
     private final Handler principal = new Handler(Looper.getMainLooper());
     private MediaPlayer reproductor;
+    private LoudnessEnhancer realce;
+
+    /** Volumen objetivo de la voz (dBFS de las partes habladas) y subida máxima. */
+    private static final double OBJETIVO_DB = -20, MAX_SUBIDA_DB = 15, TECHO_PICO_DB = 2; // el realce limita los picos
     private int turno = 0; // descarta resultados de toques anteriores
 
     public VozHumana(Context ctx) {
@@ -44,18 +58,19 @@ public class VozHumana {
         new Thread(() -> {
             File f = archivoLocal(url);
             boolean ok = f.exists() && f.length() > 0 || descargar(url, f);
+            int ganancia = ok ? ganancia(f) : 0;
             principal.post(() -> {
                 if (miTurno != turno) return;
                 if (!ok) {
                     r.listo(false);
                     return;
                 }
-                r.listo(sonar(f, velocidad));
+                r.listo(sonar(f, velocidad, ganancia));
             });
         }).start();
     }
 
-    private boolean sonar(File f, float velocidad) {
+    private boolean sonar(File f, float velocidad, int gananciaMb) {
         try {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -64,15 +79,29 @@ public class VozHumana {
             mp.setDataSource(f.getAbsolutePath());
             mp.prepare();
             mp.setPlaybackParams(new PlaybackParams().setSpeed(velocidad).setPitch(1.0f));
+            if (gananciaMb > 0) {
+                try {
+                    realce = new LoudnessEnhancer(mp.getAudioSessionId());
+                    realce.setTargetGain(gananciaMb);
+                    realce.setEnabled(true);
+                } catch (Exception e) {
+                    realce = null; // sin realce: suena con su volumen original
+                }
+            }
             mp.setOnCompletionListener(m -> {
                 m.release();
-                if (reproductor == m) reproductor = null;
+                if (reproductor == m) {
+                    reproductor = null;
+                    soltarRealce();
+                }
             });
             reproductor = mp;
             mp.start();
             return true;
         } catch (Exception e) {
             f.delete(); // archivo dañado: se descarga de nuevo la próxima vez
+            //noinspection ResultOfMethodCallIgnored
+            new File(f.getPath() + ".gan").delete();
             return false;
         }
     }
@@ -85,6 +114,148 @@ public class VozHumana {
             } catch (Exception ignored) { }
             reproductor.release();
             reproductor = null;
+        }
+        soltarRealce();
+    }
+
+    private void soltarRealce() {
+        if (realce != null) {
+            try {
+                realce.release();
+            } catch (Exception ignored) { }
+            realce = null;
+        }
+    }
+
+    // ---------- Volumen: medir una vez y guardar ----------
+
+    /** Ganancia en milibelios para esta grabación (0 = no se sube). */
+    private static int ganancia(File audio) {
+        File g = new File(audio.getPath() + ".gan");
+        try {
+            if (g.exists()) {
+                return Integer.parseInt(new String(Files.readAllBytes(g.toPath()),
+                        StandardCharsets.UTF_8).trim());
+            }
+        } catch (Exception ignored) { }
+        int mb = 0;
+        double[] medida = medir(audio); // {dB de las partes habladas, dB del pico}
+        if (medida != null) {
+            double subir = Math.min(OBJETIVO_DB - medida[0], TECHO_PICO_DB - medida[1]);
+            subir = Math.max(0, Math.min(MAX_SUBIDA_DB, subir));
+            mb = (int) Math.round(subir * 100);
+        }
+        try (FileOutputStream out = new FileOutputStream(g)) {
+            out.write(String.valueOf(mb).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+        return mb;
+    }
+
+    /**
+     * Decodifica el audio y devuelve {nivel de las partes habladas, pico} en dBFS.
+     * El nivel se calcula en ventanas de 20 ms y solo con las que no son silencio
+     * (hasta 30 dB por debajo de la ventana más fuerte). null si no se pudo.
+     */
+    private static double[] medir(File audio) {
+        MediaExtractor ex = new MediaExtractor();
+        MediaCodec dec = null;
+        try {
+            ex.setDataSource(audio.getAbsolutePath());
+            MediaFormat fmt = null;
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                MediaFormat f = ex.getTrackFormat(i);
+                String mime = f.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) {
+                    ex.selectTrack(i);
+                    fmt = f;
+                    break;
+                }
+            }
+            if (fmt == null) return null;
+            dec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
+            dec.configure(fmt, null, null, 0);
+            dec.start();
+            int frecuencia = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+            int canales = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
+                    ? fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            boolean flotante = false;
+            int porVentana = Math.max(1, frecuencia / 50) * canales;
+
+            java.util.List<Double> ventanas = new java.util.ArrayList<>();
+            double suma = 0, pico = 0;
+            int enVentana = 0;
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            boolean finEntrada = false, finSalida = false;
+            long limite = System.currentTimeMillis() + 5000;
+            while (!finSalida && System.currentTimeMillis() < limite) {
+                if (!finEntrada) {
+                    int in = dec.dequeueInputBuffer(10000);
+                    if (in >= 0) {
+                        ByteBuffer b = dec.getInputBuffer(in);
+                        int n = ex.readSampleData(b, 0);
+                        if (n < 0) {
+                            dec.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            finEntrada = true;
+                        } else {
+                            dec.queueInputBuffer(in, 0, n, ex.getSampleTime(), 0);
+                            ex.advance();
+                        }
+                    }
+                }
+                int out = dec.dequeueOutputBuffer(info, 10000);
+                if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    MediaFormat of = dec.getOutputFormat();
+                    flotante = of.containsKey("pcm-encoding") && of.getInteger("pcm-encoding") == 4;
+                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                        canales = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                        porVentana = Math.max(1, frecuencia / 50) * canales;
+                    }
+                } else if (out >= 0) {
+                    ByteBuffer b = dec.getOutputBuffer(out);
+                    if (b != null && info.size > 0) {
+                        b.position(info.offset);
+                        b.limit(info.offset + info.size);
+                        b.order(ByteOrder.LITTLE_ENDIAN);
+                        while (b.remaining() >= (flotante ? 4 : 2)) {
+                            double v = flotante ? b.getFloat() : b.getShort() / 32768.0;
+                            double a = Math.abs(v);
+                            if (a > pico) pico = a;
+                            suma += v * v;
+                            if (++enVentana == porVentana) {
+                                ventanas.add(suma / enVentana);
+                                suma = 0;
+                                enVentana = 0;
+                            }
+                        }
+                    }
+                    dec.releaseOutputBuffer(out, false);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) finSalida = true;
+                }
+            }
+            if (ventanas.isEmpty() || pico <= 0) return null;
+            double max = 0;
+            for (double w : ventanas) max = Math.max(max, w);
+            double umbral = max / 1000.0; // 30 dB por debajo
+            double e = 0;
+            int n = 0;
+            for (double w : ventanas) {
+                if (w >= umbral) {
+                    e += w;
+                    n++;
+                }
+            }
+            if (n == 0 || e <= 0) return null;
+            return new double[]{10 * Math.log10(e / n), 20 * Math.log10(pico)};
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (dec != null) {
+                try {
+                    dec.stop();
+                } catch (Exception ignored) { }
+                dec.release();
+            }
+            ex.release();
         }
     }
 
