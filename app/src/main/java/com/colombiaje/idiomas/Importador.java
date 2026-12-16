@@ -11,6 +11,7 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDDocumentInformation;
 import com.tom_roush.pdfbox.text.PDFTextStripper;
+import com.tom_roush.pdfbox.text.TextPosition;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -20,6 +21,7 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.ByteBuffer;
@@ -85,8 +87,19 @@ public class Importador {
         }
         r.formato = tipo.toUpperCase(Locale.ROOT);
         if (r.titulo == null || r.titulo.trim().isEmpty()) r.titulo = sinExtension(nombre);
+        r.titulo = limpiarTitulo(r.titulo);
         validar(r);
         return r;
+    }
+
+    /** Quita del título el ruido del nombre de archivo: "57 páginas", "Microsoft Word - ", extensión. */
+    static String limpiarTitulo(String t) {
+        if (t == null) return null;
+        String x = t.replaceFirst("(?i)^microsoft word\\s*-\\s*", "")
+                .replaceFirst("(?i)\\.(pdf|docx?|epub|txt|html?)$", "")
+                .replaceFirst("(?iu)[\\s_(\\-]*\\d+\\s*(páginas|paginas|págs?\\.?|pages|pp\\.?)\\)?\\s*$", "")
+                .trim();
+        return x.isEmpty() ? t.trim() : x;
     }
 
     // ---------- Entrada desde texto compartido (o un enlace) ----------
@@ -272,7 +285,21 @@ public class Importador {
         return r;
     }
 
-    /** PDF con texto: extrae por página, quita números de página y encabezados repetidos, une líneas. */
+    /** Marca interna de corte obligado de párrafo (capítulo); no llega al documento final. */
+    private static final String CORTE = "\u2029";
+    private static final Pattern NOTA_AL_PIE =
+            Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721]+\\s*\\d+[:.]\\d+\\b.*");
+    private static final Pattern MARCAS = Pattern.compile("(?<!\\d)[*\u2020\u2021\u00a7\u2721](?!\\d)");
+    private static final Pattern SOLO_MARCAS = Pattern.compile("^[*\u2020\u2021\u00a7\u00b6\u2721]+$");
+    private static final Pattern NUMERO_PEGADO = Pattern.compile("\\b(\\d{1,3})(?=[A-Z][a-z])");
+
+    /**
+     * PDF con texto: extrae por página con espacios detectados según los huecos
+     * reales del documento, quita números de página, encabezados repetidos,
+     * notas al pie, marcas sueltas y la página de licencia final; une líneas y,
+     * si el texto viene en versos o líneas sueltas, lo agrupa en párrafos de
+     * frases completas.
+     */
     static Resultado pdf(Context ctx, byte[] datos) throws Exception {
         PDFBoxResourceLoader.init(ctx.getApplicationContext());
         Resultado r = new Resultado();
@@ -284,7 +311,13 @@ public class Importador {
                 r.titulo = info.getTitle();
                 if (info.getAuthor() != null) r.autor = info.getAuthor();
             }
-            PDFTextStripper st = new PDFTextStripper();
+            // 1ª pasada: medir los huecos entre letras para saber cuál es un espacio
+            ExtractorEspacios medidor = new ExtractorEspacios(-1);
+            medidor.setSortByPosition(true);
+            medidor.getText(doc);
+            float umbral = medidor.umbral();
+
+            ExtractorEspacios st = new ExtractorEspacios(umbral);
             st.setSortByPosition(true);
             st.setParagraphEnd("\n\n");
             int n = doc.getNumberOfPages();
@@ -297,11 +330,15 @@ public class Importador {
                 paginas.add(lineas);
             }
         }
+        // Página final de licencia (p. ej. "is in the Public Domain"): se quita
+        if (paginas.size() > 3 && esLicencia(paginas.get(paginas.size() - 1))) {
+            paginas.remove(paginas.size() - 1);
+        }
         // Encabezados/pies repetidos: primeras/últimas líneas iguales en muchas páginas
         Map<String, Integer> frecuencia = new LinkedHashMap<>();
         for (List<String> pg : paginas) {
             for (String l : bordes(pg)) {
-                String k = l.replaceAll("\\d+", "#");
+                String k = claveBorde(l);
                 frecuencia.put(k, frecuencia.getOrDefault(k, 0) + 1);
             }
         }
@@ -309,26 +346,183 @@ public class Importador {
         Pattern soloNumero = Pattern.compile("^(page\\s*)?[\\divxlcIVXLC]+(\\s*(of|/)\\s*\\d+)?$",
                 Pattern.CASE_INSENSITIVE);
 
+        List<String> bloques = new ArrayList<>();
         StringBuilder p = new StringBuilder();
         for (List<String> pg : paginas) {
             List<String> b = bordes(pg);
             for (String l : pg) {
                 if (l.isEmpty()) {
-                    agregar(r.parrafos, p);
+                    agregar(bloques, p);
                     continue;
                 }
-                if (soloNumero.matcher(l).matches()) continue;
-                if (b.contains(l) && paginas.size() > 3
-                        && frecuencia.getOrDefault(l.replaceAll("\\d+", "#"), 0) >= umbral) continue;
-                unirLinea(p, l);
+                boolean borde = b.contains(l);
+                // Notas al pie ("* 1:1 Gr. …" o una marca sola en la línea): resto de la página
+                if (NOTA_AL_PIE.matcher(l).matches() || SOLO_MARCAS.matcher(l).matches()) break;
+                if (soloNumero.matcher(l).matches()) {
+                    // Número solo: en el borde es número de página; en medio, capítulo
+                    if (!borde && l.matches("\\d{1,3}")) {
+                        agregar(bloques, p);
+                        bloques.add(CORTE);
+                    }
+                    continue;
+                }
+                if (borde && paginas.size() > 3
+                        && frecuencia.getOrDefault(claveBorde(l), 0) >= umbral) continue;
+                unirLinea(p, limpiarLineaPdf(l));
             }
         }
-        agregar(r.parrafos, p);
+        agregar(bloques, p);
+        r.parrafos.addAll(agruparSiFragmentado(bloques));
         if (r.parrafos.isEmpty()) {
             throw new ErrorImportacion("Este PDF no tiene texto (parece escaneado o de imágenes). "
                     + "La lectura de imágenes (OCR) se agregará más adelante.");
         }
         return r;
+    }
+
+    /** Clave para reconocer encabezados repetidos: números y números romanos de página → #. */
+    private static String claveBorde(String l) {
+        return l.replaceAll("\\d+", "#").replaceAll("\\b[ivxlc]+\\b", "#");
+    }
+
+    private static String limpiarLineaPdf(String l) {
+        String x = MARCAS.matcher(l).replaceAll("");
+        x = NUMERO_PEGADO.matcher(x).replaceAll("$1 ");
+        return x.replaceAll("\\s+", " ").trim();
+    }
+
+    private static boolean esLicencia(List<String> pg) {
+        String t = String.join(" ", pg).toLowerCase(Locale.ROOT);
+        int marcas = 0;
+        for (String k : new String[]{"public domain", "copyright", "license", "licence", "trademark"}) {
+            if (t.contains(k)) marcas++;
+        }
+        return marcas >= 2 && t.length() < 6000;
+    }
+
+    /**
+     * Si casi todos los bloques son líneas cortas que no terminan frase (versos,
+     * líneas sueltas), los une y los reparte en párrafos de frases completas de
+     * unos 500-700 caracteres, sin cruzar los cortes de capítulo. Si el texto ya
+     * tiene párrafos normales, los deja igual.
+     */
+    static List<String> agruparSiFragmentado(List<String> bloques) {
+        List<String> reales = new ArrayList<>();
+        for (String b : bloques) if (!CORTE.equals(b)) reales.add(b);
+        int cortos = 0, abiertos = 0;
+        for (String b : reales) {
+            if (b.length() < 120) cortos++;
+            if (!terminaFrase(b)) abiertos++;
+        }
+        boolean fragmentado = reales.size() >= 20
+                && cortos > reales.size() * 0.6 && abiertos > reales.size() * 0.3;
+        if (!fragmentado) return reales;
+
+        List<String> out = new ArrayList<>();
+        StringBuilder seccion = new StringBuilder();
+        for (String b : bloques) {
+            if (CORTE.equals(b)) {
+                repartir(seccion.toString(), out);
+                seccion.setLength(0);
+            } else {
+                unirLinea(seccion, b);
+            }
+        }
+        repartir(seccion.toString(), out);
+        return out;
+    }
+
+    private static final Pattern FIN_FRASE =
+            Pattern.compile("(?<=[.!?…][\"”’)\\]]?)\\s+(?=[\"“‘(\\[]?[A-Z0-9])");
+
+    private static boolean terminaFrase(String b) {
+        return b.matches("(?s).*[.!?…:;][\"”’)\\]]?$");
+    }
+
+    private static void repartir(String texto, List<String> out) {
+        String t = texto.replaceAll("\\s+", " ").trim();
+        if (t.isEmpty()) return;
+        StringBuilder p = new StringBuilder();
+        for (String frase : FIN_FRASE.split(t)) {
+            if (p.length() >= 500 || (p.length() >= 300 && p.length() + frase.length() > 800)) {
+                out.add(p.toString().trim());
+                p.setLength(0);
+            }
+            if (p.length() > 0) p.append(' ');
+            p.append(frase);
+        }
+        if (p.length() > 0) out.add(p.toString().trim());
+    }
+
+    /**
+     * Extractor que decide los espacios por el hueco real entre letras. Algunos
+     * PDF (p. ej. XeLaTeX justificado) no traen el carácter espacio: la palabra
+     * siguiente solo está un poco más a la derecha, y la librería las pega.
+     * Con umbral &lt; 0 solo mide; si no, inserta un espacio donde el hueco supera
+     * el umbral (en fracción del tamaño de letra).
+     */
+    static class ExtractorEspacios extends PDFTextStripper {
+        private final float umbral;
+        private final int[] huecos = new int[50]; // 0,00-0,50 em en pasos de 0,01
+
+        ExtractorEspacios(float umbral) throws IOException {
+            this.umbral = umbral;
+        }
+
+        @Override
+        protected void writeString(String text, List<TextPosition> pos) throws IOException {
+            if (pos == null || pos.size() < 2) {
+                super.writeString(text, pos);
+                return;
+            }
+            StringBuilder sb = umbral > 0 ? new StringBuilder() : null;
+            TextPosition ant = null;
+            for (TextPosition tp : pos) {
+                String u = tp.getUnicode();
+                boolean blanco = u == null || u.trim().isEmpty();
+                if (ant != null && !blanco) {
+                    float tam = Math.max(1f, tp.getFontSizeInPt());
+                    float hueco = (tp.getXDirAdj() - (ant.getXDirAdj() + ant.getWidthDirAdj())) / tam;
+                    if (umbral < 0) {
+                        if (hueco > 0 && hueco < 0.5f) huecos[(int) (hueco * 100)]++;
+                    } else if (hueco >= umbral && Math.abs(tp.getYDirAdj() - ant.getYDirAdj()) < tam) {
+                        sb.append(' ');
+                    }
+                }
+                if (sb != null && u != null) sb.append(u);
+                ant = blanco ? null : tp;
+            }
+            if (sb != null) super.writeString(sb.toString(), pos);
+            else super.writeString(text, pos);
+        }
+
+        /**
+         * Umbral: el valle más amplio de la distribución de huecos entre 0,03 y
+         * 0,15 em (dentro de una palabra el hueco es casi 0; entre palabras pegadas,
+         * mayor). Sin datos suficientes, no se agregan espacios.
+         */
+        float umbral() {
+            int total = 0;
+            for (int h : huecos) total += h;
+            if (total < 50) return 10f;
+            int min = Integer.MAX_VALUE;
+            for (int i = 3; i <= 15; i++) min = Math.min(min, huecos[i]);
+            int mejorIni = 3, mejorLargo = 0;
+            for (int i = 3; i <= 15; ) {
+                if (huecos[i] != min) {
+                    i++;
+                    continue;
+                }
+                int j = i;
+                while (j <= 15 && huecos[j] == min) j++;
+                if (j - i > mejorLargo) {
+                    mejorLargo = j - i;
+                    mejorIni = i;
+                }
+                i = j;
+            }
+            return (mejorIni + mejorLargo / 2f) / 100f;
+        }
     }
 
     // ---------- Utilidades ----------
