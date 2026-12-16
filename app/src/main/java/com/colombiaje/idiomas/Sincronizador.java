@@ -33,7 +33,9 @@ import java.util.Set;
  * Sincroniza la biblioteca con la carpeta "Crátilo" del Google Drive del usuario.
  * Permiso limitado drive.file: la app solo ve lo que ella misma creó.
  *
- * En Drive:  <id>.json  (cada documento importado, mismo formato que en el equipo)
+ * En Drive:  "<título> · <FORMATO> [<id>].json"  (cada documento importado, mismo
+ *            formato que en el equipo; antes solo "<id>.json", se renombran solos)
+ *            LÉAME — no borrar ni renombrar.txt  (aviso para el usuario)
  *            estado.json {"borrados":[ids], "posiciones":{id:{parrafo,...,t}}}
  * Reglas:  lo que falta en un lado se copia al otro; lo borrado en un equipo se
  *          borra en todos; la posición de lectura más reciente gana.
@@ -45,6 +47,18 @@ public class Sincronizador {
     private static final String SUBIR = "https://www.googleapis.com/upload/drive/v3/files";
     private static final String CARPETA = "Crátilo";
     private static final String ESTADO = "estado.json";
+    private static final String LEAME = "LÉAME — no borrar ni renombrar.txt";
+    private static final String TEXTO_LEAME =
+            "Esta carpeta la administra la app Crátilo (lector para aprender idiomas).\n\n"
+            + "No borre, mueva ni cambie el nombre de estos archivos desde Google Drive.\n"
+            + "Para borrar un documento, manténgalo pulsado en la app: se borra aquí y en todos sus equipos.\n\n"
+            + "Cada archivo .json es el texto de un documento importado; el número entre corchetes\n"
+            + "es su identificador. estado.json guarda las posiciones de lectura y los borrados.\n"
+            + "El documento original (PDF, EPUB...) no se guarda aquí.\n";
+    private static final java.util.regex.Pattern CON_ID =
+            java.util.regex.Pattern.compile(".*\\[([0-9a-f]{8})\\]\\.json$");
+    private static final java.util.regex.Pattern SOLO_ID =
+            java.util.regex.Pattern.compile("[0-9a-f]{8}\\.json");
 
     private static final String PREFS = "sync";
     private static final String K_ACTIVO = "activo";
@@ -115,14 +129,20 @@ public class Sincronizador {
                 String carpeta = carpeta(c, token);
 
                 // 1. Lo que hay en Drive
-                Map<String, String> remotos = new HashMap<>(); // nombre -> fileId
+                Map<String, String> remotos = new HashMap<>(); // "<id>.json" -> fileId
+                Map<String, String> nombres = new HashMap<>(); // "<id>.json" -> nombre en Drive
                 JSONObject lista = new JSONObject(pedir("GET", API + "?q=" + enc("'" + carpeta
                         + "' in parents and trashed=false") + "&fields=files(id,name)&pageSize=1000",
                         token, null, null));
                 JSONArray fs = lista.optJSONArray("files");
                 for (int i = 0; fs != null && i < fs.length(); i++) {
                     JSONObject f = fs.getJSONObject(i);
-                    remotos.put(f.getString("name"), f.getString("id"));
+                    String clave = clave(f.getString("name"));
+                    remotos.put(clave, f.getString("id"));
+                    nombres.put(clave, f.getString("name"));
+                }
+                if (!remotos.containsKey(LEAME)) {
+                    subirNuevo(token, carpeta, LEAME, TEXTO_LEAME, "text/plain; charset=UTF-8");
                 }
                 JSONObject estado = new JSONObject();
                 if (remotos.containsKey(ESTADO)) {
@@ -157,13 +177,28 @@ public class Sincronizador {
                 File[] arch = dir.listFiles((d, n) -> n.endsWith(".json"));
                 if (arch != null) for (File f : arch) locales.add(f.getName());
                 for (String nombre : locales) {
-                    if (remotos.containsKey(nombre)) continue;
-                    subirNuevo(token, carpeta, nombre, leer(new FileInputStream(new File(dir, nombre))));
+                    if (remotos.containsKey(nombre)) {
+                        // Archivo antiguo llamado solo "<id>.json": ponerle el título
+                        String actual = nombres.get(nombre);
+                        if (SOLO_ID.matcher(actual).matches()) {
+                            String nuevoNombre = nombreDrive(nombre, new File(dir, nombre));
+                            if (!nuevoNombre.equals(actual)) {
+                                JSONObject m = new JSONObject().put("name", nuevoNombre);
+                                pedir("PATCH", API + "/" + remotos.get(nombre) + "?fields=id", token,
+                                        "application/json; charset=UTF-8",
+                                        m.toString().getBytes(StandardCharsets.UTF_8));
+                            }
+                        }
+                        continue;
+                    }
+                    File f = new File(dir, nombre);
+                    subirNuevo(token, carpeta, nombreDrive(nombre, f), leer(new FileInputStream(f)));
                     res.subidos++;
                 }
                 for (Map.Entry<String, String> e : remotos.entrySet()) {
                     String nombre = e.getKey();
-                    if (nombre.equals(ESTADO) || locales.contains(nombre)) continue;
+                    if (nombre.equals(ESTADO) || !nombre.endsWith(".json")
+                            || locales.contains(nombre)) continue;
                     if (borradosRemotos.contains(nombre.replace(".json", ""))) continue;
                     byte[] b = pedir("GET", API + "/" + e.getValue() + "?alt=media", token, null, null)
                             .getBytes(StandardCharsets.UTF_8);
@@ -322,8 +357,35 @@ public class Sincronizador {
         return id;
     }
 
+    /** "<id>.json" a partir del nombre en Drive ("Título · PDF [id].json" o "<id>.json"). */
+    static String clave(String nombre) {
+        java.util.regex.Matcher m = CON_ID.matcher(nombre);
+        return m.matches() ? m.group(1) + ".json" : nombre;
+    }
+
+    /** Nombre legible en Drive: "Título · FORMATO [id].json". */
+    private static String nombreDrive(String archivo, File local) {
+        String id = archivo.replace(".json", "");
+        String titulo = "", formato = "";
+        try {
+            JSONObject j = new JSONObject(leer(new FileInputStream(local)));
+            titulo = j.optString("title", "");
+            formato = j.optString("formato", "");
+        } catch (Exception ignored) { }
+        titulo = titulo.replaceAll("[\\p{Cntrl}/\\\\\\[\\]]", " ").replaceAll("\\s+", " ").trim();
+        if (titulo.length() > 80) titulo = titulo.substring(0, 80).trim();
+        StringBuilder n = new StringBuilder(titulo.isEmpty() ? "Documento" : titulo);
+        if (!formato.isEmpty()) n.append(" · ").append(formato.toUpperCase());
+        return n.append(" [").append(id).append("].json").toString();
+    }
+
     private static String subirNuevo(String token, String carpeta, String nombre, String contenido)
             throws Exception {
+        return subirNuevo(token, carpeta, nombre, contenido, "application/json; charset=UTF-8");
+    }
+
+    private static String subirNuevo(String token, String carpeta, String nombre, String contenido,
+                                     String tipo) throws Exception {
         String limite = "cratilo" + System.nanoTime();
         JSONObject meta = new JSONObject();
         meta.put("name", nombre);
@@ -332,7 +394,7 @@ public class Sincronizador {
                 + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
                 + meta + "\r\n"
                 + "--" + limite + "\r\n"
-                + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                + "Content-Type: " + tipo + "\r\n\r\n"
                 + contenido + "\r\n"
                 + "--" + limite + "--";
         return pedir("POST", SUBIR + "?uploadType=multipart&fields=id", token,
