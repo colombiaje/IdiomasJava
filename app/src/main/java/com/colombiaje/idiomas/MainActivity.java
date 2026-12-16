@@ -111,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAgregar).setOnClickListener(v -> selector.launch(TIPOS));
         findViewById(R.id.btnSalirApp).setOnClickListener(v -> finishAffinity());
+        findViewById(R.id.btnBuscarLibros).setOnClickListener(v -> abrirEnlaces());
 
         btnDrive = findViewById(R.id.btnDrive);
         tvSync = findViewById(R.id.tvSync);
@@ -120,6 +121,114 @@ public class MainActivity extends AppCompatActivity {
         });
         actualizarBotonDrive();
         findViewById(R.id.btnDiccionario).setOnClickListener(v -> abrirDiccionario());
+    }
+
+    // ---------- Base de enlaces (panel inferior) ----------
+
+    private void abrirEnlaces() {
+        com.google.android.material.bottomsheet.BottomSheetDialog hoja =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = (int) (16 * dp);
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(pad, pad, pad, pad);
+
+        TextView titulo = new TextView(this);
+        titulo.setText(R.string.enl_titulo);
+        titulo.setTextSize(20);
+        titulo.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        caja.addView(titulo);
+        TextView ayuda = new TextView(this);
+        ayuda.setText(R.string.enl_ayuda);
+        ayuda.setPadding(0, (int) (4 * dp), 0, (int) (8 * dp));
+        caja.addView(ayuda);
+
+        android.util.TypedValue fondo = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, fondo, true);
+        for (Enlaces.Enlace e : Enlaces.todos(this)) {
+            LinearLayout fila = new LinearLayout(this);
+            fila.setOrientation(LinearLayout.VERTICAL);
+            fila.setPadding(0, (int) (10 * dp), 0, (int) (10 * dp));
+            fila.setBackgroundResource(fondo.resourceId);
+            TextView n = new TextView(this);
+            n.setText((e.propio ? "★ " : "") + e.nombre);
+            n.setTextSize(17);
+            n.setTextColor(getColor(R.color.titulo_texto));
+            TextView d = new TextView(this);
+            d.setText(e.descripcion);
+            d.setTextSize(13);
+            d.setMaxLines(2);
+            fila.addView(n);
+            fila.addView(d);
+            fila.setOnClickListener(v -> {
+                hoja.dismiss();
+                startActivity(new Intent(this, NavegadorActivity.class)
+                        .putExtra(NavegadorActivity.EXTRA_URL, e.url)
+                        .putExtra(NavegadorActivity.EXTRA_NOMBRE, e.nombre));
+            });
+            if (e.propio) {
+                fila.setOnLongClickListener(v -> {
+                    new AlertDialog.Builder(this)
+                            .setMessage(getString(R.string.enl_borrar_pregunta, e.nombre))
+                            .setPositiveButton(R.string.enl_borrar, (x, y) -> {
+                                Enlaces.borrar(this, e.url);
+                                hoja.dismiss();
+                                abrirEnlaces();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                    return true;
+                });
+            }
+            caja.addView(fila);
+        }
+        Button agregar = new Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+        agregar.setText(R.string.enl_agregar);
+        agregar.setOnClickListener(v -> {
+            hoja.dismiss();
+            agregarEnlace();
+        });
+        caja.addView(agregar);
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(caja);
+        hoja.setContentView(sv);
+        hoja.show();
+    }
+
+    private void agregarEnlace() {
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * dp);
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(pad, pad / 2, pad, 0);
+        android.widget.EditText nombre = new android.widget.EditText(this);
+        nombre.setHint(R.string.enl_nombre);
+        nombre.setSingleLine(true);
+        android.widget.EditText url = new android.widget.EditText(this);
+        url.setHint(R.string.enl_direccion);
+        url.setSingleLine(true);
+        url.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        caja.addView(nombre);
+        caja.addView(url);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle(R.string.enl_agregar)
+                .setView(caja)
+                .setPositiveButton(R.string.enl_guardar, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String u = url.getText().toString().trim();
+            if (!u.matches("(?i)^https?://\\S+$")) {
+                url.setError(getString(R.string.enl_direccion_invalida));
+                return;
+            }
+            String n = nombre.getText().toString().trim();
+            Enlaces.agregar(this, n.isEmpty() ? android.net.Uri.parse(u).getHost() : n, u);
+            dlg.dismiss();
+            abrirEnlaces();
+        });
     }
 
     // ---------- Diccionario completo (descarga con aviso) ----------

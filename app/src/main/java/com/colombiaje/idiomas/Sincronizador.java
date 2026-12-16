@@ -36,7 +36,8 @@ import java.util.Set;
  * En Drive:  "<título> · <FORMATO> [<id>].json"  (cada documento importado, mismo
  *            formato que en el equipo; antes solo "<id>.json", se renombran solos)
  *            LÉAME — no borrar ni renombrar.txt  (aviso para el usuario)
- *            estado.json {"borrados":[ids], "posiciones":{id:{parrafo,...,t}}}
+ *            estado.json {"borrados":[ids], "posiciones":{id:{parrafo,...,t}},
+ *                         "enlaces":{"items":{url:{n,t}}, "borrados":{url:t}}}
  * Reglas:  lo que falta en un lado se copia al otro; lo borrado en un equipo se
  *          borra en todos; la posición de lectura más reciente gana.
  */
@@ -220,6 +221,7 @@ public class Sincronizador {
                 JSONObject nuevo = new JSONObject();
                 nuevo.put("borrados", new JSONArray(borradosRemotos));
                 nuevo.put("posiciones", pos);
+                nuevo.put("enlaces", Enlaces.mezclar(c, estado.optJSONObject("enlaces")));
                 String cuerpo = nuevo.toString();
                 if (remotos.containsKey(ESTADO)) {
                     actualizar(token, remotos.get(ESTADO), cuerpo);

@@ -32,6 +32,12 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".NavegadorActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
         <!-- Compartir → Crátilo y Abrir con Crátilo -->
         <activity
             android:name=".ImportarActivity"

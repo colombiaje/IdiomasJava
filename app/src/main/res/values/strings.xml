@@ -75,7 +75,26 @@
 
     <!-- Biblioteca e importación -->
     <string name="mis_lecturas">Mis lecturas</string>
-    <string name="btn_agregar">＋ Agregar documento</string>
+    <string name="btn_agregar">＋ Agregar</string>
+    <string name="btn_buscar_libros">🔗 Buscar</string>
+
+    <!-- Base de enlaces y navegador -->
+    <string name="enl_titulo">Buscar libros y documentos</string>
+    <string name="enl_ayuda">Toque una fuente. En el sitio, toque la descarga EPUB, PDF o TXT y se importa sola. Mantenga pulsado un enlace propio para borrarlo.</string>
+    <string name="enl_agregar">＋ Agregar enlace</string>
+    <string name="enl_nombre">Nombre</string>
+    <string name="enl_direccion">Dirección (https://…)</string>
+    <string name="enl_guardar">Guardar</string>
+    <string name="enl_borrar_pregunta">¿Borrar el enlace «%1$s»? Se borra también en sus otros equipos al sincronizar.</string>
+    <string name="enl_borrar">Borrar</string>
+    <string name="enl_direccion_invalida">La dirección debe empezar por http:// o https://</string>
+    <string name="nav_importar_pagina">Importar página</string>
+    <string name="nav_importar_pagina_pregunta">¿Importar a Mis lecturas el texto de esta página?\n\n%1$s</string>
+    <string name="nav_importar">Importar</string>
+    <string name="nav_descargando">Descargando el documento…</string>
+    <string name="nav_error_descarga">No se pudo descargar: %1$s</string>
+    <string name="nav_muy_grande">El archivo es demasiado grande (más de 60 MB).</string>
+    <string name="nav_no_importable">«%1$s» no es un formato que Crátilo pueda leer (TXT, EPUB, PDF, DOCX o HTML).</string>
     <string name="ayuda_biblioteca">TXT · EPUB · PDF · DOCX · HTML — también desde “Compartir → Crátilo”. Mantenga pulsado un documento para borrarlo.</string>
     <string name="importando">Importando el documento…</string>
     <string name="importar_titulo_error">No se pudo importar</string>

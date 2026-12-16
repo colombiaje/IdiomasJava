@@ -14,6 +14,11 @@ import androidx.appcompat.app.AppCompatActivity;
  */
 public class ImportarActivity extends AppCompatActivity {
 
+    /** Uso interno (navegador de la app): archivo ya descargado y su tipo. */
+    static final String EXTRA_RUTA = "ruta", EXTRA_MIME = "mime";
+    /** Uso interno: importar la página web de esta dirección. */
+    static final String EXTRA_URL = "url";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -32,6 +37,10 @@ public class ImportarActivity extends AppCompatActivity {
             asunto = in.getStringExtra(Intent.EXTRA_SUBJECT);
         } else if (Intent.ACTION_VIEW.equals(accion)) {
             uri = in.getData();
+        } else if (in.hasExtra(EXTRA_RUTA)) {
+            uri = Uri.fromFile(new java.io.File(in.getStringExtra(EXTRA_RUTA)));
+        } else if (in.hasExtra(EXTRA_URL)) {
+            texto = in.getStringExtra(EXTRA_URL);
         }
         if (uri == null && (texto == null || texto.trim().isEmpty())) {
             finish();
@@ -41,7 +50,9 @@ public class ImportarActivity extends AppCompatActivity {
         AlertDialog espera = new AlertDialog.Builder(this)
                 .setMessage(R.string.importando).setCancelable(false).show();
         final Uri fu = uri;
-        final String ft = texto, fa = asunto, mime = in.getType();
+        final String ft = texto, fa = asunto,
+                mime = in.hasExtra(EXTRA_MIME) ? in.getStringExtra(EXTRA_MIME) : in.getType();
+        final String rutaTemporal = in.getStringExtra(EXTRA_RUTA);
         new Thread(() -> {
             String id = null, error = null;
             try {
@@ -54,6 +65,10 @@ public class ImportarActivity extends AppCompatActivity {
             } catch (Throwable e) {
                 error = getString(R.string.importar_error, e.getClass().getSimpleName()
                         + (e.getMessage() == null ? "" : ": " + e.getMessage()));
+            }
+            if (rutaTemporal != null) {
+                //noinspection ResultOfMethodCallIgnored
+                new java.io.File(rutaTemporal).delete();
             }
             final String fid = id, ferr = error;
             runOnUiThread(() -> {
