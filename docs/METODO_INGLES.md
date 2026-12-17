@@ -28,8 +28,13 @@ _Pendiente: análisis._
 - Google Drive (colombiaje@gmail.com), carpeta **"2 Material de estudio"**, ID `14iQMOz7rSi_nx9iJEBxKLBwMsHdqPsLz`. Subcarpetas: Krashen, Chomsky, Teoria, Práctica (pdfs, epub).
 - Notas propias de Jorge en esa carpeta: "11 Memoria y retroalimentación" y "12 Desarrollo" (Google Docs).
 
-## 5. Principios del método
-_Pendiente._
+## 5. Principios del método (acordados 17 dic 2026)
+1. **Columna vertebral:** el material de Drive es investigación previa; se toma solo lo más productivo para este proceso.
+2. **Principio de diseño:** el método sale de la dinámica propia de Jorge: lectura e interacción en Crátilo, conversación con Claude, y su propio análisis y abstracción.
+3. **Español:** directriz = no usarlo ni comparar con él, salvo necesidad extrema. Orden de ayuda para entender: contexto → definición en inglés / imagen / ejemplo → español solo como último recurso, rápido, y volver al inglés. Nunca se produce pasando por el español.
+4. **Retroalimentación real, no complaciente:** ninguna herramienta (reconocedor de voz, IA) que "corrija" lo que Jorge dijo sirve para evaluarlo; la evaluación debe mostrar lo que realmente pronunció o escribió.
+5. **Consciente y automático (resuelto por Claude, a pedido de Jorge):** el conocimiento consciente (fonemas, órganos, reglas) sirve para *notar* y dirigir la práctica; la automatización viene del uso abundante con atención en el significado. Al hablar o leer de corrido, la atención va al sentido; el análisis consciente va en momentos aparte. Base: hipótesis de la interfaz débil y de adquisición de habilidades (DeKeyser), noticing (Schmidt), metaanálisis de instrucción explícita en pronunciación (Lee, Jang y Plonsky 2015), percepción antes que producción (Flege). Krashen se conserva en el input comprensible y el filtro afectivo; su separación absoluta adquisición/aprendizaje no.
+6. **Chomsky, lo aplicable:** el lenguaje es creativo (frases nuevas, no memorizadas); por eso se aprenden patrones y bloques que generan muchas frases, no frases sueltas de memoria.
 
 ## 6. Práctica diaria y hábitos de pensamiento
 _Pendiente._
