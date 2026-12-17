@@ -53,6 +53,11 @@ public class VozHumana {
     }
 
     public void reproducir(String url, float velocidad, Resultado r) {
+        reproducir(url, velocidad, r, null);
+    }
+
+    /** Igual, y alTerminar se llama cuando la grabación acaba de sonar (no si se detiene). */
+    public void reproducir(String url, float velocidad, Resultado r, Runnable alTerminar) {
         detener();
         final int miTurno = ++turno;
         new Thread(() -> {
@@ -65,12 +70,12 @@ public class VozHumana {
                     r.listo(false);
                     return;
                 }
-                r.listo(sonar(f, velocidad, ganancia));
+                r.listo(sonar(f, velocidad, ganancia, alTerminar));
             });
         }).start();
     }
 
-    private boolean sonar(File f, float velocidad, int gananciaMb) {
+    private boolean sonar(File f, float velocidad, int gananciaMb, Runnable alTerminar) {
         try {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -93,6 +98,7 @@ public class VozHumana {
                 if (reproductor == m) {
                     reproductor = null;
                     soltarRealce();
+                    if (alTerminar != null) alTerminar.run();
                 }
             });
             reproductor = mp;

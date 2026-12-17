@@ -12,6 +12,7 @@
 
     <!-- 3. Área de lectura -->
     <color name="papel">#FFFCF5</color>
+    <color name="grabar_rojo">#B3261E</color>
     <!-- Modo del diccionario en el lector: inglés = verde petróleo; español = terracota -->
     <color name="modo_ingles_lectura">#F0F7F5</color>
     <color name="modo_ingles_panel">#E4F0EE</color>

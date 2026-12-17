@@ -70,6 +70,19 @@ public class LectorActivity extends AppCompatActivity {
     private TextView tvExplicacion;
     private TextView tvFuenteAudio;
     private boolean modoIngles;
+    // Grabar mi lectura: unidad = {párrafo, inicio, fin, tipo 0 palabra / 1 frase / 2 párrafo}
+    private Grabadora grabadora;
+    private int[] ultimaUnidad;          // lo último escuchado con los botones
+    private int[] unidadGrabando;
+    private Runnable trasNativa;         // para Comparar: qué hacer al terminar la voz nativa
+    private Button btnGrabar;
+    private TextView tvGrabacion;
+    private final androidx.activity.result.ActivityResultLauncher<String> permisoMic =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
+                    .RequestPermission(), si -> {
+                if (si) empezarGrabacion();
+                else Toast.makeText(this, R.string.grab_sin_permiso, Toast.LENGTH_LONG).show();
+            });
     private android.widget.Button btnVerEspanol;
     private VozHumana vozHumana;
     private android.widget.ScrollView scrollExplicacion;
@@ -144,10 +157,35 @@ public class LectorActivity extends AppCompatActivity {
         Button btnParrafo = findViewById(R.id.btnParrafo);
         Button btnDetener = findViewById(R.id.btnDetener);
 
-        btnPalabra.setOnClickListener(v -> leerPalabra());
-        btnFrase.setOnClickListener(v -> leerFrase());
-        btnParrafo.setOnClickListener(v -> leerParrafo());
+        btnPalabra.setOnClickListener(v -> {
+            leerPalabra();
+            if (haySeleccionSilenciosa()) ultimaUnidad = new int[]{selParrafo, palIni, palFin, 0};
+            actualizarEstadoGrabacion();
+        });
+        btnFrase.setOnClickListener(v -> {
+            leerFrase();
+            if (tramoIni >= 0) ultimaUnidad = new int[]{selParrafo, tramoIni, tramoFin, 1};
+            actualizarEstadoGrabacion();
+        });
+        btnParrafo.setOnClickListener(v -> {
+            leerParrafo();
+            if (tramoIni >= 0) ultimaUnidad = new int[]{selParrafo, tramoIni, tramoFin, 2};
+            actualizarEstadoGrabacion();
+        });
         btnDetener.setOnClickListener(v -> detener());
+
+        grabadora = new Grabadora(this);
+        btnGrabar = findViewById(R.id.btnGrabar);
+        tvGrabacion = findViewById(R.id.tvGrabacion);
+        btnGrabar.setOnClickListener(v -> {
+            if (grabadora.grabando()) pararGrabacion();
+            else if (androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.RECORD_AUDIO)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) empezarGrabacion();
+            else permisoMic.launch(android.Manifest.permission.RECORD_AUDIO);
+        });
+        findViewById(R.id.btnMiVoz).setOnClickListener(v -> escucharMiVoz());
+        findViewById(R.id.btnComparar).setOnClickListener(v -> comparar());
 
         cargarTexto();
 
@@ -220,6 +258,8 @@ public class LectorActivity extends AppCompatActivity {
         leyIni = leyFin = -1;
         tvPalabra.setText(parrafos.get(parrafo).substring(inicio, fin));
         mostrarExplicacion();
+        ultimaUnidad = null;
+        actualizarEstadoGrabacion();
         if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
         adapter.notifyItemChanged(parrafo);
         leerPalabra();
@@ -352,9 +392,127 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void detener() {
+        trasNativa = null;
         if (tts != null) tts.stop();
         if (vozHumana != null) vozHumana.detener();
+        if (grabadora != null) grabadora.detenerReproduccion();
         limpiarLectura();
+    }
+
+    // ---- Grabar mi lectura (método §7.2) ----
+
+    private boolean haySeleccionSilenciosa() {
+        return selParrafo >= 0 && palIni >= 0 && selParrafo < parrafos.size();
+    }
+
+    /** Lo último escuchado con los botones en este párrafo; si no, la frase de la palabra tocada. */
+    private int[] unidadActual() {
+        if (!haySeleccionSilenciosa()) return null;
+        if (ultimaUnidad != null && ultimaUnidad[0] == selParrafo) return ultimaUnidad;
+        int[] r = rangoFrase(parrafos.get(selParrafo), palIni);
+        return new int[]{selParrafo, r[0], r[1], 1};
+    }
+
+    private String nombreUnidad(int[] u) {
+        return getString(u[3] == 0 ? R.string.grab_unidad_palabra
+                : u[3] == 2 ? R.string.grab_unidad_parrafo : R.string.grab_unidad_frase);
+    }
+
+    private java.io.File archivoGrabacion(int[] u) {
+        return grabadora.archivo(docId, u[0], u[1], u[2]);
+    }
+
+    private void actualizarEstadoGrabacion() {
+        if (tvGrabacion == null || grabadora == null || grabadora.grabando()) return;
+        int[] u = unidadActual();
+        if (u == null) {
+            tvGrabacion.setText("");
+            return;
+        }
+        java.io.File f = archivoGrabacion(u);
+        if (f.exists()) {
+            String cuando = android.text.format.DateFormat.getMediumDateFormat(this).format(f.lastModified())
+                    + " " + android.text.format.DateFormat.getTimeFormat(this).format(f.lastModified());
+            tvGrabacion.setText(getString(R.string.grab_estado, nombreUnidad(u),
+                    Grabadora.segundos(f), cuando));
+        } else {
+            tvGrabacion.setText(getString(R.string.grab_sin, nombreUnidad(u)));
+        }
+    }
+
+    private void empezarGrabacion() {
+        int[] u = unidadActual();
+        if (u == null) {
+            Toast.makeText(this, R.string.grab_nada, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        detener();
+        unidadGrabando = u;
+        if (!grabadora.empezar(archivoGrabacion(u), () -> runOnUiThread(this::pararGrabacion))) {
+            unidadGrabando = null;
+            Toast.makeText(this, R.string.grab_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        btnGrabar.setText(R.string.btn_parar_grabacion);
+        btnGrabar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.grabar_rojo)));
+        btnGrabar.setTextColor(0xFFFFFFFF);
+        tvGrabacion.setText(getString(R.string.grab_grabando, nombreUnidad(u)));
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void pararGrabacion() {
+        if (!grabadora.grabando()) return;
+        boolean ok = grabadora.parar();
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        btnGrabar.setText(R.string.btn_grabar);
+        btnGrabar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+        btnGrabar.setTextColor(getColor(R.color.grabar_rojo));
+        if (!ok) Toast.makeText(this, R.string.grab_muy_corta, Toast.LENGTH_SHORT).show();
+        if (unidadGrabando != null) ultimaUnidad = unidadGrabando;
+        unidadGrabando = null;
+        actualizarEstadoGrabacion();
+    }
+
+    private void escucharMiVoz() {
+        if (grabadora.grabando()) pararGrabacion();
+        int[] u = unidadActual();
+        if (u == null) return;
+        java.io.File f = archivoGrabacion(u);
+        if (!f.exists()) {
+            Toast.makeText(this, getString(R.string.grab_sin, nombreUnidad(u)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        detener();
+        grabadora.reproducir(f, null);
+    }
+
+    /** Voz nativa de la misma frase/párrafo/palabra y, al terminar, mi voz. */
+    private void comparar() {
+        if (grabadora.grabando()) pararGrabacion();
+        int[] u = unidadActual();
+        if (u == null) return;
+        java.io.File f = archivoGrabacion(u);
+        if (!f.exists()) {
+            Toast.makeText(this, getString(R.string.grab_sin, nombreUnidad(u)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        detener();
+        Runnable miVoz = () -> grabadora.reproducir(f, null);
+        String[] audio = u[3] == 0 ? Diccionario.audioDe(parrafos.get(u[0]).substring(u[1], u[2])) : null;
+        if (audio != null) {
+            tvFuenteAudio.setText(getString(R.string.audio_cargando, audio[0]));
+            vozHumana.reproducir(audio[1], velocidadHumana(), ok -> {
+                if (ok) {
+                    tvFuenteAudio.setText(getString(R.string.audio_humano, audio[0]));
+                } else {
+                    hablar(u[0], u[1], u[2]);
+                    trasNativa = miVoz;
+                }
+            }, miVoz);
+        } else {
+            hablar(u[0], u[1], u[2]);
+            trasNativa = miVoz;
+        }
     }
 
     private void limpiarLectura() {
@@ -620,6 +778,7 @@ public class LectorActivity extends AppCompatActivity {
             return;
         }
         String texto = parrafos.get(parrafo);
+        trasNativa = null;
         vozHumana.detener();
         if (fin - ini > 0 && !(ini == palIni && fin == palFin)) tvFuenteAudio.setText("");
         leyIni = leyFin = -1;
@@ -703,12 +862,20 @@ public class LectorActivity extends AppCompatActivity {
 
         @Override
         public void onDone(String id) {
-            if (id.endsWith(":f")) runOnUiThread(LectorActivity.this::limpiarLectura);
+            if (id.endsWith(":f")) runOnUiThread(() -> {
+                limpiarLectura();
+                Runnable r = trasNativa;   // Comparar: ahora suena mi voz
+                trasNativa = null;
+                if (r != null) r.run();
+            });
         }
 
         @Override
         public void onError(String id) {
-            runOnUiThread(LectorActivity.this::limpiarLectura);
+            runOnUiThread(() -> {
+                trasNativa = null;
+                limpiarLectura();
+            });
         }
     }
 
@@ -850,6 +1017,11 @@ public class LectorActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        trasNativa = null;
+        if (grabadora != null) {
+            if (grabadora.grabando()) pararGrabacion();
+            grabadora.detenerReproduccion();
+        }
         if (tts != null) tts.stop();
         if (vozHumana != null) vozHumana.detener();
         leyIni = leyFin = -1;
