@@ -70,17 +70,18 @@ public class LectorActivity extends AppCompatActivity {
     private TextView tvExplicacion;
     private TextView tvFuenteAudio;
     private boolean modoIngles;
-    // Grabar mi lectura: unidad = {párrafo, inicio, fin, tipo 0 palabra / 1 frase / 2 párrafo}
+    // Practicar pronunciación (método §7.2): elegir → ① escuchar → ② grabarme → ③ comparar
+    private static final int COLOR_GRABANDO = 0x66E53935;  // texto que se está grabando
     private Grabadora grabadora;
-    private int[] ultimaUnidad;          // lo último escuchado con los botones
-    private int[] unidadGrabando;
-    private Runnable trasNativa;         // para Comparar: qué hacer al terminar la voz nativa
-    private Button btnGrabar;
-    private TextView tvGrabacion;
+    private boolean practicando = false, grabandoTexto = false;
+    private Runnable trasNativa;         // ③ Comparar: qué hacer al terminar la voz nativa
+    private Runnable cuenta;             // cuenta regresiva 3·2·1 en curso
+    private long inicioGrabacion;
+    private TextView tvGuia, tvCrono;
     private final androidx.activity.result.ActivityResultLauncher<String> permisoMic =
             registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts
                     .RequestPermission(), si -> {
-                if (si) empezarGrabacion();
+                if (si) grabarme();
                 else Toast.makeText(this, R.string.grab_sin_permiso, Toast.LENGTH_LONG).show();
             });
     private android.widget.Button btnVerEspanol;
@@ -157,35 +158,33 @@ public class LectorActivity extends AppCompatActivity {
         Button btnParrafo = findViewById(R.id.btnParrafo);
         Button btnDetener = findViewById(R.id.btnDetener);
 
-        btnPalabra.setOnClickListener(v -> {
-            leerPalabra();
-            if (haySeleccionSilenciosa()) ultimaUnidad = new int[]{selParrafo, palIni, palFin, 0};
-            actualizarEstadoGrabacion();
-        });
-        btnFrase.setOnClickListener(v -> {
-            leerFrase();
-            if (tramoIni >= 0) ultimaUnidad = new int[]{selParrafo, tramoIni, tramoFin, 1};
-            actualizarEstadoGrabacion();
-        });
-        btnParrafo.setOnClickListener(v -> {
-            leerParrafo();
-            if (tramoIni >= 0) ultimaUnidad = new int[]{selParrafo, tramoIni, tramoFin, 2};
-            actualizarEstadoGrabacion();
-        });
+        btnPalabra.setOnClickListener(v -> leerPalabra());
+        btnFrase.setOnClickListener(v -> leerFrase());
+        btnParrafo.setOnClickListener(v -> leerParrafo());
         btnDetener.setOnClickListener(v -> detener());
 
         grabadora = new Grabadora(this);
-        btnGrabar = findViewById(R.id.btnGrabar);
-        tvGrabacion = findViewById(R.id.tvGrabacion);
-        btnGrabar.setOnClickListener(v -> {
-            if (grabadora.grabando()) pararGrabacion();
-            else if (androidx.core.content.ContextCompat.checkSelfPermission(this,
+        tvGuia = findViewById(R.id.tvGuia);
+        tvCrono = findViewById(R.id.tvCrono);
+        findViewById(R.id.btnPracticar).setOnClickListener(v -> entrarPractica());
+        findViewById(R.id.btnSalirPractica).setOnClickListener(v -> salirPractica());
+        ((com.google.android.material.button.MaterialButtonToggleGroup) findViewById(R.id.grupoUnidad))
+                .addOnButtonCheckedListener((g, id, marcado) -> {
+                    if (marcado && practicando && !grabandoTexto) {
+                        detener();
+                        aplicarUnidadPractica();
+                    }
+                });
+        findViewById(R.id.btnEscuchar).setOnClickListener(v -> escucharNativa());
+        findViewById(R.id.btnGrabarme).setOnClickListener(v -> {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this,
                     android.Manifest.permission.RECORD_AUDIO)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED) empezarGrabacion();
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) grabarme();
             else permisoMic.launch(android.Manifest.permission.RECORD_AUDIO);
         });
-        findViewById(R.id.btnMiVoz).setOnClickListener(v -> escucharMiVoz());
-        findViewById(R.id.btnComparar).setOnClickListener(v -> comparar());
+        findViewById(R.id.btnTermine).setOnClickListener(v -> terminarGrabacion());
+        findViewById(R.id.btnCompararPaso).setOnClickListener(v -> comparar());
+        findViewById(R.id.btnOirme).setOnClickListener(v -> oirme());
 
         cargarTexto();
 
@@ -248,6 +247,7 @@ public class LectorActivity extends AppCompatActivity {
     // ---- Acciones ----
 
     private void seleccionarPalabra(int parrafo, int inicio, int fin) {
+        if (grabandoTexto || cuenta != null) return; // mientras se graba no cambia el texto
         marcarCambio();
         int anterior = selParrafo;
         selParrafo = parrafo;
@@ -258,10 +258,12 @@ public class LectorActivity extends AppCompatActivity {
         leyIni = leyFin = -1;
         tvPalabra.setText(parrafos.get(parrafo).substring(inicio, fin));
         mostrarExplicacion();
-        ultimaUnidad = null;
-        actualizarEstadoGrabacion();
         if (anterior >= 0 && anterior != parrafo) adapter.notifyItemChanged(anterior);
         adapter.notifyItemChanged(parrafo);
+        if (practicando) {
+            aplicarUnidadPractica(); // en práctica, tocar el texto solo elige, sin sonido
+            return;
+        }
         leerPalabra();
     }
 
@@ -399,120 +401,175 @@ public class LectorActivity extends AppCompatActivity {
         limpiarLectura();
     }
 
-    // ---- Grabar mi lectura (método §7.2) ----
+    // ---- Practicar pronunciación (método §7.2) ----
 
-    private boolean haySeleccionSilenciosa() {
-        return selParrafo >= 0 && palIni >= 0 && selParrafo < parrafos.size();
-    }
-
-    /** Lo último escuchado con los botones en este párrafo; si no, la frase de la palabra tocada. */
-    private int[] unidadActual() {
-        if (!haySeleccionSilenciosa()) return null;
-        if (ultimaUnidad != null && ultimaUnidad[0] == selParrafo) return ultimaUnidad;
-        int[] r = rangoFrase(parrafos.get(selParrafo), palIni);
-        return new int[]{selParrafo, r[0], r[1], 1};
-    }
-
-    private String nombreUnidad(int[] u) {
-        return getString(u[3] == 0 ? R.string.grab_unidad_palabra
-                : u[3] == 2 ? R.string.grab_unidad_parrafo : R.string.grab_unidad_frase);
-    }
-
-    private java.io.File archivoGrabacion(int[] u) {
-        return grabadora.archivo(docId, u[0], u[1], u[2]);
-    }
-
-    private void actualizarEstadoGrabacion() {
-        if (tvGrabacion == null || grabadora == null || grabadora.grabando()) return;
-        int[] u = unidadActual();
-        if (u == null) {
-            tvGrabacion.setText("");
-            return;
-        }
-        java.io.File f = archivoGrabacion(u);
-        if (f.exists()) {
-            String cuando = android.text.format.DateFormat.getMediumDateFormat(this).format(f.lastModified())
-                    + " " + android.text.format.DateFormat.getTimeFormat(this).format(f.lastModified());
-            tvGrabacion.setText(getString(R.string.grab_estado, nombreUnidad(u),
-                    Grabadora.segundos(f), cuando));
-        } else {
-            tvGrabacion.setText(getString(R.string.grab_sin, nombreUnidad(u)));
-        }
-    }
-
-    private void empezarGrabacion() {
-        int[] u = unidadActual();
-        if (u == null) {
-            Toast.makeText(this, R.string.grab_nada, Toast.LENGTH_SHORT).show();
-            return;
-        }
+    private void entrarPractica() {
+        if (!haySeleccion()) return;
         detener();
-        unidadGrabando = u;
-        if (!grabadora.empezar(archivoGrabacion(u), () -> runOnUiThread(this::pararGrabacion))) {
-            unidadGrabando = null;
-            Toast.makeText(this, R.string.grab_error, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        btnGrabar.setText(R.string.btn_parar_grabacion);
-        btnGrabar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.grabar_rojo)));
-        btnGrabar.setTextColor(0xFFFFFFFF);
-        tvGrabacion.setText(getString(R.string.grab_grabando, nombreUnidad(u)));
-        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        practicando = true;
+        findViewById(R.id.btnPracticar).setVisibility(View.GONE);
+        findViewById(R.id.filaLectura).setVisibility(View.GONE);
+        findViewById(R.id.contPractica).setVisibility(View.VISIBLE);
+        aplicarUnidadPractica();
     }
 
-    private void pararGrabacion() {
-        if (!grabadora.grabando()) return;
+    private void salirPractica() {
+        cancelarCuenta();
+        if (grabandoTexto) terminarGrabacion();
+        detener();
+        practicando = false;
+        findViewById(R.id.contPractica).setVisibility(View.GONE);
+        findViewById(R.id.filaLectura).setVisibility(View.VISIBLE);
+        findViewById(R.id.btnPracticar).setVisibility(View.VISIBLE);
+        tramoIni = tramoFin = -1;
+        if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+    }
+
+    /** Resalta la frase o el párrafo elegido (sin sonido) y prepara los pasos. */
+    private void aplicarUnidadPractica() {
+        if (selParrafo < 0 || palIni < 0) return;
+        boolean parrafo = ((com.google.android.material.button.MaterialButtonToggleGroup)
+                findViewById(R.id.grupoUnidad)).getCheckedButtonId() == R.id.btnUnidadParrafo;
+        String t = parrafos.get(selParrafo);
+        tramoLibre = false;
+        if (parrafo) {
+            tramoIni = 0;
+            tramoFin = t.length();
+        } else {
+            int[] r = rangoFrase(t, palIni);
+            tramoIni = r[0];
+            tramoFin = r[1];
+        }
+        adapter.notifyItemChanged(selParrafo);
+        actualizarPasos();
+    }
+
+    private java.io.File archivoPractica() {
+        return grabadora.archivo(docId, selParrafo, tramoIni, tramoFin);
+    }
+
+    private void actualizarPasos() {
+        java.io.File f = archivoPractica();
+        boolean hay = f.exists();
+        findViewById(R.id.btnCompararPaso).setEnabled(hay);
+        findViewById(R.id.btnOirme).setEnabled(hay);
+        tvGuia.setText(hay ? getString(R.string.guia_ya_grabada, Grabadora.segundos(f))
+                : getString(R.string.guia_inicio));
+    }
+
+    private void escucharNativa() {
+        if (tramoIni < 0) return;
+        detener();
+        tvGuia.setText(R.string.guia_escuchando);
+        hablar(selParrafo, tramoIni, tramoFin);
+        trasNativa = this::actualizarPasos;
+    }
+
+    /** ② Detiene toda voz, cuenta 3·2·1 y entonces graba (para no perder el comienzo). */
+    private void grabarme() {
+        if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null) return;
+        detener();
+        fijarBotonesPractica(false);
+        final int[] n = {3};
+        cuenta = new Runnable() {
+            @Override
+            public void run() {
+                if (n[0] > 0) {
+                    tvGuia.setText(getString(R.string.guia_cuenta, n[0]));
+                    n[0]--;
+                    manejador.postDelayed(this, 1000);
+                    return;
+                }
+                cuenta = null;
+                empezarGrabacionPractica();
+            }
+        };
+        cuenta.run();
+    }
+
+    private void cancelarCuenta() {
+        if (cuenta != null) {
+            manejador.removeCallbacks(cuenta);
+            cuenta = null;
+            fijarBotonesPractica(true);
+            if (practicando) actualizarPasos();
+        }
+    }
+
+    private void empezarGrabacionPractica() {
+        if (!grabadora.empezar(archivoPractica(), () -> runOnUiThread(this::terminarGrabacion))) {
+            fijarBotonesPractica(true);
+            Toast.makeText(this, R.string.grab_error, Toast.LENGTH_SHORT).show();
+            actualizarPasos();
+            return;
+        }
+        grabandoTexto = true;
+        inicioGrabacion = System.currentTimeMillis();
+        findViewById(R.id.filaPasos).setVisibility(View.GONE);
+        findViewById(R.id.filaGrabando).setVisibility(View.VISIBLE);
+        tvGuia.setText(R.string.guia_grabando);
+        adapter.notifyItemChanged(selParrafo);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        cronometro.run();
+    }
+
+    private final Runnable cronometro = new Runnable() {
+        @Override
+        public void run() {
+            if (!grabandoTexto) return;
+            long s = (System.currentTimeMillis() - inicioGrabacion) / 1000;
+            tvCrono.setText(String.format(Locale.ROOT, "● %d:%02d", s / 60, s % 60));
+            manejador.postDelayed(this, 500);
+        }
+    };
+
+    private void terminarGrabacion() {
+        if (!grabandoTexto) return;
+        grabandoTexto = false;
+        manejador.removeCallbacks(cronometro);
         boolean ok = grabadora.parar();
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        btnGrabar.setText(R.string.btn_grabar);
-        btnGrabar.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
-        btnGrabar.setTextColor(getColor(R.color.grabar_rojo));
-        if (!ok) Toast.makeText(this, R.string.grab_muy_corta, Toast.LENGTH_SHORT).show();
-        if (unidadGrabando != null) ultimaUnidad = unidadGrabando;
-        unidadGrabando = null;
-        actualizarEstadoGrabacion();
+        findViewById(R.id.filaGrabando).setVisibility(View.GONE);
+        findViewById(R.id.filaPasos).setVisibility(View.VISIBLE);
+        fijarBotonesPractica(true);
+        if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
+        actualizarPasos();
+        if (ok) tvGuia.setText(R.string.guia_comparar);
+        else Toast.makeText(this, R.string.grab_muy_corta, Toast.LENGTH_SHORT).show();
     }
 
-    private void escucharMiVoz() {
-        if (grabadora.grabando()) pararGrabacion();
-        int[] u = unidadActual();
-        if (u == null) return;
-        java.io.File f = archivoGrabacion(u);
-        if (!f.exists()) {
-            Toast.makeText(this, getString(R.string.grab_sin, nombreUnidad(u)), Toast.LENGTH_SHORT).show();
-            return;
+    /** Mientras cuenta o graba, no se puede cambiar de texto ni reproducir nada. */
+    private void fijarBotonesPractica(boolean activos) {
+        for (int id : new int[]{R.id.btnEscuchar, R.id.btnGrabarme, R.id.btnUnidadFrase,
+                R.id.btnUnidadParrafo, R.id.btnSalirPractica}) {
+            findViewById(id).setEnabled(activos);
         }
-        detener();
-        grabadora.reproducir(f, null);
+        if (!activos) {
+            findViewById(R.id.btnCompararPaso).setEnabled(false);
+            findViewById(R.id.btnOirme).setEnabled(false);
+        }
     }
 
-    /** Voz nativa de la misma frase/párrafo/palabra y, al terminar, mi voz. */
+    /** ③ Voz nativa, pausa breve y luego mi voz. */
     private void comparar() {
-        if (grabadora.grabando()) pararGrabacion();
-        int[] u = unidadActual();
-        if (u == null) return;
-        java.io.File f = archivoGrabacion(u);
-        if (!f.exists()) {
-            Toast.makeText(this, getString(R.string.grab_sin, nombreUnidad(u)), Toast.LENGTH_SHORT).show();
-            return;
-        }
+        java.io.File f = archivoPractica();
+        if (!f.exists() || grabandoTexto) return;
         detener();
-        Runnable miVoz = () -> grabadora.reproducir(f, null);
-        String[] audio = u[3] == 0 ? Diccionario.audioDe(parrafos.get(u[0]).substring(u[1], u[2])) : null;
-        if (audio != null) {
-            tvFuenteAudio.setText(getString(R.string.audio_cargando, audio[0]));
-            vozHumana.reproducir(audio[1], velocidadHumana(), ok -> {
-                if (ok) {
-                    tvFuenteAudio.setText(getString(R.string.audio_humano, audio[0]));
-                } else {
-                    hablar(u[0], u[1], u[2]);
-                    trasNativa = miVoz;
-                }
-            }, miVoz);
-        } else {
-            hablar(u[0], u[1], u[2]);
-            trasNativa = miVoz;
-        }
+        tvGuia.setText(R.string.guia_comparando);
+        hablar(selParrafo, tramoIni, tramoFin);
+        trasNativa = () -> manejador.postDelayed(() -> {
+            if (!practicando) return;
+            tvGuia.setText(R.string.guia_tu_voz);
+            grabadora.reproducir(f, this::actualizarPasos);
+        }, 700);
+    }
+
+    private void oirme() {
+        java.io.File f = archivoPractica();
+        if (!f.exists() || grabandoTexto) return;
+        detener();
+        tvGuia.setText(R.string.guia_tu_voz);
+        grabadora.reproducir(f, this::actualizarPasos);
     }
 
     private void limpiarLectura() {
@@ -1019,7 +1076,8 @@ public class LectorActivity extends AppCompatActivity {
         super.onPause();
         trasNativa = null;
         if (grabadora != null) {
-            if (grabadora.grabando()) pararGrabacion();
+            cancelarCuenta();
+            if (grabandoTexto) terminarGrabacion();
             grabadora.detenerReproduccion();
         }
         if (tts != null) tts.stop();
@@ -1107,7 +1165,8 @@ public class LectorActivity extends AppCompatActivity {
             }
             if (position == selParrafo && position != marcaParrafo) {
                 if (tramoIni >= 0) {
-                    sp.setSpan(new BackgroundColorSpan(COLOR_TRAMO), tramoIni, tramoFin,
+                    sp.setSpan(new BackgroundColorSpan(grabandoTexto ? COLOR_GRABANDO : COLOR_TRAMO),
+                            tramoIni, tramoFin,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else if (palIni >= 0) {
                     sp.setSpan(new BackgroundColorSpan(COLOR_PALABRA), palIni, palFin,
