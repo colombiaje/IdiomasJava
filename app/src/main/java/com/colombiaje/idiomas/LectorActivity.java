@@ -413,11 +413,54 @@ public class LectorActivity extends AppCompatActivity {
         aplicarUnidadPractica();
     }
 
+    /** En Frase o Párrafo el diccionario no aplica: se oculta para ver más texto. */
+    private void mostrarDiccionarioEnPractica(boolean si) {
+        int v = si ? View.VISIBLE : View.GONE;
+        scrollExplicacion.setVisibility(v);
+        ((View) tvFuenteAudio.getParent()).setVisibility(v);
+        if (!si) btnVerEspanol.setVisibility(View.GONE);
+    }
+
+    private boolean practicaPalabra() {
+        return ((com.google.android.material.button.MaterialButtonToggleGroup)
+                findViewById(R.id.grupoUnidad)).getCheckedButtonId() == R.id.btnUnidadPalabra;
+    }
+
+    /**
+     * Frase para practicar: la frase normal partida en las comas, uniendo los
+     * trozos muy cortos (menos de ~35 caracteres) para no grabar 2 o 3 palabras.
+     */
+    private static int[] rangoClausula(String t, int offset) {
+        int[] f = rangoFrase(t, offset);
+        List<int[]> trozos = new ArrayList<>();
+        int a = f[0];
+        for (int i = f[0]; i < f[1]; i++) {
+            char c = t.charAt(i);
+            if ((c == ',' || c == '\u2014') && i + 1 < f[1]) {
+                trozos.add(new int[]{a, i + 1});
+                a = i + 1;
+                while (a < f[1] && Character.isWhitespace(t.charAt(a))) a++;
+                i = a - 1;
+            }
+        }
+        if (a < f[1]) trozos.add(new int[]{a, f[1]});
+        List<int[]> unidos = new ArrayList<>();
+        for (int[] tr : trozos) {
+            int[] ult = unidos.isEmpty() ? null : unidos.get(unidos.size() - 1);
+            if (ult != null && (ult[1] - ult[0] < 35 || tr[1] - tr[0] < 20)) ult[1] = tr[1];
+            else unidos.add(new int[]{tr[0], tr[1]});
+        }
+        for (int[] u : unidos) if (offset < u[1]) return u;
+        return unidos.isEmpty() ? f : unidos.get(unidos.size() - 1);
+    }
+
     private void salirPractica() {
         cancelarCuenta();
         if (grabandoTexto) terminarGrabacion();
         detener();
         practicando = false;
+        mostrarDiccionarioEnPractica(true);
+        mostrarExplicacion();
         findViewById(R.id.contPractica).setVisibility(View.GONE);
         findViewById(R.id.filaLectura).setVisibility(View.VISIBLE);
         findViewById(R.id.btnPracticar).setVisibility(View.VISIBLE);
@@ -428,18 +471,24 @@ public class LectorActivity extends AppCompatActivity {
     /** Resalta la frase o el párrafo elegido (sin sonido) y prepara los pasos. */
     private void aplicarUnidadPractica() {
         if (selParrafo < 0 || palIni < 0) return;
-        boolean parrafo = ((com.google.android.material.button.MaterialButtonToggleGroup)
-                findViewById(R.id.grupoUnidad)).getCheckedButtonId() == R.id.btnUnidadParrafo;
+        int unidad = ((com.google.android.material.button.MaterialButtonToggleGroup)
+                findViewById(R.id.grupoUnidad)).getCheckedButtonId();
         String t = parrafos.get(selParrafo);
         tramoLibre = false;
-        if (parrafo) {
+        if (unidad == R.id.btnUnidadParrafo) {
             tramoIni = 0;
             tramoFin = t.length();
+        } else if (unidad == R.id.btnUnidadPalabra) {
+            tramoIni = palIni;
+            tramoFin = palFin;
         } else {
-            int[] r = rangoFrase(t, palIni);
+            int[] r = rangoClausula(t, palIni);
             tramoIni = r[0];
             tramoFin = r[1];
         }
+        boolean palabra = unidad == R.id.btnUnidadPalabra;
+        mostrarDiccionarioEnPractica(palabra);
+        if (palabra) mostrarExplicacion();
         adapter.notifyItemChanged(selParrafo);
         actualizarPasos();
     }
@@ -461,8 +510,28 @@ public class LectorActivity extends AppCompatActivity {
         if (tramoIni < 0) return;
         detener();
         tvGuia.setText(R.string.guia_escuchando);
-        hablar(selParrafo, tramoIni, tramoFin);
-        trasNativa = this::actualizarPasos;
+        sonarNativa(this::actualizarPasos);
+    }
+
+    /** Voz nativa del texto elegido: en Palabra, la grabación humana si existe; si no, TTS. */
+    private void sonarNativa(Runnable despues) {
+        final int p = selParrafo, a = tramoIni, b = tramoFin;
+        String[] audio = practicaPalabra() ? Diccionario.audioDe(parrafos.get(p).substring(a, b)) : null;
+        if (audio == null) {
+            hablar(p, a, b);
+            trasNativa = despues;
+            return;
+        }
+        tvFuenteAudio.setText(getString(R.string.audio_cargando, audio[0]));
+        vozHumana.reproducir(audio[1], velocidadHumana(), ok -> {
+            if (ok) {
+                tvFuenteAudio.setText(getString(R.string.audio_humano, audio[0]));
+            } else {
+                tvFuenteAudio.setText(R.string.audio_sin_red);
+                hablar(p, a, b);
+                trasNativa = despues;
+            }
+        }, despues);
     }
 
     /** ② Detiene toda voz, cuenta 3·2·1 y entonces graba (para no perder el comienzo). */
@@ -541,7 +610,7 @@ public class LectorActivity extends AppCompatActivity {
     /** Mientras cuenta o graba, no se puede cambiar de texto ni reproducir nada. */
     private void fijarBotonesPractica(boolean activos) {
         for (int id : new int[]{R.id.btnEscuchar, R.id.btnGrabarme, R.id.btnUnidadFrase,
-                R.id.btnUnidadParrafo, R.id.btnSalirPractica}) {
+                R.id.btnUnidadParrafo, R.id.btnUnidadPalabra, R.id.btnSalirPractica}) {
             findViewById(id).setEnabled(activos);
         }
         if (!activos) {
@@ -556,12 +625,11 @@ public class LectorActivity extends AppCompatActivity {
         if (!f.exists() || grabandoTexto) return;
         detener();
         tvGuia.setText(R.string.guia_comparando);
-        hablar(selParrafo, tramoIni, tramoFin);
-        trasNativa = () -> manejador.postDelayed(() -> {
+        sonarNativa(() -> manejador.postDelayed(() -> {
             if (!practicando) return;
             tvGuia.setText(R.string.guia_tu_voz);
             grabadora.reproducir(f, this::actualizarPasos);
-        }, 700);
+        }, 700));
     }
 
     private void oirme() {
