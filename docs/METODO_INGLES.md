@@ -57,7 +57,7 @@ Solo letras obtenidas legalmente por Jorge.
 ## 7. Funciones solicitadas a Crátilo
 Regla: todo es **adición** a lo que ya funciona en la app (chat "6.2 Diccionario completo de Crátilo"); nada debe contradecir ni romper lo existente.
 
-1. **Modo inglés en el diccionario** (opcional, activable): mostrar primero definición, IPA y ejemplo; los equivalentes en español ocultos tras un toque. _Estado: build 26, en prueba._
+1. **Modo inglés en el diccionario** (opcional, activable): mostrar primero definición, IPA y ejemplo; los equivalentes en español ocultos tras un toque. _Estado: hecho (builds 26-28), aprobado por Jorge._
 2. **Grabar mi lectura**: grabar la propia voz por frase/párrafo y escucharla junto a la voz nativa (sin API). Luego, Azure Pronunciation Assessment contra el texto de referencia (pendiente 4), que mide lo pronunciado sin "corregirlo".
 3. **Guardar palabra o frase con su oración de contexto** + repaso con repetición espaciada, recordando en inglés (pendiente 5, vocabulario).
 4. **Canciones**: abrir audio propio + letra (LRC sincronizada o TXT); modos con letra / sin letra; repetir una línea; marcar frases para el repaso.
