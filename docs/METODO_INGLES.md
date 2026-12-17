@@ -37,7 +37,27 @@ _Pendiente: análisis._
 6. **Chomsky, lo aplicable:** el lenguaje es creativo (frases nuevas, no memorizadas); por eso se aprenden patrones y bloques que generan muchas frases, no frases sueltas de memoria.
 
 ## 6. Práctica diaria y hábitos de pensamiento
-_Pendiente._
+_Hábitos y rutina diaria: pendiente._
+
+### 6.1 Textos (acordado 17 dic 2026)
+- **Intensiva (eje):** obras sobresalientes de filosofía, literatura o ciencia (Platón, Gibran, etc.). Se avanza por fragmentos cortos; a medida que crece la comprensión se aprovecha también su contenido.
+- **Amplia (complemento):** textos más fáciles solo si son útiles, cortos y aportan algo; no lecturas de relleno.
+
+### 6.2 Secuencia de lectura (aprobada)
+1. Escuchar el párrafo mientras se lee.
+2. Entender por contexto; si no alcanza, definición en inglés; español solo como último recurso.
+3. Releer y reescuchar hasta entender sin ayudas.
+4. Leer en voz alta y comparar con la voz nativa (evaluación real de sonidos con Azure cuando exista).
+5. Repasar palabras y frases guardadas, recordándolas en inglés, con repetición espaciada.
+
+### 6.3 Secuencia de canciones (aprobada)
+1. Escuchar sin letra. 2. Escuchar leyendo la letra. 3. Estudiar frases cortas. 4. Escuchar sin letra reconociendo las palabras. 5. Cantar.
+Solo letras obtenidas legalmente por Jorge.
 
 ## 7. Funciones solicitadas a Crátilo
-_Ninguna todavía._
+Regla: todo es **adición** a lo que ya funciona en la app (chat "6.2 Diccionario completo de Crátilo"); nada debe contradecir ni romper lo existente.
+
+1. **Modo inglés en el diccionario** (opcional, activable): mostrar primero definición, IPA y ejemplo; los equivalentes en español ocultos tras un toque.
+2. **Grabar mi lectura**: grabar la propia voz por frase/párrafo y escucharla junto a la voz nativa (sin API). Luego, Azure Pronunciation Assessment contra el texto de referencia (pendiente 4), que mide lo pronunciado sin "corregirlo".
+3. **Guardar palabra o frase con su oración de contexto** + repaso con repetición espaciada, recordando en inglés (pendiente 5, vocabulario).
+4. **Canciones**: abrir audio propio + letra (LRC sincronizada o TXT); modos con letra / sin letra; repetir una línea; marcar frases para el repaso.
