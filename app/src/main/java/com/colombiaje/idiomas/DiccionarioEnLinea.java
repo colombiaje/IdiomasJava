@@ -38,6 +38,10 @@ final class DiccionarioEnLinea {
             "stressed", "noun", "verb", "adj", "adjective", "adverb",
             "1", "2", "3", "improved", "us", "uk"));
 
+    /** Igual que ARCAICO del script: citas con ortografía antigua o retocada. */
+    private static final java.util.regex.Pattern ARCAICO = java.util.regex.Pattern.compile(
+            "[ſþ]|\\bvv|\\bVV|[a-z]vv|&c\\b|\\[[A-Za-z]\\]|\\b(thou|thee|thy|hath|doth|ye)\\b");
+
     private DiccionarioEnLinea() { }
 
     /**
@@ -277,7 +281,7 @@ final class DiccionarioEnLinea {
             for (int j = 0; j < xs.length(); j++) {
                 JSONObject x = xs.optJSONObject(j);
                 String t = x == null ? "" : x.optString("text", "").trim();
-                if (t.length() < 8 || t.length() > MAX_EX_LEN) continue;
+                if (t.length() < 8 || t.length() > MAX_EX_LEN || ARCAICO.matcher(t).find()) continue;
                 boolean cita = "quotation".equals(x.optString("type")) || x.has("ref");
                 cand.add(new String[]{cita ? "1" : "0", String.format(Locale.ROOT, "%05d", i), t});
             }

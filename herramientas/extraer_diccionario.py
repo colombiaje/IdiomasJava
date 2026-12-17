@@ -185,6 +185,10 @@ def compactar(e):
     return out
 
 
+# Citas con ortografía antigua o retocada por el editor: no sirven de ejemplo
+ARCAICO = re.compile(r"[ſþ]|\bvv|\bVV|[a-z]vv|&c\b|\[[A-Za-z]\]|\b(thou|thee|thy|hath|doth|ye)\b")
+
+
 def ejemplos(e):
     """Hasta MAX_EX ejemplos cortos de uso, primero los de los primeros sentidos;
     los ejemplos inventados antes que las citas literarias."""
@@ -192,7 +196,7 @@ def ejemplos(e):
     for i, s in enumerate(e.get("senses", []) or []):
         for x in s.get("examples") or []:
             t = (x.get("text") or "").strip()
-            if 8 <= len(t) <= MAX_EX_LEN:
+            if 8 <= len(t) <= MAX_EX_LEN and not ARCAICO.search(t):
                 cita = x.get("type") == "quotation" or bool(x.get("ref"))
                 cand.append((cita, i, t))
     out = []
