@@ -30,6 +30,8 @@ except ImportError:
 MAX_ES = 8
 MAX_DEF = 3
 MAX_ET = 700
+MAX_EX = 2       # ejemplos de uso (modo inglés)
+MAX_EX_LEN = 200
 
 palabra_re = re.compile(r"[A-Za-z][A-Za-z'’\-]*")
 
@@ -171,12 +173,34 @@ def compactar(e):
             defs.append(g[-1])
     if defs:
         out["def"] = defs
+    ex = ejemplos(e)
+    if ex:
+        out["ex"] = ex
     if lema:
         out["of"] = lema
 
     et = e.get("etymology_text")
     if et:
         out["et"] = et if len(et) <= MAX_ET else et[:MAX_ET].rsplit(" ", 1)[0] + "…"
+    return out
+
+
+def ejemplos(e):
+    """Hasta MAX_EX ejemplos cortos de uso, primero los de los primeros sentidos;
+    los ejemplos inventados antes que las citas literarias."""
+    cand = []
+    for i, s in enumerate(e.get("senses", []) or []):
+        for x in s.get("examples") or []:
+            t = (x.get("text") or "").strip()
+            if 8 <= len(t) <= MAX_EX_LEN:
+                cita = x.get("type") == "quotation" or bool(x.get("ref"))
+                cand.append((cita, i, t))
+    out = []
+    for _, _, t in sorted(cand, key=lambda c: (c[0], c[1])):
+        if t not in out:
+            out.append(t)
+        if len(out) >= MAX_EX:
+            break
     return out
 
 

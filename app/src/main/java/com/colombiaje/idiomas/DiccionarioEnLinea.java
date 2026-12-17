@@ -33,7 +33,7 @@ final class DiccionarioEnLinea {
     private static final String BASE = "https://kaikki.org/dictionary/English/meaning/";
     private static final String AGENTE =
             "Cratilo/0.1 (Android; https://github.com/colombiaje/IdiomasJava)";
-    private static final int MAX_ES = 8, MAX_DEF = 3, MAX_ET = 700;
+    private static final int MAX_ES = 8, MAX_DEF = 3, MAX_ET = 700, MAX_EX = 2, MAX_EX_LEN = 200;
     private static final Set<String> SUFIJOS_BENIGNOS = new HashSet<>(Arrays.asList(
             "stressed", "noun", "verb", "adj", "adjective", "adverb",
             "1", "2", "3", "improved", "us", "uk"));
@@ -251,6 +251,8 @@ final class DiccionarioEnLinea {
             if (g != null && g.length() > 0 && defs.length() < MAX_DEF) defs.put(g.optString(g.length() - 1));
         }
         if (defs.length() > 0) out.put("def", defs);
+        JSONArray ex = ejemplos(senses);
+        if (ex.length() > 0) out.put("ex", ex);
         if (lema != null) out.put("of", lema);
 
         String et = e.optString("etymology_text", "");
@@ -263,6 +265,30 @@ final class DiccionarioEnLinea {
             out.put("et", et);
         }
         return out;
+    }
+
+    /** Igual que ejemplos() del script: cortos, primeros sentidos, inventados antes que citas. */
+    private static JSONArray ejemplos(JSONArray senses) {
+        List<String[]> cand = new ArrayList<>(); // {cita 0/1, sentido, texto}
+        for (int i = 0; i < senses.length(); i++) {
+            JSONObject s = senses.optJSONObject(i);
+            JSONArray xs = s == null ? null : s.optJSONArray("examples");
+            if (xs == null) continue;
+            for (int j = 0; j < xs.length(); j++) {
+                JSONObject x = xs.optJSONObject(j);
+                String t = x == null ? "" : x.optString("text", "").trim();
+                if (t.length() < 8 || t.length() > MAX_EX_LEN) continue;
+                boolean cita = "quotation".equals(x.optString("type")) || x.has("ref");
+                cand.add(new String[]{cita ? "1" : "0", String.format(Locale.ROOT, "%05d", i), t});
+            }
+        }
+        cand.sort((a, b) -> (a[0] + a[1]).compareTo(b[0] + b[1]));
+        Set<String> out = new LinkedHashSet<>();
+        for (String[] c : cand) {
+            out.add(c[2]);
+            if (out.size() >= MAX_EX) break;
+        }
+        return new JSONArray(out);
     }
 
     private static void agregarTodos(List<JSONObject> l, JSONArray a) {

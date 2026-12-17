@@ -22,7 +22,7 @@ from extraer_diccionario import palabras_de_lecturas, recorrer  # noqa: E402
 
 from wordfreq import top_n_list  # noqa: E402
 
-VERSION = 1
+VERSION = 2  # 2: ejemplos de uso ("ex")
 
 
 def main():

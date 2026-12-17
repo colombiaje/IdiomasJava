@@ -256,6 +256,15 @@ public class Diccionario {
 
     /** Texto con formato para el panel de explicación. */
     public static CharSequence explicar(Context ctx, String palabra) {
+        return explicar(ctx, palabra, false, true);
+    }
+
+    /**
+     * ingles=true (modo inglés del método): categoría e IPA, definición, ejemplo
+     * y forma, con etiquetas en inglés; el español solo si conEspanol=true.
+     * ingles=false: la explicación de siempre, sin cambios.
+     */
+    public static CharSequence explicar(Context ctx, String palabra, boolean ingles, boolean conEspanol) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         if (!listo()) {
             sb.append(ctx.getString(R.string.dic_no_disponible));
@@ -268,7 +277,8 @@ public class Diccionario {
             return sb;
         }
         Set<String> lemasMostrados = new LinkedHashSet<>();
-        agregarEntradas(ctx, sb, entradas, lemasMostrados, 0);
+        if (ingles) agregarEntradasIngles(ctx, sb, entradas, lemasMostrados, 0, conEspanol);
+        else agregarEntradas(ctx, sb, entradas, lemasMostrados, 0);
         sb.append("\n");
         int i = sb.length();
         sb.append(ctx.getString(R.string.dic_fuente, fuente));
@@ -334,6 +344,90 @@ public class Diccionario {
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     color(ctx, sb, i, R.color.dic_forma);
                     agregarEntradas(ctx, sb, le, lemas, 1);
+                }
+            }
+        }
+    }
+
+    /** true si la palabra (o su lema) tiene equivalentes en español. */
+    public static synchronized boolean tieneEspanol(String palabra) {
+        JSONArray entradas = buscar(palabra);
+        if (entradas == null) return false;
+        for (int k = 0; k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            if (e == null) continue;
+            JSONArray es = e.optJSONArray("es");
+            if (es != null && es.length() > 0) return true;
+            String lema = e.optString("of", "");
+            if (!lema.isEmpty()) {
+                JSONArray le = buscar(lema);
+                for (int j = 0; le != null && j < le.length(); j++) {
+                    JSONArray es2 = le.optJSONObject(j) == null ? null : le.optJSONObject(j).optJSONArray("es");
+                    if (es2 != null && es2.length() > 0) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Modo inglés: lo mismo que agregarEntradas, en el orden del método y sin español. */
+    private static void agregarEntradasIngles(Context ctx, SpannableStringBuilder sb, JSONArray entradas,
+                                              Set<String> lemas, int nivel, boolean conEspanol) {
+        for (int k = 0; k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            if (e == null) continue;
+
+            int ini = sb.length();
+            String pos = e.optString("p");
+            if (!pos.isEmpty()) negrita(sb, pos);
+            JSONArray ipa = e.optJSONArray("ipa");
+            if (ipa != null && ipa.length() > 0) {
+                StringBuilder s = new StringBuilder();
+                Set<String> variantes = new LinkedHashSet<>();
+                for (int j = 0; j < ipa.length() && variantes.size() < 2; j++) {
+                    JSONArray par = ipa.optJSONArray(j);
+                    if (par == null || !variantes.add(par.optString(0))) continue;
+                    if (s.length() > 0) s.append("   ");
+                    s.append(par.optString(1));
+                    if (!par.optString(0).isEmpty()) s.append(" (").append(par.optString(0)).append(")");
+                }
+                sb.append("  ").append(s);
+            }
+            if (e.has("sil")) sb.append("   · ").append(e.optString("sil"));
+            sb.append("\n");
+            color(ctx, sb, ini, R.color.dic_categoria);
+
+            JSONArray def = e.optJSONArray("def");
+            if (def != null && def.length() > 0) {
+                linea(ctx, sb, "Meaning:", def.optString(0), R.color.dic_definicion);
+            }
+            JSONArray ex = e.optJSONArray("ex");
+            if (ex != null && ex.length() > 0) {
+                int i = sb.length();
+                linea(ctx, sb, "Example:", "“" + ex.optString(0) + "”", R.color.dic_definicion);
+                sb.setSpan(new StyleSpan(Typeface.ITALIC), i + "Example:".length() + 1,
+                        sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            String lema = e.optString("of", "");
+            if (!lema.isEmpty()) linea(ctx, sb, "Form of:", lema, R.color.dic_forma);
+            if (conEspanol) {
+                JSONArray es = e.optJSONArray("es");
+                if (es != null && es.length() > 0) {
+                    linea(ctx, sb, ctx.getString(R.string.dic_espanol), unir(es), R.color.dic_espanol);
+                }
+            }
+            if (e.has("et")) linea(ctx, sb, "Origin:", e.optString("et"), R.color.dic_etimologia);
+            sb.append("\n");
+
+            if (!lema.isEmpty() && nivel == 0 && lemas.add(lema)) {
+                JSONArray le = buscar(lema);
+                if (le != null) {
+                    int i = sb.length();
+                    sb.append("— ").append(lema).append(" —\n");
+                    sb.setSpan(new StyleSpan(Typeface.BOLD), i, sb.length(),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    color(ctx, sb, i, R.color.dic_forma);
+                    agregarEntradasIngles(ctx, sb, le, lemas, 1, conEspanol);
                 }
             }
         }

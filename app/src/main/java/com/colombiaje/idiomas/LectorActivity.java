@@ -69,6 +69,8 @@ public class LectorActivity extends AppCompatActivity {
     private TextView tvPalabra;
     private TextView tvExplicacion;
     private TextView tvFuenteAudio;
+    private boolean modoIngles;
+    private android.widget.Button btnVerEspanol;
     private VozHumana vozHumana;
     private android.widget.ScrollView scrollExplicacion;
     private MaterialButtonToggleGroup grupoVelocidad;
@@ -107,6 +109,23 @@ public class LectorActivity extends AppCompatActivity {
         tvPalabra = findViewById(R.id.tvPalabra);
         tvExplicacion = findViewById(R.id.tvExplicacion);
         tvFuenteAudio = findViewById(R.id.tvFuenteAudio);
+        // Modo inglés (método): explicación en inglés y español oculto tras un toque
+        android.content.SharedPreferences prefsModo = getSharedPreferences("lector_modo", MODE_PRIVATE);
+        modoIngles = prefsModo.getBoolean("modo_ingles", false);
+        btnVerEspanol = findViewById(R.id.btnVerEspanol);
+        androidx.appcompat.widget.SwitchCompat swModo = findViewById(R.id.swModoIngles);
+        swModo.setChecked(modoIngles);
+        swModo.setOnCheckedChangeListener((b, si) -> {
+            modoIngles = si;
+            prefsModo.edit().putBoolean("modo_ingles", si).apply();
+            mostrarExplicacion();
+        });
+        btnVerEspanol.setOnClickListener(v -> {
+            if (selParrafo < 0 || palIni < 0) return;
+            String w = parrafos.get(selParrafo).substring(palIni, palFin);
+            tvExplicacion.setText(Diccionario.explicar(this, w, true, true));
+            btnVerEspanol.setVisibility(View.GONE);
+        });
         vozHumana = new VozHumana(this);
         scrollExplicacion = findViewById(R.id.scrollExplicacion);
         // El diccionario se carga en segundo plano (varios MB)
@@ -207,7 +226,8 @@ public class LectorActivity extends AppCompatActivity {
     private void mostrarExplicacion() {
         if (selParrafo < 0 || palIni < 0) return;
         String w = parrafos.get(selParrafo).substring(palIni, palFin);
-        tvExplicacion.setText(Diccionario.explicar(this, w));
+        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+        actualizarBotonEspanol(w);
         scrollExplicacion.scrollTo(0, 0);
         if (Diccionario.listo() && Diccionario.necesitaConsulta(w)) {
             // No está en el equipo: se busca en Wiktionary y se muestra al llegar
@@ -220,12 +240,18 @@ public class LectorActivity extends AppCompatActivity {
                     if (r == Diccionario.EnLinea.SIN_RED) {
                         tvExplicacion.setText(R.string.dic_sin_red);
                     } else {
-                        tvExplicacion.setText(Diccionario.explicar(this, w));
+                        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+                        actualizarBotonEspanol(w);
                     }
                     scrollExplicacion.scrollTo(0, 0);
                 });
             }).start();
         }
+    }
+
+    private void actualizarBotonEspanol(String w) {
+        btnVerEspanol.setVisibility(modoIngles && Diccionario.listo() && Diccionario.tieneEspanol(w)
+                ? View.VISIBLE : View.GONE);
     }
 
     private boolean haySeleccion() {

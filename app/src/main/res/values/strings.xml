@@ -31,6 +31,8 @@
     <string name="dic_forma_de">Forma de:</string>
     <string name="dic_etimologia">Etimología:</string>
     <string name="dic_fuente">Fuente: %1$s</string>
+    <string name="modo_ingles">Modo inglés</string>
+    <string name="ver_espanol">▸ Español (último recurso)</string>
     <string name="dic_buscando_en_linea">No está en el diccionario del equipo. Buscando en Wiktionary…</string>
     <string name="dic_sin_red">No está en el diccionario del equipo y no hay conexión para buscarla en Wiktionary.</string>
 
