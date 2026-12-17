@@ -33,6 +33,21 @@ final class Grabadora {
         return new File(dir, parrafo + "_" + ini + "_" + fin + ".m4a");
     }
 
+    /** Borra una sola vez las grabaciones de la build 29 (podían contener la voz de la app). */
+    void limpiarAntiguas() {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("grabaciones", Context.MODE_PRIVATE);
+        if (sp.getInt("version", 1) >= 2) return;
+        borrar(new File(ctx.getFilesDir(), "grabaciones"));
+        sp.edit().putInt("version", 2).apply();
+    }
+
+    private static void borrar(File f) {
+        File[] hijos = f.listFiles();
+        if (hijos != null) for (File h : hijos) borrar(h);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
     boolean grabando() {
         return grabador != null;
     }

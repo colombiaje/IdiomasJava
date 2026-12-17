@@ -70,6 +70,7 @@ public class LectorActivity extends AppCompatActivity {
     private TextView tvExplicacion;
     private TextView tvFuenteAudio;
     private boolean modoIngles;
+    private androidx.appcompat.widget.SwitchCompat swModoIngles;
     // Practicar pronunciación (método §7.2): elegir → ① escuchar → ② grabarme → ③ comparar
     private static final int COLOR_GRABANDO = 0x66E53935;  // texto que se está grabando
     private Grabadora grabadora;
@@ -128,6 +129,7 @@ public class LectorActivity extends AppCompatActivity {
         modoIngles = prefsModo.getBoolean("modo_ingles", false);
         btnVerEspanol = findViewById(R.id.btnVerEspanol);
         androidx.appcompat.widget.SwitchCompat swModo = findViewById(R.id.swModoIngles);
+        swModoIngles = swModo;
         swModo.setChecked(modoIngles);
         aplicarColoresModo(swModo);
         swModo.setOnCheckedChangeListener((b, si) -> {
@@ -164,6 +166,7 @@ public class LectorActivity extends AppCompatActivity {
         btnDetener.setOnClickListener(v -> detener());
 
         grabadora = new Grabadora(this);
+        grabadora.limpiarAntiguas(); // las de la build 29 pudieron grabar la voz de la app
         tvGuia = findViewById(R.id.tvGuia);
         tvCrono = findViewById(R.id.tvCrono);
         findViewById(R.id.btnPracticar).setOnClickListener(v -> entrarPractica());
@@ -295,9 +298,12 @@ public class LectorActivity extends AppCompatActivity {
 
     /** Fondo de la lectura, del panel e interruptor según el modo (inglés: petróleo; español: terracota). */
     private void aplicarColoresModo(androidx.appcompat.widget.SwitchCompat sw) {
-        int lectura = getColor(modoIngles ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
-        int panel = getColor(modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel);
-        int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
+        int lectura = getColor(practicando ? R.color.practica_lectura
+                : modoIngles ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
+        int panel = getColor(practicando ? R.color.practica_panel
+                : modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel);
+        int borde = getColor(practicando ? R.color.practica_borde
+                : modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
         int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
         findViewById(R.id.listaParrafos).setBackgroundColor(lectura);
         findViewById(R.id.raiz).setBackgroundColor(lectura);
@@ -407,6 +413,7 @@ public class LectorActivity extends AppCompatActivity {
         if (!haySeleccion()) return;
         detener();
         practicando = true;
+        aplicarColoresModo(swModoIngles);
         findViewById(R.id.btnPracticar).setVisibility(View.GONE);
         findViewById(R.id.filaLectura).setVisibility(View.GONE);
         findViewById(R.id.contPractica).setVisibility(View.VISIBLE);
@@ -427,16 +434,28 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     /**
-     * Frase para practicar: la frase normal partida en las comas, uniendo los
-     * trozos muy cortos (menos de ~35 caracteres) para no grabar 2 o 3 palabras.
+     * Frase para practicar, de una extensión manejable (unos 20-55 caracteres,
+     * 4 a 10 palabras): la frase normal se parte en comas, punto y coma, dos
+     * puntos y rayas; los trozos aún largos, antes de una conjunción o relativo
+     * (and, but, or, that, which, who…); los trozos muy cortos se unen al vecino.
      */
+    private static final int PRACTICA_MAX = 55, PRACTICA_MIN = 20;
+    private static final java.util.regex.Pattern CONECTOR = java.util.regex.Pattern.compile(
+            "\\s(?=(and|but|or|nor|that|which|who|whom|whose|when|where|while|because|for|so|yet|if|as|though|although|without|with)\\s)",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** Si no hay conector y el trozo pasa de 75 caracteres: antes de una preposición o un espacio. */
+    private static final java.util.regex.Pattern PREPOSICION = java.util.regex.Pattern.compile(
+            "\\s(?=(of|in|to|from|on|at|by|into|upon|over|under|among|through|about|after|before|against|between)\\s)",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern ESPACIO = java.util.regex.Pattern.compile("\\s");
+
     private static int[] rangoClausula(String t, int offset) {
         int[] f = rangoFrase(t, offset);
         List<int[]> trozos = new ArrayList<>();
         int a = f[0];
         for (int i = f[0]; i < f[1]; i++) {
             char c = t.charAt(i);
-            if ((c == ',' || c == '\u2014') && i + 1 < f[1]) {
+            if ((c == ',' || c == ';' || c == ':' || c == '\u2014') && i + 1 < f[1]) {
                 trozos.add(new int[]{a, i + 1});
                 a = i + 1;
                 while (a < f[1] && Character.isWhitespace(t.charAt(a))) a++;
@@ -444,14 +463,50 @@ public class LectorActivity extends AppCompatActivity {
             }
         }
         if (a < f[1]) trozos.add(new int[]{a, f[1]});
+        // Partir los trozos todavía largos antes de un conector, lo más cerca del medio
+        List<int[]> cortos = new ArrayList<>();
+        for (int[] tr : trozos) partirLargo(t, tr[0], tr[1], cortos);
+        // Unir los muy cortos con el vecino si no se pasa del máximo
         List<int[]> unidos = new ArrayList<>();
-        for (int[] tr : trozos) {
+        for (int[] tr : cortos) {
             int[] ult = unidos.isEmpty() ? null : unidos.get(unidos.size() - 1);
-            if (ult != null && (ult[1] - ult[0] < 35 || tr[1] - tr[0] < 20)) ult[1] = tr[1];
+            boolean corto = ult != null && (ult[1] - ult[0] < PRACTICA_MIN || tr[1] - tr[0] < PRACTICA_MIN);
+            if (corto && tr[1] - ult[0] <= PRACTICA_MAX + 20) ult[1] = tr[1];
             else unidos.add(new int[]{tr[0], tr[1]});
         }
         for (int[] u : unidos) if (offset < u[1]) return u;
         return unidos.isEmpty() ? f : unidos.get(unidos.size() - 1);
+    }
+
+    /** Posición del patrón más cercana al medio, dejando al menos PRACTICA_MIN a cada lado. */
+    private static int mejorCorte(java.util.regex.Pattern p, String t, int a, int b) {
+        java.util.regex.Matcher m = p.matcher(t);
+        m.region(a, b);
+        int mejor = -1, medio = (a + b) / 2;
+        while (m.find()) {
+            int corte = m.start();
+            if (corte - a < PRACTICA_MIN || b - corte < PRACTICA_MIN) continue;
+            if (mejor < 0 || Math.abs(corte - medio) < Math.abs(mejor - medio)) mejor = corte;
+        }
+        return mejor;
+    }
+
+    private static void partirLargo(String t, int a, int b, List<int[]> out) {
+        if (b - a <= PRACTICA_MAX) {
+            out.add(new int[]{a, b});
+            return;
+        }
+        int mejor = mejorCorte(CONECTOR, t, a, b);
+        if (mejor < 0 && b - a > 75) mejor = mejorCorte(PREPOSICION, t, a, b);
+        if (mejor < 0 && b - a > 75) mejor = mejorCorte(ESPACIO, t, a, b);
+        if (mejor < 0) {
+            out.add(new int[]{a, b}); // sin conector útil: se deja entero
+            return;
+        }
+        int sig = mejor;
+        while (sig < b && Character.isWhitespace(t.charAt(sig))) sig++;
+        partirLargo(t, a, mejor, out);
+        partirLargo(t, sig, b, out);
     }
 
     private void salirPractica() {
@@ -459,6 +514,7 @@ public class LectorActivity extends AppCompatActivity {
         if (grabandoTexto) terminarGrabacion();
         detener();
         practicando = false;
+        aplicarColoresModo(swModoIngles);
         mostrarDiccionarioEnPractica(true);
         mostrarExplicacion();
         findViewById(R.id.contPractica).setVisibility(View.GONE);
@@ -594,6 +650,11 @@ public class LectorActivity extends AppCompatActivity {
 
     private void terminarGrabacion() {
         if (!grabandoTexto) return;
+        long dur = System.currentTimeMillis() - inicioGrabacion;
+        if (dur < 1000) { // una palabra corta: se graba al menos 1 s para que quede válida
+            manejador.postDelayed(this::terminarGrabacion, 1000 - dur);
+            return;
+        }
         grabandoTexto = false;
         manejador.removeCallbacks(cronometro);
         boolean ok = grabadora.parar();

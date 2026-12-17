@@ -93,16 +93,27 @@ public class VozHumana {
                     realce = null; // sin realce: suena con su volumen original
                 }
             }
+            // alTerminar una sola vez: al completar, o por seguridad al pasar su duración
+            // (algunos equipos no avisan el final con la velocidad cambiada)
+            final int miTurno = turno;
+            final java.util.concurrent.atomic.AtomicBoolean hecho = new java.util.concurrent.atomic.AtomicBoolean();
+            final Runnable fin = () -> {
+                if (alTerminar != null && turno == miTurno && hecho.compareAndSet(false, true)) alTerminar.run();
+            };
             mp.setOnCompletionListener(m -> {
                 m.release();
                 if (reproductor == m) {
                     reproductor = null;
                     soltarRealce();
-                    if (alTerminar != null) alTerminar.run();
+                    fin.run();
                 }
             });
             reproductor = mp;
             mp.start();
+            if (alTerminar != null) {
+                long ms = (long) (Math.max(300, mp.getDuration()) / Math.max(0.25f, velocidad)) + 1200;
+                principal.postDelayed(fin, ms);
+            }
             return true;
         } catch (Exception e) {
             f.delete(); // archivo dañado: se descarga de nuevo la próxima vez

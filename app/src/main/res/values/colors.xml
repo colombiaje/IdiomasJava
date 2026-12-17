@@ -13,6 +13,10 @@
     <!-- 3. Área de lectura -->
     <color name="papel">#FFFCF5</color>
     <color name="grabar_rojo">#B3261E</color>
+    <!-- Modo Practicar: mandarina suave -->
+    <color name="practica_lectura">#FFF4EA</color>
+    <color name="practica_panel">#FFE6D2</color>
+    <color name="practica_borde">#F2C3A0</color>
     <!-- Modo del diccionario en el lector: inglés = verde petróleo; español = terracota -->
     <color name="modo_ingles_lectura">#F0F7F5</color>
     <color name="modo_ingles_panel">#E4F0EE</color>
