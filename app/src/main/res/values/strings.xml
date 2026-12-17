@@ -43,6 +43,7 @@
     <string name="guia_escuchando">Escuchando la voz nativa…</string>
     <string name="guia_cuenta">Prepárate… %1$d</string>
     <string name="guia_grabando">Lee en voz alta el texto en rojo y toca ■ Terminé.</string>
+    <string name="guia_grabando_palabra">¡Ya! Di la palabra (se detiene sola).</string>
     <string name="guia_comparar">Listo. Toca ③ Comparar: suena la voz nativa y luego la tuya.</string>
     <string name="guia_comparando">Voz nativa… después, tu voz.</string>
     <string name="guia_tu_voz">Tu voz.</string>

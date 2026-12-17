@@ -595,14 +595,16 @@ public class LectorActivity extends AppCompatActivity {
         if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null) return;
         detener();
         fijarBotonesPractica(false);
-        final int[] n = {3};
+        // Palabra: evento corto, cuenta breve (1, cada 0,6 s); frase y párrafo: 3·2·1
+        final boolean palabra = practicaPalabra();
+        final int[] n = {palabra ? 1 : 3};
         cuenta = new Runnable() {
             @Override
             public void run() {
                 if (n[0] > 0) {
                     tvGuia.setText(getString(R.string.guia_cuenta, n[0]));
                     n[0]--;
-                    manejador.postDelayed(this, 1000);
+                    manejador.postDelayed(this, palabra ? 600 : 1000);
                     return;
                 }
                 cuenta = null;
@@ -632,11 +634,15 @@ public class LectorActivity extends AppCompatActivity {
         inicioGrabacion = System.currentTimeMillis();
         findViewById(R.id.filaPasos).setVisibility(View.GONE);
         findViewById(R.id.filaGrabando).setVisibility(View.VISIBLE);
-        tvGuia.setText(R.string.guia_grabando);
+        tvGuia.setText(practicaPalabra() ? R.string.guia_grabando_palabra : R.string.guia_grabando);
         adapter.notifyItemChanged(selParrafo);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         cronometro.run();
+        // Palabra: se detiene sola a los 2,5 s (también se puede tocar ■ Terminé antes)
+        if (practicaPalabra()) manejador.postDelayed(paradaPalabra, 2500);
     }
+
+    private final Runnable paradaPalabra = this::terminarGrabacion;
 
     private final Runnable cronometro = new Runnable() {
         @Override
@@ -657,6 +663,7 @@ public class LectorActivity extends AppCompatActivity {
         }
         grabandoTexto = false;
         manejador.removeCallbacks(cronometro);
+        manejador.removeCallbacks(paradaPalabra);
         boolean ok = grabadora.parar();
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         findViewById(R.id.filaGrabando).setVisibility(View.GONE);
