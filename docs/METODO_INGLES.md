@@ -21,7 +21,12 @@ Iniciado: 17 dic 2026. Documento vivo: aquí se guarda solo lo acordado con Jorg
 - Este documento no cambia el código de la app.
 
 ## 4. Fundamentos científicos
-_Pendiente: referencias de Jorge._
+_Pendiente: análisis._
+
+### Fuentes de Jorge
+- Documento base: "Hacia el pensamiento en inglés — Fundamentos cognitivos y lingüísticos" (adjuntado en el chat, 17 dic 2026).
+- Google Drive (colombiaje@gmail.com), carpeta **"2 Material de estudio"**, ID `14iQMOz7rSi_nx9iJEBxKLBwMsHdqPsLz`. Subcarpetas: Krashen, Chomsky, Teoria, Práctica (pdfs, epub).
+- Notas propias de Jorge en esa carpeta: "11 Memoria y retroalimentación" y "12 Desarrollo" (Google Docs).
 
 ## 5. Principios del método
 _Pendiente._
