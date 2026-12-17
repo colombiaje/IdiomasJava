@@ -44,6 +44,11 @@ Actualizado: 16 dic 2026, build 25. Diccionario completo probado por Jorge en bu
 - Probado y aprobado por Jorge hasta build 19, incluida la sincronización entre 13T y Pad 5 (con el retraso natural de hasta ~15-20 s si ambos están abiertos).
 - Formatos: preferir EPUB sobre PDF.
 
+## 6b. Enfoque de aprendizaje de Jorge (guía para decidir funciones)
+- Objetivo: **pensar, comprender y expresarse directamente en inglés**, no traducir. El español queda intacto; el inglés desarrolla sus propias asociaciones (bilingüismo: ambas lenguas activas, ninguna intermediaria permanente).
+- El método se trabaja en **otro chat** de Jorge (con referencias científicas); los dos chats se retroalimentan con informes de contexto. Las funciones de Crátilo deben servir a ese método.
+- La traducción con Claude (pendiente 3) queda para más adelante y no debe convertirse en el eje del aprendizaje.
+
 ## 7. Pendientes, en orden propuesto
 - Nota de uso: Gutenberg busca en inglés ("Plato", "Laws"); en la página del libro tocar **EPUB3**, no los íconos de Dropbox/Drive.
 1. **Diccionario completo (opción c)**: build 20, **probado OK por Jorge** (13T, con y sin internet). Decisiones: 50.000 palabras, descarga con botón y aviso, Timeo se mantiene de respaldo. Una palabra encontrada en línea suena con TTS la primera vez; la voz humana queda para el siguiente toque.
