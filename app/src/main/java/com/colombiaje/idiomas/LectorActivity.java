@@ -115,9 +115,11 @@ public class LectorActivity extends AppCompatActivity {
         btnVerEspanol = findViewById(R.id.btnVerEspanol);
         androidx.appcompat.widget.SwitchCompat swModo = findViewById(R.id.swModoIngles);
         swModo.setChecked(modoIngles);
+        aplicarColoresModo(swModo);
         swModo.setOnCheckedChangeListener((b, si) -> {
             modoIngles = si;
             prefsModo.edit().putBoolean("modo_ingles", si).apply();
+            aplicarColoresModo(swModo);
             mostrarExplicacion();
         });
         btnVerEspanol.setOnClickListener(v -> {
@@ -247,6 +249,36 @@ public class LectorActivity extends AppCompatActivity {
                 });
             }).start();
         }
+    }
+
+    /** Fondo de la lectura, del panel e interruptor según el modo (inglés: petróleo; español: terracota). */
+    private void aplicarColoresModo(androidx.appcompat.widget.SwitchCompat sw) {
+        int lectura = getColor(modoIngles ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
+        int panel = getColor(modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel);
+        int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
+        int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
+        findViewById(R.id.listaParrafos).setBackgroundColor(lectura);
+        findViewById(R.id.raiz).setBackgroundColor(lectura);
+        View vPanel = findViewById(R.id.panel);
+        android.graphics.drawable.Drawable fondo = vPanel.getBackground();
+        if (fondo instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.LayerDrawable capas =
+                    (android.graphics.drawable.LayerDrawable) fondo.mutate();
+            android.graphics.drawable.Drawable b0 = capas.getDrawable(0);
+            android.graphics.drawable.Drawable b1 = capas.getDrawable(1);
+            if (b0 instanceof android.graphics.drawable.GradientDrawable) {
+                ((android.graphics.drawable.GradientDrawable) b0.mutate()).setColor(borde);
+            }
+            if (b1 instanceof android.graphics.drawable.GradientDrawable) {
+                ((android.graphics.drawable.GradientDrawable) b1.mutate()).setColor(panel);
+            }
+            vPanel.invalidate();
+        }
+        int[][] estados = {{android.R.attr.state_checked}, {}};
+        sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[]{0xFFFFFFFF, acento}));
+        sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[]{acento, borde}));
+        sw.setTextColor(acento);
+        btnVerEspanol.setTextColor(acento);
     }
 
     private void actualizarBotonEspanol(String w) {

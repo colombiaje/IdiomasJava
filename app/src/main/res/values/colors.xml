@@ -12,6 +12,15 @@
 
     <!-- 3. Área de lectura -->
     <color name="papel">#FFFCF5</color>
+    <!-- Modo del diccionario en el lector: inglés = verde petróleo; español = terracota -->
+    <color name="modo_ingles_lectura">#F0F7F5</color>
+    <color name="modo_ingles_panel">#E4F0EE</color>
+    <color name="modo_ingles_borde">#B7D3CF</color>
+    <color name="modo_ingles_acento">#2F6F6B</color>
+    <color name="modo_es_lectura">#FCF5F1</color>
+    <color name="modo_es_panel">#F6EAE5</color>
+    <color name="modo_es_borde">#E3C9BE</color>
+    <color name="modo_es_acento">#B0644C</color>
     <color name="texto_lectura">#2B2B2B</color>
 
     <!-- 4. Panel de consulta -->
