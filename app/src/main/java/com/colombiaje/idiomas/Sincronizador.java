@@ -48,6 +48,7 @@ public class Sincronizador {
     private static final String SUBIR = "https://www.googleapis.com/upload/drive/v3/files";
     private static final String CARPETA = "Crátilo";
     private static final String ESTADO = "estado.json";
+    private static final String VOCABULARIO = "vocabulario.datos";
     private static final String LEAME = "LÉAME — no borrar ni renombrar.txt";
     private static final String TEXTO_LEAME =
             "Esta carpeta la administra la app Crátilo (lector para aprender idiomas).\n\n"
@@ -230,6 +231,16 @@ public class Sincronizador {
                     String r = subirNuevo(token, carpeta, ESTADO, cuerpo);
                     sp.edit().putString(K_ESTADO, new JSONObject(r).optString("id")).apply();
                 }
+                // 7. Vocabulario guardado (método §7.3): archivo aparte, sin extensión .json
+                //    para que versiones anteriores no lo tomen por un documento
+                JSONObject vocRemoto = null;
+                if (remotos.containsKey(VOCABULARIO)) {
+                    vocRemoto = new JSONObject(pedir("GET", API + "/" + remotos.get(VOCABULARIO)
+                            + "?alt=media", token, null, null));
+                }
+                String cuerpoVoc = Vocabulario.mezclar(c, vocRemoto).toString();
+                if (remotos.containsKey(VOCABULARIO)) actualizar(token, remotos.get(VOCABULARIO), cuerpoVoc);
+                else subirNuevo(token, carpeta, VOCABULARIO, cuerpoVoc);
                 sp.edit().remove(K_BORRADOS).putLong(K_ULTIMA, System.currentTimeMillis()).apply();
             } catch (Exception e) {
                 res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

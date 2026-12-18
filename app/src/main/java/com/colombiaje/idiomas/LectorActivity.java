@@ -70,6 +70,9 @@ public class LectorActivity extends AppCompatActivity {
     private TextView tvExplicacion;
     private TextView tvFuenteAudio;
     private boolean modoIngles;
+    public static final String EXTRA_IR_PARRAFO = "ir_parrafo", EXTRA_IR_INI = "ir_ini", EXTRA_IR_FIN = "ir_fin";
+    private String tituloDoc = "";
+    private Button btnGuardarVoc;
     private androidx.appcompat.widget.SwitchCompat swModoIngles;
     // Practicar pronunciación (método §7.2): elegir → ① escuchar → ② grabarme → ③ comparar
     private static final int COLOR_GRABANDO = 0x66E53935;  // texto que se está grabando
@@ -161,10 +164,18 @@ public class LectorActivity extends AppCompatActivity {
         Button btnDetener = findViewById(R.id.btnDetener);
 
         btnPalabra.setOnClickListener(v -> leerPalabra());
-        btnFrase.setOnClickListener(v -> leerFrase());
-        btnParrafo.setOnClickListener(v -> leerParrafo());
+        btnFrase.setOnClickListener(v -> {
+            leerFrase();
+            actualizarBotonGuardar();
+        });
+        btnParrafo.setOnClickListener(v -> {
+            leerParrafo();
+            actualizarBotonGuardar();
+        });
         btnDetener.setOnClickListener(v -> detener());
 
+        btnGuardarVoc = findViewById(R.id.btnGuardarVoc);
+        btnGuardarVoc.setOnClickListener(v -> guardarVocabulario());
         grabadora = new Grabadora(this);
         grabadora.limpiarAntiguas(); // las de la build 29 pudieron grabar la voz de la app
         tvGuia = findViewById(R.id.tvGuia);
@@ -214,6 +225,7 @@ public class LectorActivity extends AppCompatActivity {
         try {
             Biblioteca.Documento d = Biblioteca.cargar(this, docId);
             parrafos.addAll(d.parrafos);
+            tituloDoc = d.titulo;
             TextView tit = findViewById(R.id.tvTituloObra);
             tit.setText(d.autor == null || d.autor.isEmpty() ? d.titulo : d.titulo + " (" + d.autor + ")");
         } catch (Exception e) {
@@ -270,8 +282,63 @@ public class LectorActivity extends AppCompatActivity {
         leerPalabra();
     }
 
+    // ---- Guardar para repasar (método §7.3) ----
+
+    /** Frase resaltada (no el párrafo entero, máx. 150 car.) o, si no, la palabra tocada. */
+    private int[] textoAGuardar() {
+        if (selParrafo < 0 || palIni < 0) return null;
+        int len = parrafos.get(selParrafo).length();
+        if (tramoIni >= 0 && tramoFin <= len && tramoFin - tramoIni < len && tramoFin - tramoIni <= 150
+                && !(tramoIni == palIni && tramoFin == palFin)) {
+            return new int[]{tramoIni, tramoFin, 1};
+        }
+        return new int[]{palIni, palFin, 0};
+    }
+
+    private void actualizarBotonGuardar() {
+        int[] r = textoAGuardar();
+        if (btnGuardarVoc == null || r == null) return;
+        String t = parrafos.get(selParrafo).substring(r[0], r[1]);
+        btnGuardarVoc.setText(Vocabulario.existe(this, t) ? R.string.voc_guardada : R.string.voc_guardar);
+    }
+
+    private void guardarVocabulario() {
+        int[] r = textoAGuardar();
+        if (r == null) {
+            Toast.makeText(this, R.string.toque_palabra, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String par = parrafos.get(selParrafo);
+        String t = par.substring(r[0], r[1]).trim();
+        if (Vocabulario.existe(this, t)) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.voc_quitar, t))
+                    .setPositiveButton(R.string.voc_quitar_si, (d, w) -> {
+                        Vocabulario.borrar(this, t);
+                        actualizarBotonGuardar();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            return;
+        }
+        // Contexto: la oración; si es muy larga, el trozo de práctica con sus vecinos
+        int[] o = rangoFrase(par, r[0]);
+        if (o[1] - o[0] > 220) {
+            int[] u = rangoClausula(par, r[0]);
+            int[] antes = u[0] > o[0] ? rangoClausula(par, Math.max(o[0], u[0] - 2)) : u;
+            int[] despues = u[1] < o[1] ? rangoClausula(par, Math.min(o[1] - 1, u[1] + 1)) : u;
+            o = new int[]{Math.min(antes[0], u[0]), Math.max(despues[1], u[1])};
+        }
+        if (r[0] < o[0] || r[1] > o[1]) o = new int[]{Math.min(o[0], r[0]), Math.max(o[1], r[1])};
+        String def = r[2] == 0 && Diccionario.listo() ? Diccionario.definicion(t) : null;
+        Vocabulario.guardar(this, t, r[2] == 1, par.substring(o[0], o[1]).trim(), def,
+                docId, tituloDoc, selParrafo, r[0]);
+        actualizarBotonGuardar();
+        Toast.makeText(this, getString(R.string.voc_guardado_palabra, t), Toast.LENGTH_SHORT).show();
+    }
+
     private void mostrarExplicacion() {
         if (selParrafo < 0 || palIni < 0) return;
+        actualizarBotonGuardar();
         String w = parrafos.get(selParrafo).substring(palIni, palFin);
         tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
         actualizarBotonEspanol(w);
@@ -547,6 +614,7 @@ public class LectorActivity extends AppCompatActivity {
         if (palabra) mostrarExplicacion();
         adapter.notifyItemChanged(selParrafo);
         actualizarPasos();
+        actualizarBotonGuardar();
     }
 
     private java.io.File archivoPractica() {
@@ -1189,6 +1257,21 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void restaurarEstado() {
+        // Desde el repaso: ir al pasaje de la palabra guardada
+        int ir = getIntent().getIntExtra(EXTRA_IR_PARRAFO, -1);
+        if (ir >= 0 && ir < parrafos.size()) {
+            int len = parrafos.get(ir).length();
+            int a = getIntent().getIntExtra(EXTRA_IR_INI, 0), b = getIntent().getIntExtra(EXTRA_IR_FIN, 0);
+            if (a >= 0 && b <= len && a < b) {
+                selParrafo = ir;
+                palIni = a;
+                palFin = b;
+                tvPalabra.setText(parrafos.get(ir).substring(a, b));
+                layoutManager.scrollToPositionWithOffset(ir, 0);
+                posicionAplicada = true; // no la mueve la posición de Drive
+                return;
+            }
+        }
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         int p = sp.getInt(K_PARRAFO, -1);
         if (p < 0 || p >= parrafos.size()) return;

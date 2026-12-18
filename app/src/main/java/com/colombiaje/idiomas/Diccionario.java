@@ -235,6 +235,40 @@ public class Diccionario {
      * Grabación de voz humana de la palabra exacta (no la del lema, que se
      * pronuncia distinto): {variante, url} o null. US primero.
      */
+    /** Primera definición en inglés de la palabra (o de su forma base); null si no hay. */
+    public static synchronized String definicion(String palabra) {
+        JSONArray entradas = buscar(palabra);
+        if (entradas == null) return null;
+        String lema = null;
+        for (int k = 0; k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            if (e == null) continue;
+            if (lema == null && !e.optString("of", "").isEmpty()) lema = e.optString("of");
+            JSONArray def = e.optJSONArray("def");
+            if (def != null && def.length() > 0 && e.optString("of", "").isEmpty()) return def.optString(0);
+        }
+        if (lema != null) {
+            JSONArray le = buscar(lema);
+            for (int k = 0; le != null && k < le.length(); k++) {
+                JSONArray def = le.optJSONObject(k) == null ? null : le.optJSONObject(k).optJSONArray("def");
+                if (def != null && def.length() > 0) return def.optString(0);
+            }
+        }
+        JSONObject e = entradas.optJSONObject(0);
+        JSONArray def = e == null ? null : e.optJSONArray("def");
+        return def != null && def.length() > 0 ? def.optString(0) : null;
+    }
+
+    /** IPA principal (US si hay) o null. */
+    public static synchronized String ipa(String palabra) {
+        JSONArray entradas = buscar(palabra);
+        for (int k = 0; entradas != null && k < entradas.length(); k++) {
+            JSONArray ipa = entradas.optJSONObject(k) == null ? null : entradas.optJSONObject(k).optJSONArray("ipa");
+            if (ipa != null && ipa.length() > 0 && ipa.optJSONArray(0) != null) return ipa.optJSONArray(0).optString(1);
+        }
+        return null;
+    }
+
     public static synchronized String[] audioDe(String palabra) {
         JSONArray entradas = buscar(palabra);
         if (entradas == null) return null;

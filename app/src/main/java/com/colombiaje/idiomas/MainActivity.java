@@ -391,6 +391,23 @@ public class MainActivity extends AppCompatActivity {
         docs.clear();
         docs.addAll(Biblioteca.listar(this));
         adapter.notifyDataSetChanged();
+        actualizarRepaso();
+    }
+
+    /** Tarjeta "Repasar": cuántas tocan hoy (oculta si no hay nada guardado). */
+    private void actualizarRepaso() {
+        View tarjeta = findViewById(R.id.tarjetaRepaso);
+        int total = Vocabulario.total(this);
+        if (total == 0) {
+            tarjeta.setVisibility(View.GONE);
+            return;
+        }
+        int hoy = Vocabulario.pendientes(this).size();
+        ((TextView) findViewById(R.id.tvRepaso)).setText(hoy > 0
+                ? getString(R.string.voc_banner, hoy) : getString(R.string.voc_banner_al_dia));
+        ((TextView) findViewById(R.id.tvRepasoTotal)).setText(getString(R.string.voc_total, total));
+        tarjeta.setVisibility(View.VISIBLE);
+        tarjeta.setOnClickListener(v -> startActivity(new Intent(this, RepasoActivity.class)));
     }
 
     private void abrir(String id) {
