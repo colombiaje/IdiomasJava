@@ -1,0 +1,954 @@
+package com.colombiaje.idiomas;
+
+import android.annotation.SuppressLint;
+import android.content.pm.PackageManager;
+import android.graphics.Typeface;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Reproductor de una canción (método §6.3 y §7.4). Pasos: 1 sin letra ·
+ * 2 con letra · 3 frases (repetir línea, diccionario, guardar) · 4 reconocer
+ * (letra oculta, se descubre al tocar) · 5 cantar (grabarse y comparar).
+ * Si la letra no tiene tiempos, "Sincronizar tocando" los crea.
+ */
+public class CancionActivity extends AppCompatActivity {
+
+    static final String EXTRA_ID = "cancion_id";
+    static final String EXTRA_LINEA = "cancion_linea"; // abrir en esa línea (desde el repaso)
+
+    private static final long TICK_MS = 100;
+    private static final long REACCION_MS = 150; // al sincronizar, el toque llega algo tarde
+
+    private Canciones.Cancion cancion;
+    private final List<Canciones.Linea> lineas = new ArrayList<>();
+    private final List<TextView> vistas = new ArrayList<>();
+    private boolean sinc;           // la letra tiene tiempos
+    private boolean[] revelada;     // paso 4
+
+    private int paso = 1;
+    private int lineaActual = -1;   // la que suena
+    private int lineaSel = -1;      // la elegida al tocar
+    private int palIni = -1, palFin = -1; // palabra elegida en lineaSel
+
+    // Reproducción
+    private MediaPlayer mp;
+    private boolean preparado = false, arrastrando = false;
+    private float velocidad = 1f;
+    private boolean repetir = false;
+    private int lineaRepetir = -1;
+    private long segmentoFin = -1;  // detener al llegar (Escuchar / Comparar)
+    private Runnable alFinSegmento;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            actualizarPosicion();
+            h.postDelayed(this, TICK_MS);
+        }
+    };
+
+    // Sincronizar tocando
+    private boolean sincronizando = false;
+    private int sincIdx = 0;
+    private long[] tiempos;
+
+    // Diccionario y voces
+    private boolean modoIngles;
+    private TextToSpeech tts;
+    private boolean ttsListo = false;
+    private VozHumana voz;
+
+    // Cantar
+    private Grabadora grabadora;
+    private boolean contando = false;
+
+    private TextView tvGuia, tvTiempo, tvExplicacion, tvCantarEstado, tvSincInfo;
+    private ScrollView scrollLetra;
+    private LinearLayout contLetra;
+    private SeekBar barra;
+    private Button btnPlay, btnSincTocar, btnGuardarPalabra, btnGuardarLinea, btnCGrabar;
+    private MaterialButton btnRepetir;
+
+    private final ActivityResultLauncher<String> permisoMic =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), ok -> {
+                if (ok) grabarme();
+                else Toast.makeText(this, R.string.can_sin_microfono, Toast.LENGTH_LONG).show();
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        cancion = Canciones.obtener(this, getIntent().getStringExtra(EXTRA_ID));
+        if (cancion == null) {
+            Toast.makeText(this, R.string.can_no_esta, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        setContentView(R.layout.activity_cancion);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(true);
+        aplicarMargenes();
+
+        tvGuia = findViewById(R.id.tvGuia);
+        tvTiempo = findViewById(R.id.tvTiempo);
+        tvExplicacion = findViewById(R.id.tvExplicacion);
+        tvCantarEstado = findViewById(R.id.tvCantarEstado);
+        tvSincInfo = findViewById(R.id.tvSincInfo);
+        scrollLetra = findViewById(R.id.scrollLetra);
+        contLetra = findViewById(R.id.contLetra);
+        barra = findViewById(R.id.barra);
+        btnPlay = findViewById(R.id.btnPlay);
+        btnSincTocar = findViewById(R.id.btnSincTocar);
+        btnGuardarPalabra = findViewById(R.id.btnGuardarPalabra);
+        btnGuardarLinea = findViewById(R.id.btnGuardarLinea);
+        btnCGrabar = findViewById(R.id.btnCGrabar);
+        btnRepetir = findViewById(R.id.btnRepetir);
+        ((TextView) findViewById(R.id.tvTitulo)).setText(cancion.titulo);
+
+        modoIngles = getSharedPreferences("lector_modo", MODE_PRIVATE).getBoolean("modo_ingles", false);
+        voz = new VozHumana(this);
+        grabadora = new Grabadora(this);
+        tts = new TextToSpeech(this, s -> {
+            if (s == TextToSpeech.SUCCESS) {
+                tts.setLanguage(Locale.US);
+                tts.setSpeechRate(0.85f);
+                ttsListo = true;
+            }
+        });
+        new Thread(() -> Diccionario.cargar(getApplicationContext())).start();
+
+        cargarLetra();
+        int lineaInicial = getIntent().getIntExtra(EXTRA_LINEA, -1);
+        paso = lineaInicial >= 0 ? 3 : Math.max(1, Math.min(5, cancion.paso));
+        if (lineaInicial >= 0 && lineaInicial < lineas.size()) lineaSel = lineaInicial;
+
+        configurarControles();
+        int[] ids = {R.id.btnPaso1, R.id.btnPaso2, R.id.btnPaso3, R.id.btnPaso4, R.id.btnPaso5};
+        MaterialButtonToggleGroup grupo = findViewById(R.id.grupoPasos);
+        grupo.check(ids[paso - 1]);
+        grupo.addOnButtonCheckedListener((g, id, marcado) -> {
+            if (!marcado) return;
+            for (int i = 0; i < ids.length; i++) if (ids[i] == id) cambiarPaso(i + 1);
+        });
+        aplicarPaso();
+        prepararAudio(lineaInicial);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mp != null && preparado && mp.isPlaying()) pausar();
+        if (grabadora.grabando()) terminarGrabacion();
+        guardarEstado();
+    }
+
+    @Override
+    protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        if (mp != null) {
+            mp.release();
+            mp = null;
+        }
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        if (voz != null) voz.detener();
+        if (grabadora != null) grabadora.liberar();
+        super.onDestroy();
+    }
+
+    private void guardarEstado() {
+        if (cancion == null) return;
+        Canciones.Cancion k = Canciones.obtener(this, cancion.id);
+        if (k == null) return;
+        k.paso = paso;
+        if (mp != null && preparado) k.posMs = mp.getCurrentPosition();
+        Canciones.actualizar(this, k);
+    }
+
+    // ---------- Letra ----------
+
+    private void cargarLetra() {
+        lineas.clear();
+        lineas.addAll(Canciones.analizar(Canciones.letra(this, cancion.id)));
+        sinc = Canciones.tieneTiempos(lineas);
+        revelada = new boolean[lineas.size()];
+        construirVistas();
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void construirVistas() {
+        contLetra.removeAllViews();
+        vistas.clear();
+        int padH = dp(18), padV = dp(5);
+        for (int i = 0; i < lineas.size(); i++) {
+            final int idx = i;
+            TextView tv = new TextView(this);
+            tv.setPadding(padH, padV, padH, padV);
+            tv.setTextColor(getColor(R.color.texto_lectura));
+            tv.setLineSpacing(0, 1.15f);
+            final float[] toque = new float[2];
+            tv.setOnTouchListener((v, e) -> {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                    toque[0] = e.getX();
+                    toque[1] = e.getY();
+                }
+                return false;
+            });
+            tv.setOnClickListener(v -> tocarLinea(idx, tv.getOffsetForPosition(toque[0], toque[1])));
+            contLetra.addView(tv);
+            vistas.add(tv);
+        }
+        pintarTodo();
+    }
+
+    private void pintarTodo() {
+        for (int i = 0; i < vistas.size(); i++) pintar(i);
+    }
+
+    /** Dibuja una línea según el paso, la que suena y la elegida. */
+    private void pintar(int i) {
+        if (i < 0 || i >= vistas.size()) return;
+        TextView tv = vistas.get(i);
+        String texto = lineas.get(i).texto;
+        boolean oculta = paso == 4 && !revelada[i] && !sincronizando;
+        SpannableString s = new SpannableString(oculta ? ocultar(texto) : texto);
+        if (!oculta && paso == 3 && i == lineaSel && palIni >= 0 && palFin <= texto.length()) {
+            s.setSpan(new BackgroundColorSpan(getColor(R.color.modo_ingles_borde)), palIni, palFin,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        tv.setText(s);
+        tv.setTextSize(paso == 5 ? 24 : 19);
+
+        boolean suena, siguienteSinc = false;
+        if (sincronizando) {
+            suena = false;
+            siguienteSinc = i == sincIdx;
+        } else {
+            suena = sinc && i == lineaActual;
+        }
+        if (siguienteSinc) {
+            tv.setBackgroundColor(getColor(R.color.practica_panel));
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(getColor(R.color.texto_lectura));
+        } else if (suena) {
+            tv.setBackgroundColor(getColor(R.color.modo_ingles_panel));
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(getColor(R.color.encabezado_fondo));
+        } else if (i == lineaSel && (paso == 3 || paso == 5)) {
+            tv.setBackgroundColor(getColor(R.color.titulo_fondo));
+            tv.setTypeface(null, Typeface.NORMAL);
+            tv.setTextColor(getColor(R.color.texto_lectura));
+        } else {
+            tv.setBackgroundColor(0);
+            tv.setTypeface(null, Typeface.NORMAL);
+            boolean yaSinc = sincronizando && i < sincIdx;
+            tv.setTextColor(getColor(oculta || yaSinc ? R.color.dic_fuente : R.color.texto_lectura));
+        }
+    }
+
+    /** Paso 4: las letras se cambian por rayas (se ve la forma de la frase). */
+    private static String ocultar(String t) {
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int k = 0; k < t.length(); k++) {
+            char ch = t.charAt(k);
+            sb.append(Character.isLetterOrDigit(ch) ? '_' : ch);
+        }
+        return sb.toString();
+    }
+
+    private void tocarLinea(int i, int offset) {
+        if (sincronizando) return;
+        int antes = lineaSel;
+        switch (paso) {
+            case 3:
+                lineaSel = i;
+                elegirPalabra(i, offset);
+                if (repetir) {
+                    lineaRepetir = i;
+                    irALinea(i);
+                }
+                break;
+            case 4:
+                revelada[i] = !revelada[i];
+                break;
+            case 5:
+                lineaSel = i;
+                irALinea(i);
+                actualizarCantar();
+                break;
+            default: // 2
+                lineaSel = i;
+                if (repetir) lineaRepetir = i;
+                irALinea(i);
+        }
+        if (antes >= 0 && antes != i) pintar(antes);
+        pintar(i);
+    }
+
+    // ---------- Pasos ----------
+
+    private void cambiarPaso(int p) {
+        if (p == paso) return;
+        if (grabadora.grabando()) terminarGrabacion();
+        paso = p;
+        palIni = palFin = -1;
+        if (paso == 4) revelada = new boolean[lineas.size()];
+        aplicarPaso();
+    }
+
+    private void aplicarPaso() {
+        String[] guias = getResources().getStringArray(R.array.can_guias);
+        String guia = guias[paso - 1];
+        if (!sinc && paso != 1) guia += " " + getString(R.string.can_guia_sin_tiempos);
+        tvGuia.setText(guia);
+        boolean sinLetra = paso == 1 && !sincronizando;
+        findViewById(R.id.tvSinLetra).setVisibility(sinLetra ? View.VISIBLE : View.GONE);
+        scrollLetra.setVisibility(sinLetra ? View.INVISIBLE : View.VISIBLE);
+        findViewById(R.id.panelDic).setVisibility(paso == 3 && !sincronizando ? View.VISIBLE : View.GONE);
+        findViewById(R.id.panelCantar).setVisibility(paso == 5 && !sincronizando ? View.VISIBLE : View.GONE);
+        if (paso == 3) {
+            if (lineaSel >= 0 && palIni < 0) tvExplicacion.setText(R.string.can_toca_palabra);
+            actualizarBotonesGuardar();
+        }
+        if (paso == 5) actualizarCantar();
+        pintarTodo();
+        if (lineaSel >= 0) desplazarA(lineaSel);
+        else if (lineaActual >= 0) desplazarA(lineaActual);
+    }
+
+    // ---------- Audio ----------
+
+    private void prepararAudio(int lineaInicial) {
+        try {
+            mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            mp.setDataSource(this, Uri.parse(cancion.audio));
+            mp.setOnPreparedListener(m -> {
+                preparado = true;
+                barra.setMax(m.getDuration());
+                long inicio = cancion.posMs;
+                if (lineaInicial >= 0 && sinc && lineaInicial < lineas.size()) inicio = lineas.get(lineaInicial).ms;
+                if (inicio > 0 && inicio < m.getDuration()) m.seekTo((int) inicio);
+                actualizarPosicion();
+                h.post(tick);
+            });
+            mp.setOnCompletionListener(m -> {
+                if (repetir && sinc && lineaRepetir >= 0) {
+                    m.seekTo((int) lineas.get(lineaRepetir).ms);
+                    reproducir();
+                    return;
+                }
+                btnPlay.setText("▶");
+                if (segmentoFin >= 0) terminarSegmento();
+            });
+            mp.setOnErrorListener((m, a, b) -> {
+                Toast.makeText(this, R.string.can_audio_error, Toast.LENGTH_LONG).show();
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.can_audio_perdido, cancion.titulo), Toast.LENGTH_LONG).show();
+            finish();
+        }
+    }
+
+    private void reproducir() {
+        if (!preparado) return;
+        voz.detener();
+        grabadora.detenerReproduccion();
+        if (tts != null) tts.stop();
+        if (mp.getCurrentPosition() >= mp.getDuration() - 200) mp.seekTo(0);
+        mp.start();
+        aplicarVelocidad();
+        btnPlay.setText("⏸");
+    }
+
+    private void pausar() {
+        if (!preparado) return;
+        if (mp.isPlaying()) mp.pause();
+        btnPlay.setText("▶");
+    }
+
+    /** Más lenta sin cambiar el tono. Solo mientras suena (si no, la arranca). */
+    private void aplicarVelocidad() {
+        if (!preparado || !mp.isPlaying()) return;
+        try {
+            mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(velocidad).setPitch(1f));
+        } catch (Exception ignored) { }
+    }
+
+    private void irALinea(int i) {
+        if (!preparado || !sinc || i < 0 || i >= lineas.size()) return;
+        mp.seekTo((int) lineas.get(i).ms);
+        lineaActual = -2; // que el tick repinte
+        actualizarPosicion();
+    }
+
+    private long inicioDe(int i) {
+        return lineas.get(i).ms;
+    }
+
+    private long finDe(int i) {
+        return i + 1 < lineas.size() ? lineas.get(i + 1).ms : (preparado ? mp.getDuration() : Long.MAX_VALUE);
+    }
+
+    private int lineaEn(long pos) {
+        int r = -1;
+        for (int i = 0; i < lineas.size(); i++) {
+            if (lineas.get(i).ms <= pos) r = i;
+            else break;
+        }
+        return r;
+    }
+
+    private void actualizarPosicion() {
+        if (!preparado || mp == null) return;
+        long pos = mp.getCurrentPosition();
+        if (!arrastrando) barra.setProgress((int) pos);
+        tvTiempo.setText(getString(R.string.can_tiempo, reloj(pos), reloj(mp.getDuration())));
+        if (sincronizando) return;
+
+        if (segmentoFin >= 0 && pos >= segmentoFin) {
+            pausar();
+            terminarSegmento();
+            return;
+        }
+        if (repetir && sinc && lineaRepetir >= 0 && mp.isPlaying()
+                && (pos >= finDe(lineaRepetir) || pos < inicioDe(lineaRepetir) - 1000)) {
+            mp.seekTo((int) inicioDe(lineaRepetir));
+            pos = inicioDe(lineaRepetir);
+        }
+        if (!sinc) return;
+        int idx = lineaEn(pos);
+        if (idx != lineaActual) {
+            int antes = lineaActual;
+            lineaActual = idx;
+            pintar(antes);
+            pintar(idx);
+            if (idx >= 0 && paso != 1 && mp.isPlaying()) desplazarA(idx);
+        }
+    }
+
+    private void terminarSegmento() {
+        segmentoFin = -1;
+        Runnable r = alFinSegmento;
+        alFinSegmento = null;
+        if (r != null) r.run();
+    }
+
+    /** Suena la línea i y se detiene al terminarla. */
+    private void sonarLinea(int i, Runnable alTerminar) {
+        if (!preparado || !sinc || i < 0) return;
+        boolean rep = repetir;
+        repetir = false; // el segmento manda
+        mp.seekTo((int) inicioDe(i));
+        segmentoFin = finDe(i);
+        alFinSegmento = () -> {
+            repetir = rep;
+            if (alTerminar != null) alTerminar.run();
+        };
+        reproducir();
+    }
+
+    private void desplazarA(int i) {
+        if (i < 0 || i >= vistas.size()) return;
+        View v = vistas.get(i);
+        scrollLetra.post(() -> scrollLetra.smoothScrollTo(0,
+                Math.max(0, v.getTop() - scrollLetra.getHeight() / 3)));
+    }
+
+    private static String reloj(long ms) {
+        long s = Math.max(0, ms) / 1000;
+        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+
+    private void configurarControles() {
+        findViewById(R.id.btnVolver).setOnClickListener(v -> finish());
+        btnPlay.setOnClickListener(v -> {
+            if (!preparado) return;
+            if (mp.isPlaying()) pausar();
+            else {
+                segmentoFin = -1;
+                alFinSegmento = null;
+                reproducir();
+            }
+        });
+        findViewById(R.id.btnAnterior).setOnClickListener(v -> saltar(-1));
+        findViewById(R.id.btnSiguiente).setOnClickListener(v -> saltar(1));
+        btnRepetir.addOnCheckedChangeListener((b, marcado) -> {
+            if (marcado == repetir) return;
+            if (marcado && !sinc) {
+                b.setChecked(false);
+                Toast.makeText(this, R.string.can_repetir_sin_tiempos, Toast.LENGTH_LONG).show();
+                return;
+            }
+            repetir = marcado;
+            if (repetir) {
+                lineaRepetir = lineaSel >= 0 ? lineaSel : Math.max(0, lineaActual);
+                irALinea(lineaRepetir);
+                if (preparado && !mp.isPlaying()) reproducir();
+            } else {
+                lineaRepetir = -1;
+            }
+        });
+        ((MaterialButtonToggleGroup) findViewById(R.id.grupoVel)).addOnButtonCheckedListener((g, id, marcado) -> {
+            if (!marcado) return;
+            velocidad = id == R.id.btnVel075 ? 0.75f : 1f;
+            aplicarVelocidad();
+        });
+        barra.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar s, int p, boolean usuario) {
+                if (usuario) tvTiempo.setText(getString(R.string.can_tiempo, reloj(p),
+                        reloj(preparado ? mp.getDuration() : 0)));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+                arrastrando = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+                arrastrando = false;
+                if (preparado) mp.seekTo(s.getProgress());
+            }
+        });
+
+        // Paso 3
+        findViewById(R.id.btnOirPalabra).setOnClickListener(v -> oirPalabra());
+        btnGuardarPalabra.setOnClickListener(v -> guardarPalabra());
+        btnGuardarLinea.setOnClickListener(v -> guardarLinea());
+
+        // Paso 5
+        findViewById(R.id.btnCEscuchar).setOnClickListener(v -> {
+            int i = lineaCanto();
+            if (i < 0) return;
+            tvCantarEstado.setText(R.string.can_c_escuchando);
+            sonarLinea(i, () -> tvCantarEstado.setText(R.string.can_c_ahora_grabar));
+        });
+        btnCGrabar.setOnClickListener(v -> {
+            if (grabadora.grabando()) {
+                terminarGrabacion();
+                return;
+            }
+            if (contando || lineaCanto() < 0) return;
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) grabarme();
+            else permisoMic.launch(android.Manifest.permission.RECORD_AUDIO);
+        });
+        findViewById(R.id.btnCComparar).setOnClickListener(v -> comparar());
+        findViewById(R.id.btnCOirme).setOnClickListener(v -> {
+            File f = archivoCanto();
+            if (f == null || !grabadora.reproducir(f, null))
+                Toast.makeText(this, R.string.can_c_sin_grabacion, Toast.LENGTH_SHORT).show();
+        });
+
+        // Sincronizar tocando
+        findViewById(R.id.btnSincronizar).setOnClickListener(v -> pedirSincronizar());
+        btnSincTocar.setOnClickListener(v -> marcarSinc());
+        findViewById(R.id.btnSincDeshacer).setOnClickListener(v -> deshacerSinc());
+        findViewById(R.id.btnSincCancelar).setOnClickListener(v -> salirSinc());
+        findViewById(R.id.btnSincGuardar).setOnClickListener(v -> guardarSinc());
+    }
+
+    /** ⏮ ⏭: de línea en línea; sin tiempos, 5 segundos. */
+    private void saltar(int dir) {
+        if (!preparado) return;
+        if (!sinc) {
+            mp.seekTo(Math.max(0, Math.min(mp.getDuration(), mp.getCurrentPosition() + dir * 5000)));
+            actualizarPosicion();
+            return;
+        }
+        int base = lineaSel >= 0 && (paso == 3 || paso == 5) ? lineaSel : lineaActual;
+        int i = Math.max(0, Math.min(lineas.size() - 1, base + dir));
+        int antes = lineaSel;
+        if (paso == 3 || paso == 5) {
+            lineaSel = i;
+            palIni = palFin = -1;
+            pintar(antes);
+            if (paso == 5) actualizarCantar();
+            if (paso == 3) {
+                tvExplicacion.setText(R.string.can_toca_palabra);
+                actualizarBotonesGuardar();
+            }
+        }
+        if (repetir) lineaRepetir = i;
+        irALinea(i);
+        pintar(i);
+        desplazarA(i);
+    }
+
+    // ---------- Paso 3: diccionario y guardar ----------
+
+    private void elegirPalabra(int linea, int offset) {
+        String t = lineas.get(linea).texto;
+        palIni = palFin = -1;
+        if (offset >= 0 && offset <= t.length()) {
+            int a = Math.min(offset, t.length() - 1), b;
+            if (a >= 0 && !esLetra(t.charAt(a)) && a > 0 && esLetra(t.charAt(a - 1))) a--;
+            if (a >= 0 && esLetra(t.charAt(a))) {
+                while (a > 0 && esLetra(t.charAt(a - 1))) a--;
+                b = a;
+                while (b < t.length() && esLetra(t.charAt(b))) b++;
+                // sin apóstrofos al borde
+                while (b > a && t.charAt(b - 1) == '\'') b--;
+                while (a < b && t.charAt(a) == '\'') a++;
+                if (b > a) {
+                    palIni = a;
+                    palFin = b;
+                }
+            }
+        }
+        actualizarBotonesGuardar();
+        if (palIni < 0) {
+            tvExplicacion.setText(R.string.can_toca_palabra);
+            return;
+        }
+        mostrarExplicacion(t.substring(palIni, palFin), linea);
+    }
+
+    private static boolean esLetra(char c) {
+        return Character.isLetter(c) || c == '\'' || c == '’';
+    }
+
+    private void mostrarExplicacion(String w, int linea) {
+        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+        ((ScrollView) findViewById(R.id.scrollExplicacion)).scrollTo(0, 0);
+        if (Diccionario.listo() && Diccionario.necesitaConsulta(w)) {
+            final int a = palIni;
+            new Thread(() -> {
+                Diccionario.EnLinea r = Diccionario.consultarEnLinea(w);
+                runOnUiThread(() -> {
+                    if (isFinishing() || r == Diccionario.EnLinea.EN_CURSO) return;
+                    if (lineaSel != linea || palIni != a) return; // ya tocó otra
+                    if (r == Diccionario.EnLinea.SIN_RED) tvExplicacion.setText(R.string.dic_sin_red);
+                    else tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+                });
+            }).start();
+        }
+    }
+
+    private String palabraElegida() {
+        if (lineaSel < 0 || palIni < 0) return null;
+        return lineas.get(lineaSel).texto.substring(palIni, palFin);
+    }
+
+    private void oirPalabra() {
+        String w = palabraElegida();
+        if (w == null) {
+            Toast.makeText(this, R.string.can_toca_palabra, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pausar();
+        String[] audio = Diccionario.audioDe(w);
+        if (audio == null) {
+            hablar(w);
+            return;
+        }
+        voz.reproducir(audio[1], velocidad < 1f ? 0.75f : 1f, ok -> {
+            if (!ok) hablar(w);
+        });
+    }
+
+    private void hablar(String t) {
+        if (!ttsListo) {
+            Toast.makeText(this, R.string.voz_no_lista, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cancion");
+    }
+
+    private String docId() {
+        return Canciones.PREFIJO_DOC + cancion.id;
+    }
+
+    private String docTitulo() {
+        return "🎵 " + cancion.titulo;
+    }
+
+    private void guardarPalabra() {
+        String w = palabraElegida();
+        if (w == null) {
+            Toast.makeText(this, R.string.can_toca_palabra, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Vocabulario.existe(this, w)) {
+            Vocabulario.borrar(this, w);
+        } else {
+            String def = Diccionario.definicion(w);
+            Vocabulario.guardar(this, w, false, lineas.get(lineaSel).texto, def == null ? "" : def,
+                    docId(), docTitulo(), lineaSel, palIni);
+            Toast.makeText(this, getString(R.string.voc_guardado_palabra, w), Toast.LENGTH_SHORT).show();
+        }
+        actualizarBotonesGuardar();
+    }
+
+    private void guardarLinea() {
+        if (lineaSel < 0) {
+            Toast.makeText(this, R.string.can_toca_linea, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String t = lineas.get(lineaSel).texto;
+        if (Vocabulario.existe(this, t)) {
+            Vocabulario.borrar(this, t);
+        } else {
+            Vocabulario.guardar(this, t, true, t, "", docId(), docTitulo(), lineaSel, 0);
+            Toast.makeText(this, getString(R.string.voc_guardado_palabra, t), Toast.LENGTH_SHORT).show();
+        }
+        actualizarBotonesGuardar();
+    }
+
+    private void actualizarBotonesGuardar() {
+        String w = palabraElegida();
+        btnGuardarPalabra.setText(w != null && Vocabulario.existe(this, w)
+                ? R.string.can_guardada_palabra : R.string.can_guardar_palabra);
+        btnGuardarLinea.setText(lineaSel >= 0 && Vocabulario.existe(this, lineas.get(lineaSel).texto)
+                ? R.string.can_guardada_linea : R.string.can_guardar_linea);
+    }
+
+    // ---------- Paso 5: cantar ----------
+
+    private int lineaCanto() {
+        if (!sinc) {
+            Toast.makeText(this, R.string.can_repetir_sin_tiempos, Toast.LENGTH_LONG).show();
+            return -1;
+        }
+        int i = lineaSel >= 0 ? lineaSel : lineaActual;
+        if (i < 0) {
+            Toast.makeText(this, R.string.can_toca_linea, Toast.LENGTH_SHORT).show();
+            return -1;
+        }
+        return i;
+    }
+
+    private File archivoCanto() {
+        int i = lineaSel >= 0 ? lineaSel : lineaActual;
+        if (i < 0) return null;
+        return grabadora.archivo("cancion_" + cancion.id, i, 0, 0);
+    }
+
+    private void actualizarCantar() {
+        if (contando || grabadora.grabando()) return;
+        int i = lineaSel >= 0 ? lineaSel : lineaActual;
+        if (!sinc) {
+            tvCantarEstado.setText(R.string.can_guia_sin_tiempos);
+            return;
+        }
+        if (i < 0) {
+            tvCantarEstado.setText(R.string.can_toca_linea);
+            return;
+        }
+        int s = Grabadora.segundos(archivoCanto());
+        tvCantarEstado.setText(s > 0 ? getString(R.string.can_c_grabada, i + 1, s)
+                : getString(R.string.can_c_linea, i + 1));
+    }
+
+    private void grabarme() {
+        int i = lineaCanto();
+        if (i < 0) return;
+        pausar();
+        segmentoFin = -1;
+        alFinSegmento = null;
+        voz.detener();
+        grabadora.detenerReproduccion();
+        contando = true;
+        btnCGrabar.setEnabled(false);
+        cuenta(3, i);
+    }
+
+    private void cuenta(int n, int linea) {
+        if (isFinishing()) return;
+        if (n > 0) {
+            tvCantarEstado.setText(getString(R.string.can_c_cuenta, n));
+            h.postDelayed(() -> cuenta(n - 1, linea), 700);
+            return;
+        }
+        contando = false;
+        btnCGrabar.setEnabled(true);
+        File f = archivoCanto();
+        if (f == null || !grabadora.empezar(f, () -> runOnUiThread(this::terminarGrabacion))) {
+            tvCantarEstado.setText(R.string.can_c_error);
+            return;
+        }
+        btnCGrabar.setText(R.string.can_c_termine);
+        vistas.get(linea).setTextColor(getColor(R.color.grabar_rojo));
+        tvCantarEstado.setText(R.string.can_c_grabando);
+        // Parada automática: duración de la línea + 3 s (máx. 30 s)
+        long dur = Math.min(30000, Math.max(3000, finDe(linea) - inicioDe(linea)) + 3000);
+        final File esta = f;
+        h.postDelayed(() -> {
+            if (grabadora.grabando() && esta.equals(archivoCanto())) terminarGrabacion();
+        }, dur);
+    }
+
+    private void terminarGrabacion() {
+        if (!grabadora.grabando()) return;
+        boolean ok = grabadora.parar();
+        btnCGrabar.setText(R.string.can_c_grabar);
+        pintarTodo();
+        if (ok) actualizarCantar();
+        else tvCantarEstado.setText(R.string.can_c_corta);
+    }
+
+    /** Original de la línea, pausa, y la propia grabación. */
+    private void comparar() {
+        int i = lineaCanto();
+        if (i < 0) return;
+        File f = archivoCanto();
+        if (f == null || !f.exists()) {
+            Toast.makeText(this, R.string.can_c_sin_grabacion, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        tvCantarEstado.setText(R.string.can_c_comparando);
+        sonarLinea(i, () -> h.postDelayed(() -> {
+            if (isFinishing()) return;
+            grabadora.reproducir(f, () -> runOnUiThread(this::actualizarCantar));
+        }, 700));
+    }
+
+    // ---------- Sincronizar tocando ----------
+
+    private void pedirSincronizar() {
+        if (lineas.isEmpty() || !preparado) return;
+        if (sincronizando) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.can_sincronizar)
+                .setMessage(sinc ? R.string.can_sinc_reemplazar : R.string.can_sinc_explicar)
+                .setPositiveButton(R.string.can_sinc_empezar, (d, w) -> empezarSinc())
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void empezarSinc() {
+        if (grabadora.grabando()) terminarGrabacion();
+        sincronizando = true;
+        sincIdx = 0;
+        tiempos = new long[lineas.size()];
+        repetir = false;
+        btnRepetir.setChecked(false);
+        segmentoFin = -1;
+        alFinSegmento = null;
+        findViewById(R.id.filaPasos).setVisibility(View.GONE);
+        findViewById(R.id.filaControles).setVisibility(View.GONE);
+        findViewById(R.id.filaSinc).setVisibility(View.VISIBLE);
+        aplicarPaso();
+        actualizarSinc();
+        mp.seekTo(0);
+        reproducir();
+    }
+
+    private void actualizarSinc() {
+        int n = lineas.size();
+        tvSincInfo.setText(getString(R.string.can_sinc_info, sincIdx, n));
+        if (sincIdx < n) {
+            btnSincTocar.setEnabled(true);
+            btnSincTocar.setText(getString(R.string.can_sinc_tocar, lineas.get(sincIdx).texto));
+        } else {
+            btnSincTocar.setEnabled(false);
+            btnSincTocar.setText(R.string.can_sinc_listo);
+        }
+        findViewById(R.id.btnSincGuardar).setEnabled(sincIdx == n);
+        findViewById(R.id.btnSincDeshacer).setEnabled(sincIdx > 0);
+        pintarTodo();
+        desplazarA(Math.min(sincIdx, n - 1));
+    }
+
+    private void marcarSinc() {
+        if (!sincronizando || sincIdx >= lineas.size() || !preparado) return;
+        long t = Math.max(0, mp.getCurrentPosition() - (long) (REACCION_MS * velocidad));
+        if (sincIdx > 0) t = Math.max(t, tiempos[sincIdx - 1] + 1);
+        tiempos[sincIdx++] = t;
+        actualizarSinc();
+    }
+
+    /** Vuelve una línea atrás y retrocede la canción para volver a marcarla. */
+    private void deshacerSinc() {
+        if (sincIdx == 0) return;
+        sincIdx--;
+        mp.seekTo((int) Math.max(0, tiempos[sincIdx] - 3000));
+        actualizarSinc();
+    }
+
+    private void guardarSinc() {
+        if (sincIdx < lineas.size()) return;
+        for (int i = 0; i < lineas.size(); i++) lineas.get(i).ms = tiempos[i];
+        Canciones.Cancion k = Canciones.obtener(this, cancion.id);
+        if (k != null) {
+            Canciones.guardarLetra(this, k, Canciones.aLrc(lineas));
+            Canciones.actualizar(this, k);
+        }
+        sinc = true;
+        Toast.makeText(this, R.string.can_sinc_guardado, Toast.LENGTH_SHORT).show();
+        salirSinc();
+    }
+
+    private void salirSinc() {
+        sincronizando = false;
+        pausar();
+        findViewById(R.id.filaSinc).setVisibility(View.GONE);
+        findViewById(R.id.filaPasos).setVisibility(View.VISIBLE);
+        findViewById(R.id.filaControles).setVisibility(View.VISIBLE);
+        lineaActual = -2;
+        aplicarPaso();
+        actualizarPosicion();
+    }
+
+    // ---------- Utilidades ----------
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private void aplicarMargenes() {
+        View raiz = findViewById(R.id.raiz);
+        View enc = findViewById(R.id.encabezado);
+        int top = enc.getPaddingTop();
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, insets) -> {
+            Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(b.left, 0, b.right, b.bottom);
+            enc.setPadding(enc.getPaddingLeft(), top + b.top, enc.getPaddingRight(), enc.getPaddingBottom());
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+}

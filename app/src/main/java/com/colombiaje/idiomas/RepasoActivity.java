@@ -11,6 +11,7 @@ import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -214,6 +215,18 @@ public class RepasoActivity extends AppCompatActivity {
         if (actual == null) return;
         String t = actual.optString("t");
         int ini = actual.optInt("ini", 0);
+        String doc = actual.optString("doc");
+        if (doc.startsWith(Canciones.PREFIJO_DOC)) { // guardada desde una canción: abre en su línea
+            String id = doc.substring(Canciones.PREFIJO_DOC.length());
+            if (Canciones.obtener(this, id) == null) {
+                Toast.makeText(this, R.string.can_no_esta, Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivity(new Intent(this, CancionActivity.class)
+                    .putExtra(CancionActivity.EXTRA_ID, id)
+                    .putExtra(CancionActivity.EXTRA_LINEA, actual.optInt("par", 0)));
+            return;
+        }
         startActivity(new Intent(this, LectorActivity.class)
                 .putExtra(LectorActivity.EXTRA_DOC, actual.optString("doc"))
                 .putExtra(LectorActivity.EXTRA_IR_PARRAFO, actual.optInt("par", -1))

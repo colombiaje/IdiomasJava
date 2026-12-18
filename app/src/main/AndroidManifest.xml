@@ -39,6 +39,16 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".CancionesActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".CancionActivity"
+            android:exported="false"
+            android:parentActivityName=".CancionesActivity" />
+
+        <activity
             android:name=".NavegadorActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"

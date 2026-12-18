@@ -392,6 +392,7 @@ public class MainActivity extends AppCompatActivity {
         docs.addAll(Biblioteca.listar(this));
         adapter.notifyDataSetChanged();
         actualizarRepaso();
+        actualizarCanciones();
     }
 
     /** Tarjeta "Repasar": cuántas tocan hoy (oculta si no hay nada guardado). */
@@ -408,6 +409,14 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvRepasoTotal)).setText(getString(R.string.voc_total, total));
         tarjeta.setVisibility(View.VISIBLE);
         tarjeta.setOnClickListener(v -> startActivity(new Intent(this, RepasoActivity.class)));
+    }
+
+    /** Tarjeta "Canciones" (método §7.4): siempre visible, con el número de canciones. */
+    private void actualizarCanciones() {
+        int n = Canciones.listar(this).size();
+        ((TextView) findViewById(R.id.tvCancionesTotal)).setText(n > 0 ? String.valueOf(n) : "");
+        findViewById(R.id.tarjetaCanciones).setOnClickListener(v ->
+                startActivity(new Intent(this, CancionesActivity.class)));
     }
 
     private void abrir(String id) {

@@ -155,4 +155,95 @@
     <string name="drive_cancelado">☁ Conexión con Google Drive cancelada.</string>
     <string name="posicion_otro_equipo">☁ Posición actualizada desde el otro equipo</string>
     <string name="posicion_buscando">☁ Buscando su última posición…</string>
+
+    <!-- Canciones (método §6.3 y §7.4) -->
+    <string name="can_tarjeta">🎵 Canciones</string>
+    <string name="can_titulo_lista">Mis canciones</string>
+    <string name="can_vacio">Agrega una canción: eliges el audio que tienes en el equipo y su letra (LRC sincronizada o TXT). Solo letras obtenidas legalmente.</string>
+    <string name="can_agregar">＋ Agregar canción</string>
+    <string name="can_agregar_ayuda">audio + letra</string>
+    <string name="can_ayuda_lista">Mantén pulsada una canción para renombrarla, cambiar la letra o el audio, o quitarla.</string>
+    <string name="can_sin_audio">Audio no encontrado · tócala para volver a elegirlo</string>
+    <string name="can_sub_lrc">Sincronizada · %1$s</string>
+    <string name="can_sub_txt">Sin tiempos · ábrela y toca ⏱ Sincronizar</string>
+    <string name="can_audio_perdido">No encuentro el audio de «%1$s» (se movió, se renombró o se borró). ¿Volver a elegirlo?</string>
+    <string name="can_volver_elegir">Volver a elegir</string>
+    <string name="can_renombrar">Nombre de la canción</string>
+    <string name="can_quitar">¿Quitar «%1$s» de tus canciones? El audio no se borra del equipo.</string>
+    <string name="can_sin_permiso">No se pudo guardar el permiso para ese audio. Prueba eligiéndolo desde otra carpeta.</string>
+    <string name="can_audio_cambiado">Audio actualizado</string>
+    <string name="can_letra_titulo">Letra de la canción</string>
+    <string name="can_letra_msg">Elige el archivo de la letra (LRC sincronizada o TXT) o pega el texto. Se guarda una copia dentro de la app.</string>
+    <string name="can_letra_archivo">Elegir archivo</string>
+    <string name="can_letra_pegar">Pegar texto</string>
+    <string name="can_pegar_hint">Una línea de la canción por renglón</string>
+    <string name="can_letra_error">No se pudo leer ese archivo de letra.</string>
+    <string name="can_letra_vacia">La letra está vacía.</string>
+    <string name="can_sin_titulo">Canción</string>
+    <string name="can_no_esta">Esa canción no está en este equipo (las canciones no se sincronizan).</string>
+    <string name="can_audio_error">No se pudo reproducir el audio.</string>
+    <string name="can_sin_letra">🎧\n\nEscucha sin letra.\nAtiende al sonido y a lo que logras entender.</string>
+    <string name="can_paso1">① Sin letra</string>
+    <string name="can_paso2">② Con letra</string>
+    <string name="can_paso3">③ Frases</string>
+    <string name="can_paso4">④ Reconocer</string>
+    <string name="can_paso5">⑤ Cantar</string>
+    <string name="can_guia_sin_tiempos">La letra no tiene tiempos: toca ⏱ Sincronizar.</string>
+    <string name="can_tiempo">%1$s / %2$s</string>
+    <string name="can_vel_lenta">0,75×</string>
+    <string name="can_vel_normal">1×</string>
+    <string name="can_repetir">🔁 Repetir línea</string>
+    <string name="can_repetir_sin_tiempos">Para repetir o cantar líneas, primero sincroniza la letra (⏱ Sincronizar).</string>
+    <string name="can_toca_palabra">Toca una palabra de la letra para ver su significado.</string>
+    <string name="can_toca_linea">Toca una línea de la letra.</string>
+    <string name="can_guardar_palabra">☆ Palabra</string>
+    <string name="can_guardada_palabra">★ Palabra</string>
+    <string name="can_guardar_linea">☆ Línea</string>
+    <string name="can_guardada_linea">★ Línea</string>
+    <string name="can_c_escuchar">① Oír</string>
+    <string name="can_c_grabar">② Grabarme</string>
+    <string name="can_c_termine">■ Terminé</string>
+    <string name="can_c_comparar">③ Comparar</string>
+    <string name="can_c_oirme">▶ Oírme</string>
+    <string name="can_c_linea">Línea %1$d · ① Oír → ② Grabarme → ③ Comparar</string>
+    <string name="can_c_grabada">Línea %1$d · grabada (%2$d s). ③ Comparar o ▶ Oírme</string>
+    <string name="can_c_escuchando">Escuchando la línea…</string>
+    <string name="can_c_ahora_grabar">Ahora ② Grabarme: canta la línea.</string>
+    <string name="can_c_cuenta">Prepárate… %1$d</string>
+    <string name="can_c_grabando">🔴 Grabando… canta la línea (se detiene sola).</string>
+    <string name="can_c_error">No se pudo empezar a grabar.</string>
+    <string name="can_c_corta">La grabación fue muy corta. Inténtalo de nuevo.</string>
+    <string name="can_c_comparando">Original… y luego tu voz.</string>
+    <string name="can_c_sin_grabacion">Todavía no te has grabado en esta línea.</string>
+    <string name="can_sin_microfono">Sin permiso del micrófono no se puede grabar.</string>
+    <string name="can_sincronizar">⏱ Sincronizar</string>
+    <string name="can_sinc_explicar">Suena la canción desde el inicio. Toca el botón grande justo cuando empieza cada línea. Si te equivocas, ↶ Deshacer retrocede unos segundos. Al terminar, Guardar.</string>
+    <string name="can_sinc_reemplazar">La letra ya tiene tiempos. Si sincronizas de nuevo, se reemplazan al guardar.</string>
+    <string name="can_sinc_empezar">Empezar</string>
+    <string name="can_sinc_info">Sincronizar tocando · %1$d de %2$d líneas</string>
+    <string name="can_sinc_tocar">Toca cuando empiece:\n%1$s</string>
+    <string name="can_sinc_listo">Listo · toca Guardar</string>
+    <string name="can_sinc_deshacer">↶ Deshacer</string>
+    <string name="can_sinc_guardar">Guardar</string>
+    <string name="can_sinc_guardado">Letra sincronizada</string>
+    <string-array name="can_pasos">
+        <item>paso 1 · sin letra</item>
+        <item>paso 2 · con letra</item>
+        <item>paso 3 · frases</item>
+        <item>paso 4 · reconocer</item>
+        <item>paso 5 · cantar</item>
+    </string-array>
+    <string-array name="can_guias">
+        <item>Escucha sin letra: atiende al sonido.</item>
+        <item>Escucha leyendo: la línea que suena se resalta. Tocar una línea salta a ella.</item>
+        <item>Toca una palabra para su significado; 🔁 repite la línea elegida. Guarda palabras o líneas para el repaso.</item>
+        <item>La letra está oculta: escucha y reconoce. Toca una línea para descubrirla.</item>
+        <item>Canta: elige una línea, óyela, grábate y compárate.</item>
+    </string-array>
+    <string-array name="can_opciones">
+        <item>Renombrar</item>
+        <item>Cambiar la letra</item>
+        <item>Volver a elegir el audio</item>
+        <item>Quitar</item>
+    </string-array>
 </resources>
