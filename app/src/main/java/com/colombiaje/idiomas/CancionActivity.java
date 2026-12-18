@@ -85,10 +85,13 @@ public class CancionActivity extends AppCompatActivity {
     // Sincronizar tocando
     private boolean sincronizando = false;
     private int sincIdx = 0;
-    private long[] tiempos;
+    private long[] tiempos;          // -1 = línea saltada (no se canta)
+    private boolean repetirAlGuardar = false; // se pidió sincronizar desde 🔁
 
     // Diccionario y voces
     private boolean modoIngles;
+    private androidx.appcompat.widget.SwitchCompat swModo;
+    private Button btnVerEspanol;
     private TextToSpeech tts;
     private boolean ttsListo = false;
     private VozHumana voz;
@@ -141,7 +144,27 @@ public class CancionActivity extends AppCompatActivity {
         btnRepetir = findViewById(R.id.btnRepetir);
         ((TextView) findViewById(R.id.tvTitulo)).setText(cancion.titulo);
 
-        modoIngles = getSharedPreferences("lector_modo", MODE_PRIVATE).getBoolean("modo_ingles", false);
+        // Modo inglés / español, el mismo del lector (y sus colores)
+        android.content.SharedPreferences prefsModo = getSharedPreferences("lector_modo", MODE_PRIVATE);
+        modoIngles = prefsModo.getBoolean("modo_ingles", false);
+        swModo = findViewById(R.id.swModoIngles);
+        btnVerEspanol = findViewById(R.id.btnVerEspanol);
+        swModo.setChecked(modoIngles);
+        swModo.setOnCheckedChangeListener((b, si) -> {
+            modoIngles = si;
+            prefsModo.edit().putBoolean("modo_ingles", si).apply();
+            aplicarColoresModo();
+            pintarTodo();
+            String w = palabraElegida();
+            if (w != null) mostrarExplicacion(w, lineaSel);
+        });
+        btnVerEspanol.setOnClickListener(v -> {
+            String w = palabraElegida();
+            if (w == null) return;
+            tvExplicacion.setText(Diccionario.explicar(this, w, true, true));
+            btnVerEspanol.setVisibility(View.GONE);
+        });
+        aplicarColoresModo();
         voz = new VozHumana(this);
         grabadora = new Grabadora(this);
         tts = new TextToSpeech(this, s -> {
@@ -250,8 +273,8 @@ public class CancionActivity extends AppCompatActivity {
         String texto = lineas.get(i).texto;
         boolean oculta = paso == 4 && !revelada[i] && !sincronizando;
         SpannableString s = new SpannableString(oculta ? ocultar(texto) : texto);
-        if (!oculta && paso == 3 && i == lineaSel && palIni >= 0 && palFin <= texto.length()) {
-            s.setSpan(new BackgroundColorSpan(getColor(R.color.modo_ingles_borde)), palIni, palFin,
+        if (!oculta && !sincronizando && paso == 3 && i == lineaSel && palIni >= 0 && palFin <= texto.length()) {
+            s.setSpan(new BackgroundColorSpan(getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde)), palIni, palFin,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         tv.setText(s);
@@ -269,10 +292,10 @@ public class CancionActivity extends AppCompatActivity {
             tv.setTypeface(null, Typeface.BOLD);
             tv.setTextColor(getColor(R.color.texto_lectura));
         } else if (suena) {
-            tv.setBackgroundColor(getColor(R.color.modo_ingles_panel));
+            tv.setBackgroundColor(getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde));
             tv.setTypeface(null, Typeface.BOLD);
             tv.setTextColor(getColor(R.color.encabezado_fondo));
-        } else if (i == lineaSel && (paso == 3 || paso == 5)) {
+        } else if (!sincronizando && i == lineaSel && (paso == 3 || paso == 5)) {
             tv.setBackgroundColor(getColor(R.color.titulo_fondo));
             tv.setTypeface(null, Typeface.NORMAL);
             tv.setTextColor(getColor(R.color.texto_lectura));
@@ -280,6 +303,11 @@ public class CancionActivity extends AppCompatActivity {
             tv.setBackgroundColor(0);
             tv.setTypeface(null, Typeface.NORMAL);
             boolean yaSinc = sincronizando && i < sincIdx;
+            if (sincronizando && i < sincIdx && tiempos[i] < 0) {
+                tv.setTextColor(getColor(R.color.dic_fuente));
+                tv.setText(tachado(texto));
+                return;
+            }
             tv.setTextColor(getColor(oculta || yaSinc ? R.color.dic_fuente : R.color.texto_lectura));
         }
     }
@@ -519,7 +547,7 @@ public class CancionActivity extends AppCompatActivity {
             if (marcado == repetir) return;
             if (marcado && !sinc) {
                 b.setChecked(false);
-                Toast.makeText(this, R.string.can_repetir_sin_tiempos, Toast.LENGTH_LONG).show();
+                pedirSincronizarPara(true);
                 return;
             }
             repetir = marcado;
@@ -588,6 +616,7 @@ public class CancionActivity extends AppCompatActivity {
         findViewById(R.id.btnSincronizar).setOnClickListener(v -> pedirSincronizar());
         btnSincTocar.setOnClickListener(v -> marcarSinc());
         findViewById(R.id.btnSincDeshacer).setOnClickListener(v -> deshacerSinc());
+        findViewById(R.id.btnSincSaltar).setOnClickListener(v -> saltarSinc());
         findViewById(R.id.btnSincCancelar).setOnClickListener(v -> salirSinc());
         findViewById(R.id.btnSincGuardar).setOnClickListener(v -> guardarSinc());
     }
@@ -643,6 +672,7 @@ public class CancionActivity extends AppCompatActivity {
         actualizarBotonesGuardar();
         if (palIni < 0) {
             tvExplicacion.setText(R.string.can_toca_palabra);
+            btnVerEspanol.setVisibility(View.GONE);
             return;
         }
         mostrarExplicacion(t.substring(palIni, palFin), linea);
@@ -654,6 +684,8 @@ public class CancionActivity extends AppCompatActivity {
 
     private void mostrarExplicacion(String w, int linea) {
         tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+        btnVerEspanol.setVisibility(modoIngles && Diccionario.listo() && Diccionario.tieneEspanol(w)
+                ? View.VISIBLE : View.GONE);
         ((ScrollView) findViewById(R.id.scrollExplicacion)).scrollTo(0, 0);
         if (Diccionario.listo() && Diccionario.necesitaConsulta(w)) {
             final int a = palIni;
@@ -751,7 +783,7 @@ public class CancionActivity extends AppCompatActivity {
 
     private int lineaCanto() {
         if (!sinc) {
-            Toast.makeText(this, R.string.can_repetir_sin_tiempos, Toast.LENGTH_LONG).show();
+            pedirSincronizarPara(false);
             return -1;
         }
         int i = lineaSel >= 0 ? lineaSel : lineaActual;
@@ -859,6 +891,24 @@ public class CancionActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    /** Sin tiempos no se puede repetir ni cantar un verso: ofrece sincronizar y volver aquí. */
+    private void pedirSincronizarPara(boolean repetirDespues) {
+        if (lineas.isEmpty() || !preparado || sincronizando) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.can_sincronizar)
+                .setMessage(R.string.can_repetir_sin_tiempos)
+                .setPositiveButton(R.string.can_sinc_ahora, (d, w) -> {
+                    repetirAlGuardar = repetirDespues;
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.can_sincronizar)
+                            .setMessage(R.string.can_sinc_explicar)
+                            .setPositiveButton(R.string.can_sinc_empezar, (d2, w2) -> empezarSinc())
+                            .setNegativeButton(android.R.string.cancel, (d2, w2) -> repetirAlGuardar = false)
+                            .show();
+                })
+                .setNegativeButton(R.string.can_sinc_despues, null).show();
+    }
+
     private void empezarSinc() {
         if (grabadora.grabando()) terminarGrabacion();
         sincronizando = true;
@@ -888,6 +938,7 @@ public class CancionActivity extends AppCompatActivity {
             btnSincTocar.setText(R.string.can_sinc_listo);
         }
         findViewById(R.id.btnSincGuardar).setEnabled(sincIdx == n);
+        findViewById(R.id.btnSincSaltar).setEnabled(sincIdx < n);
         findViewById(R.id.btnSincDeshacer).setEnabled(sincIdx > 0);
         pintarTodo();
         desplazarA(Math.min(sincIdx, n - 1));
@@ -896,34 +947,81 @@ public class CancionActivity extends AppCompatActivity {
     private void marcarSinc() {
         if (!sincronizando || sincIdx >= lineas.size() || !preparado) return;
         long t = Math.max(0, mp.getCurrentPosition() - (long) (REACCION_MS * velocidad));
-        if (sincIdx > 0) t = Math.max(t, tiempos[sincIdx - 1] + 1);
+        long previo = ultimoTiempo(sincIdx);
+        if (previo >= 0) t = Math.max(t, previo + 1);
         tiempos[sincIdx++] = t;
         actualizarSinc();
+    }
+
+    /** Línea que no se canta (título, autor, [Chorus]…): se quita al guardar. */
+    private void saltarSinc() {
+        if (!sincronizando || sincIdx >= lineas.size()) return;
+        tiempos[sincIdx++] = -1;
+        actualizarSinc();
+    }
+
+    /** Último tiempo marcado antes de la línea i (-1 si ninguno). */
+    private long ultimoTiempo(int i) {
+        for (int k = i - 1; k >= 0; k--) if (tiempos[k] >= 0) return tiempos[k];
+        return -1;
+    }
+
+    private static CharSequence tachado(String t) {
+        SpannableString s = new SpannableString(t);
+        s.setSpan(new android.text.style.StrikethroughSpan(), 0, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
     }
 
     /** Vuelve una línea atrás y retrocede la canción para volver a marcarla. */
     private void deshacerSinc() {
         if (sincIdx == 0) return;
         sincIdx--;
-        mp.seekTo((int) Math.max(0, tiempos[sincIdx] - 3000));
+        long t = tiempos[sincIdx] >= 0 ? tiempos[sincIdx] : ultimoTiempo(sincIdx);
+        mp.seekTo((int) Math.max(0, t - 3000));
         actualizarSinc();
     }
 
     private void guardarSinc() {
         if (sincIdx < lineas.size()) return;
-        for (int i = 0; i < lineas.size(); i++) lineas.get(i).ms = tiempos[i];
+        // Quitar las líneas saltadas y reubicar lo guardado desde esta canción
+        int n = lineas.size();
+        int[] mapa = new int[n];
+        List<Canciones.Linea> quedan = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            mapa[i] = quedan.size();
+            if (tiempos[i] >= 0) {
+                lineas.get(i).ms = tiempos[i];
+                quedan.add(lineas.get(i));
+            }
+        }
+        if (quedan.isEmpty()) {
+            Toast.makeText(this, R.string.can_letra_vacia, Toast.LENGTH_LONG).show();
+            return;
+        }
+        for (int i = 0; i < n; i++) mapa[i] = Math.min(mapa[i], quedan.size() - 1);
+        boolean saltadas = quedan.size() < n;
+        lineas.clear();
+        lineas.addAll(quedan);
+        if (saltadas) Vocabulario.reubicarCancion(this, docId(), mapa);
         Canciones.Cancion k = Canciones.obtener(this, cancion.id);
         if (k != null) {
             Canciones.guardarLetra(this, k, Canciones.aLrc(lineas));
             Canciones.actualizar(this, k);
         }
         sinc = true;
+        revelada = new boolean[lineas.size()];
+        lineaSel = -1;
+        palIni = palFin = -1;
+        if (saltadas) construirVistas();
         Toast.makeText(this, R.string.can_sinc_guardado, Toast.LENGTH_SHORT).show();
         salirSinc();
+        if (repetirAlGuardar) btnRepetir.setChecked(true); // vuelve a lo que se estaba haciendo
+        repetirAlGuardar = false;
     }
 
     private void salirSinc() {
         sincronizando = false;
+        if (!sinc) repetirAlGuardar = false;
         pausar();
         findViewById(R.id.filaSinc).setVisibility(View.GONE);
         findViewById(R.id.filaPasos).setVisibility(View.VISIBLE);
@@ -931,6 +1029,25 @@ public class CancionActivity extends AppCompatActivity {
         lineaActual = -2;
         aplicarPaso();
         actualizarPosicion();
+    }
+
+    /** Colores según el modo (inglés: petróleo; español: terracota), como en el lector. */
+    private void aplicarColoresModo() {
+        int lectura = getColor(modoIngles ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
+        int panel = getColor(modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel);
+        int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
+        int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
+        findViewById(R.id.raiz).setBackgroundColor(lectura);
+        for (int id : new int[]{R.id.filaPasos, R.id.tvGuia, R.id.filaTiempo, R.id.filaControles, R.id.panelDic}) {
+            findViewById(id).setBackgroundColor(panel);
+        }
+        findViewById(R.id.lineaPanelDic).setBackgroundColor(borde);
+        tvGuia.setTextColor(acento);
+        ((TextView) findViewById(R.id.tvSinLetra)).setTextColor(acento);
+        int[][] estados = {{android.R.attr.state_checked}, {}};
+        swModo.setThumbTintList(new android.content.res.ColorStateList(estados, new int[]{0xFFFFFFFF, acento}));
+        swModo.setTrackTintList(new android.content.res.ColorStateList(estados, new int[]{acento, borde}));
+        swModo.setTextColor(acento);
     }
 
     // ---------- Utilidades ----------

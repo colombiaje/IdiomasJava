@@ -212,7 +212,23 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:text="@string/can_sinc_deshacer"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnSincSaltar"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/can_sinc_saltar"
                 android:textSize="12sp" />
 
             <Button
@@ -222,6 +238,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:text="@android:string/cancel"
                 android:textSize="12sp" />
 
@@ -232,6 +251,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:text="@string/can_sinc_guardar"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -239,6 +261,7 @@
 
     <!-- Barra de tiempo y velocidad -->
     <LinearLayout
+        android:id="@+id/filaTiempo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/modo_ingles_panel"
@@ -365,15 +388,50 @@
         android:visibility="gone">
 
         <View
+            android:id="@+id/lineaPanelDic"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/modo_ingles_borde" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swModoIngles"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minHeight="0dp"
+                android:text="@string/modo_ingles"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="@color/dic_fuente" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <Button
+                android:id="@+id/btnVerEspanol"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="8dp"
+                android:text="@string/ver_espanol"
+                android:textColor="@color/dic_espanol"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <ScrollView
             android:id="@+id/scrollExplicacion"
             android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:paddingTop="6dp">
+            android:layout_height="110dp">
 
             <TextView
                 android:id="@+id/tvExplicacion"

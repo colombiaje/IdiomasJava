@@ -52,6 +52,32 @@
     <string name="rep_fin">Repaso de hoy terminado. 👏</string>
     <string name="rep_nada">No hay nada para repasar hoy.</string>
     <string name="rep_pista">Recuerda la palabra en inglés y toca Mostrar.</string>
+    <string name="rep_hoy_total">%1$d para hoy · %2$d guardadas</string>
+    <string name="rep_tab_lecturas">📖 Lecturas · %1$d</string>
+    <string name="rep_tab_canciones">🎵 Canciones · %1$d</string>
+    <string name="rep_repasar_hoy">▶ Repasar las %1$d de hoy</string>
+    <string name="rep_nada_hoy">Nada pendiente hoy aquí 👏</string>
+    <string name="rep_sec_hoy">Para hoy</string>
+    <string name="rep_sec_hechas">Repasadas hoy</string>
+    <string name="rep_sec_proximas">Próximas</string>
+    <string name="rep_est_nueva">nueva</string>
+    <string name="rep_est_atrasada">atrasada</string>
+    <string name="rep_est_hoy">para hoy</string>
+    <string name="rep_est_vuelve">vuelve %1$s</string>
+    <string name="rep_veces">↻ %1$d</string>
+    <string name="rep_ayuda_lista">Toca cualquiera para practicarla ahora, aunque no le toque hoy.</string>
+    <string name="rep_vacio_tab">Todavía no hay nada guardado aquí.</string>
+    <string name="rep_pos">%1$d de %2$d · ↻ %3$d</string>
+    <string name="rep_anterior">‹ Anterior</string>
+    <string name="rep_siguiente">Siguiente ›</string>
+    <string name="rep_pregunta">¿Qué tan bien la recordaste?</string>
+    <string name="rep_cuando_otra">al final de hoy</string>
+    <string name="rep_cuando_dia">en 1 día</string>
+    <string name="rep_cuando_dias">en %1$d días</string>
+    <string name="rep_terminado">Repaso terminado 👏</string>
+    <string name="rep_titulo_lecturas">Repaso · Lecturas</string>
+    <string name="rep_titulo_canciones">Repaso · Canciones</string>
+    <string name="rep_pista_cancion">Oye el verso (🔊 Oír), recuérdalo y toca Mostrar.</string>
     <string name="rep_pista_frase">Recuerda la frase en inglés y toca Mostrar.</string>
     <string name="btn_practicar">🎙 Practicar pronunciación</string>
     <string name="btn_salir_practica">✕ Salir</string>
@@ -185,39 +211,42 @@
     <string name="can_sin_letra">🎧\n\nEscucha sin letra.\nAtiende al sonido y a lo que logras entender.</string>
     <string name="can_paso1">① Sin letra</string>
     <string name="can_paso2">② Con letra</string>
-    <string name="can_paso3">③ Frases</string>
+    <string name="can_paso3">③ Versos</string>
     <string name="can_paso4">④ Reconocer</string>
     <string name="can_paso5">⑤ Cantar</string>
     <string name="can_guia_sin_tiempos">La letra no tiene tiempos: toca ⏱ Sincronizar.</string>
     <string name="can_tiempo">%1$s / %2$s</string>
     <string name="can_vel_lenta">0,75×</string>
     <string name="can_vel_normal">1×</string>
-    <string name="can_repetir">🔁 Repetir línea</string>
-    <string name="can_repetir_sin_tiempos">Para repetir o cantar líneas, primero sincroniza la letra (⏱ Sincronizar).</string>
+    <string name="can_repetir">🔁 Repetir verso</string>
+    <string name="can_repetir_sin_tiempos">Para repetir o cantar versos hay que sincronizar la letra una sola vez: suena la canción y tocas cuando empieza cada verso. ¿Sincronizar ahora?</string>
+    <string name="can_sinc_ahora">Sincronizar ahora</string>
+    <string name="can_sinc_despues">Después</string>
     <string name="can_toca_palabra">Toca una palabra de la letra para ver su significado.</string>
-    <string name="can_toca_linea">Toca una línea de la letra.</string>
+    <string name="can_toca_linea">Toca un verso de la letra.</string>
     <string name="can_guardar_palabra">☆ Palabra</string>
     <string name="can_guardada_palabra">★ Palabra</string>
-    <string name="can_guardar_linea">☆ Línea</string>
-    <string name="can_guardada_linea">★ Línea</string>
+    <string name="can_guardar_linea">☆ Verso</string>
+    <string name="can_guardada_linea">★ Verso</string>
     <string name="can_c_escuchar">① Oír</string>
     <string name="can_c_grabar">② Grabarme</string>
     <string name="can_c_termine">■ Terminé</string>
     <string name="can_c_comparar">③ Comparar</string>
     <string name="can_c_oirme">▶ Oírme</string>
-    <string name="can_c_linea">Línea %1$d · ① Oír → ② Grabarme → ③ Comparar</string>
-    <string name="can_c_grabada">Línea %1$d · grabada (%2$d s). ③ Comparar o ▶ Oírme</string>
-    <string name="can_c_escuchando">Escuchando la línea…</string>
-    <string name="can_c_ahora_grabar">Ahora ② Grabarme: canta la línea.</string>
+    <string name="can_c_linea">Verso %1$d · ① Oír → ② Grabarme → ③ Comparar</string>
+    <string name="can_c_grabada">Verso %1$d · grabado (%2$d s). ③ Comparar o ▶ Oírme</string>
+    <string name="can_c_escuchando">Escuchando el verso…</string>
+    <string name="can_c_ahora_grabar">Ahora ② Grabarme: canta el verso.</string>
     <string name="can_c_cuenta">Prepárate… %1$d</string>
-    <string name="can_c_grabando">🔴 Grabando… canta la línea (se detiene sola).</string>
+    <string name="can_c_grabando">🔴 Grabando… canta el verso (se detiene sola).</string>
     <string name="can_c_error">No se pudo empezar a grabar.</string>
     <string name="can_c_corta">La grabación fue muy corta. Inténtalo de nuevo.</string>
     <string name="can_c_comparando">Original… y luego tu voz.</string>
     <string name="can_c_sin_grabacion">Todavía no te has grabado en esta línea.</string>
     <string name="can_sin_microfono">Sin permiso del micrófono no se puede grabar.</string>
     <string name="can_sincronizar">⏱ Sincronizar</string>
-    <string name="can_sinc_explicar">Suena la canción desde el inicio. Toca el botón grande justo cuando empieza cada línea. Si te equivocas, ↶ Deshacer retrocede unos segundos. Al terminar, Guardar.</string>
+    <string name="can_sinc_explicar">Suena la canción desde el inicio. Toca el botón grande justo cuando empieza cada verso. Las líneas que no se cantan (título, autor, [Chorus]) márcalas con Saltar: se quitan de la letra al guardar. Si te equivocas, ↶ Deshacer retrocede unos segundos.</string>
+    <string name="can_sinc_saltar">Saltar</string>
     <string name="can_sinc_reemplazar">La letra ya tiene tiempos. Si sincronizas de nuevo, se reemplazan al guardar.</string>
     <string name="can_sinc_empezar">Empezar</string>
     <string name="can_sinc_info">Sincronizar tocando · %1$d de %2$d líneas</string>
@@ -229,16 +258,16 @@
     <string-array name="can_pasos">
         <item>paso 1 · sin letra</item>
         <item>paso 2 · con letra</item>
-        <item>paso 3 · frases</item>
+        <item>paso 3 · versos</item>
         <item>paso 4 · reconocer</item>
         <item>paso 5 · cantar</item>
     </string-array>
     <string-array name="can_guias">
         <item>Escucha sin letra: atiende al sonido.</item>
-        <item>Escucha leyendo: la línea que suena se resalta. Tocar una línea salta a ella.</item>
-        <item>Toca una palabra para su significado; 🔁 repite la línea elegida. Guarda palabras o líneas para el repaso.</item>
-        <item>La letra está oculta: escucha y reconoce. Toca una línea para descubrirla.</item>
-        <item>Canta: elige una línea, óyela, grábate y compárate.</item>
+        <item>Escucha leyendo: el verso que suena se resalta. Tocar un verso salta a él.</item>
+        <item>Toca una palabra para su significado; 🔁 repite el verso elegido. Guarda palabras o versos para el repaso.</item>
+        <item>La letra está oculta: escucha y reconoce. Toca un verso para descubrirlo.</item>
+        <item>Canta: elige un verso, óyelo, grábate y compárate.</item>
     </string-array>
     <string-array name="can_opciones">
         <item>Renombrar</item>

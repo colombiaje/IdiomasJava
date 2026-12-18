@@ -44,4 +44,9 @@
     <!-- Tema -->
     <color name="primario">#1F3A5F</color>
     <color name="primario_contenedor">#D6E2F2</color>
+    <!-- Repaso: estado de cada ítem -->
+    <color name="rep_nueva">#5B8DEF</color>
+    <color name="rep_pendiente">#E8A33D</color>
+    <color name="rep_hoy">#2F8F5B</color>
+    <color name="rep_proxima">#B3B3B3</color>
 </resources>

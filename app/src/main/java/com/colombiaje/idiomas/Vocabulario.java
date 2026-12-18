@@ -18,7 +18,8 @@ import java.util.Locale;
  * Palabras y frases guardadas con su oración de contexto, y su repaso con
  * repetición espaciada (método §7.3). Archivo files/vocabulario.json:
  * {"items": {clave: {t, tipo ("p"|"f"), ctx, def, doc, docT, par, ini,
- *  rep, int (días), fac, prox (ms), creado, mod (ms), borrado}}}
+ *  rep, int (días), fac, prox (ms), creado, mod (ms), borrado,
+ *  veces (repasos hechos), ult (ms del último repaso)}}}
  * clave = texto en minúsculas. Se sincroniza por Drive (vocabulario.datos):
  * gana la versión con "mod" más reciente; los borrados quedan como marca.
  */
@@ -141,28 +142,75 @@ final class Vocabulario {
         try {
             JSONObject o = items(c).optJSONObject(clave(texto));
             if (o == null) return 0;
-            int rep = o.optInt("rep"), dias = o.optInt("int");
+            int[] r = siguiente(o, nota);
+            int dias = r[0], rep = r[1];
             double fac = o.optDouble("fac", 2.5);
-            if (nota == OTRA_VEZ) {
-                rep = 0;
-                dias = 0;
-                fac = Math.max(1.3, fac - 0.2);
-            } else if (nota == BIEN) {
-                dias = rep == 0 ? 1 : rep == 1 ? 3 : (int) Math.round(Math.max(1, dias) * fac);
-                rep++;
-            } else {
-                dias = rep == 0 ? 3 : rep == 1 ? 7 : (int) Math.round(Math.max(1, dias) * fac * 1.3);
-                fac = Math.min(3.5, fac + 0.15);
-                rep++;
-            }
+            if (nota == OTRA_VEZ) fac = Math.max(1.3, fac - 0.2);
+            else if (nota == FACIL) fac = Math.min(3.5, fac + 0.15);
             long ahora = System.currentTimeMillis();
             long prox = dias == 0 ? ahora : inicioDeDia(ahora + dias * DIA);
-            o.put("rep", rep).put("int", dias).put("fac", fac).put("prox", prox).put("mod", ahora);
+            o.put("rep", rep).put("int", dias).put("fac", fac).put("prox", prox).put("mod", ahora)
+                    .put("veces", o.optInt("veces") + 1).put("ult", ahora);
             guardarArchivo(c);
             return dias;
         } catch (Exception e) {
             return 0;
         }
+    }
+
+    /** Días hasta el próximo repaso y nuevo "rep" según la nota (sin guardar nada). */
+    static int[] siguiente(JSONObject o, int nota) {
+        int rep = o.optInt("rep"), dias = o.optInt("int");
+        double fac = o.optDouble("fac", 2.5);
+        if (nota == OTRA_VEZ) {
+            return new int[]{0, 0};
+        } else if (nota == BIEN) {
+            dias = rep == 0 ? 1 : rep == 1 ? 3 : (int) Math.round(Math.max(1, dias) * fac);
+        } else {
+            dias = rep == 0 ? 3 : rep == 1 ? 7 : (int) Math.round(Math.max(1, dias) * fac * 1.3);
+        }
+        return new int[]{dias, rep + 1};
+    }
+
+    /** Todo lo guardado (sin borrados). */
+    static synchronized List<JSONObject> todos(Context c) {
+        List<JSONObject> l = new ArrayList<>();
+        Iterator<String> it = items(c).keys();
+        while (it.hasNext()) {
+            JSONObject o = items(c).optJSONObject(it.next());
+            if (o != null && !o.optBoolean("borrado")) l.add(o);
+        }
+        return l;
+    }
+
+    static long inicioDeHoy() {
+        return inicioDeDia(System.currentTimeMillis());
+    }
+
+    static long finDelDia() {
+        return finDeHoy();
+    }
+
+    /**
+     * Una canción perdió líneas (al sincronizar se saltaron las que no se cantan):
+     * actualiza el número de línea de lo guardado desde ella. mapa[vieja] = nueva.
+     */
+    static synchronized void reubicarCancion(Context c, String doc, int[] mapa) {
+        try {
+            boolean cambio = false;
+            long ahora = System.currentTimeMillis();
+            Iterator<String> it = items(c).keys();
+            while (it.hasNext()) {
+                JSONObject o = items(c).optJSONObject(it.next());
+                if (o == null || !doc.equals(o.optString("doc"))) continue;
+                int par = o.optInt("par", 0);
+                if (par >= 0 && par < mapa.length && mapa[par] != par) {
+                    o.put("par", mapa[par]).put("mod", ahora);
+                    cambio = true;
+                }
+            }
+            if (cambio) guardarArchivo(c);
+        } catch (Exception ignored) { }
     }
 
     private static long inicioDeDia(long ms) {
