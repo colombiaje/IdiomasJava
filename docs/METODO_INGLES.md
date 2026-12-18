@@ -61,3 +61,5 @@ Regla: todo es **adición** a lo que ya funciona en la app (chat "6.2 Diccionari
 2. **Grabar mi lectura**: grabar la propia voz por frase/párrafo y escucharla junto a la voz nativa (sin API). Luego, Azure Pronunciation Assessment contra el texto de referencia (pendiente 4), que mide lo pronunciado sin "corregirlo". _Estado: modo Practicar (elegir → escuchar → grabarme → comparar) hecho y aprobado (builds 30-33); Azure pendiente._
 3. **Guardar palabra o frase con su oración de contexto** + repaso con repetición espaciada, recordando en inglés (pendiente 5, vocabulario). _Estado: hecho y aprobado (build 34)._
 4. **Canciones**: abrir audio propio + letra (LRC sincronizada o TXT); modos con letra / sin letra; repetir una línea; marcar frases para el repaso. _Estado: hecho en build 35 con los 5 pasos de §6.3 (sin letra, con letra, frases, reconocer, cantar con grabación) y "Sincronizar tocando" para letras TXT; por probar._
+
+> Pendiente para Azure (decisión de Jorge, 18 dic 2026): calificar la pronunciación en el repaso y, según ella, que el usuario retire el ítem o que pase a "Dominada" al alcanzar un límite de aciertos. Sin Azure la exactitud (<85 %) no basta.
