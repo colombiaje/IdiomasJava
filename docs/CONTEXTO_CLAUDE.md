@@ -1,6 +1,13 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 17 dic 2026, build 26. Diccionario completo probado por Jorge en build 20. Para continuar en un chat nuevo: leer este archivo completo antes de proponer cambios.
+Actualizado: 17 dic 2026, build 34. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
+
+## 0. Siguiente paso (para el chat nuevo)
+- **Función 4 del método: Canciones** (`METODO_INGLES.md` §7.4): abrir audio propio + letra (LRC sincronizada o TXT); modos con letra / sin letra; resaltar la línea que suena; repetir una línea; marcar frases para el repaso (usar `Vocabulario.guardar`, ya hecho en build 34). Solo letras obtenidas legalmente por el usuario.
+- Decisiones ya tomadas con Jorge: el audio queda **vinculado en su lugar original** (permiso persistente del selector de Android, `takePersistableUriPermission`), sin copiarlo, y **solo en cada equipo** (no se sincroniza por Drive). Si el archivo se mueve o renombra, la app pide volver a elegirlo.
+- Cómo empezar: **diagnosticar y mostrar primero una vista previa (mockup) de la pantalla**, esperar aprobación, y después programar. Regla del método: todo es adición; cualquier cambio a lo existente se conversa antes con Jorge.
+- Al terminar cada compilación, dar el **enlace directo del APK**: `https://github.com/colombiaje/IdiomasJava/releases/download/build-N/Cratilo-N.apk`.
+- Después de Canciones: Azure (voz neuronal y evaluación de pronunciación) cuando Jorge tenga la clave.
 
 ## 1. Quién y cómo trabajamos
 - Usuario: Jorge (Colombia), hispanohablante, aprendiendo inglés. Prioridad: pronunciación exacta y comprensión.
