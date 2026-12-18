@@ -39,7 +39,8 @@ final class Canciones {
     }
 
     static final class Linea {
-        long ms;       // -1 = sin tiempo
+        long ms;       // inicio; -1 = sin tiempo
+        long fin = -1; // fin marcado a mano; -1 = hasta el siguiente verso con tiempo
         String texto;
 
         Linea(long ms, String texto) {
@@ -47,6 +48,9 @@ final class Canciones {
             this.texto = texto;
         }
     }
+
+    /** Marca de las letras que escribe Crátilo: se respeta el orden del archivo (puede haber versos sin tiempo). */
+    private static final String MARCA = "[re:Cratilo]";
 
     // ---------- Lista ----------
 
@@ -161,11 +165,20 @@ final class Canciones {
     private static final Pattern TIEMPO = Pattern.compile("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
     private static final Pattern META = Pattern.compile("^\\[([a-zA-Z#]+):(.*)]$");
 
-    /** Lee LRC (con una o varias marcas por línea) o TXT (líneas sin tiempo). */
+    /**
+     * Lee la letra. Tres casos:
+     * - escrita por Crátilo ([re:Cratilo]): en el orden del archivo; versos con o sin tiempo
+     *   y una marca vacía "[mm:ss.cc]" = fin del verso anterior.
+     * - LRC común (todas las líneas con tiempo): una o varias marcas por línea, ordenada por tiempo.
+     * - TXT: líneas sin tiempo.
+     */
     static List<Linea> analizar(String texto) {
-        List<Linea> conTiempo = new ArrayList<>(), sinTiempo = new ArrayList<>();
-        if (texto == null) return sinTiempo;
+        List<Linea> l = new ArrayList<>();
+        if (texto == null) return l;
+        boolean propia = texto.contains(MARCA);
         long offset = 0;
+        List<Long> fines = new ArrayList<>();
+        boolean todasConTiempo = true;
         for (String crudo : texto.replace("\uFEFF", "").split("\\r?\\n")) {
             String s = crudo.trim();
             if (s.isEmpty()) continue;
@@ -176,54 +189,97 @@ final class Canciones {
                         offset = Long.parseLong(meta.group(2).trim());
                     } catch (Exception ignored) { }
                 }
-                continue; // [ar:], [ti:], [length:]…
+                continue; // [ar:], [ti:], [re:]…
             }
             Matcher m = TIEMPO.matcher(s);
             List<Long> tiempos = new ArrayList<>();
             int fin = 0;
             while (m.find() && m.start() == fin) {
-                long ms = Long.parseLong(m.group(1)) * 60000 + Long.parseLong(m.group(2)) * 1000;
-                String fr = m.group(3);
-                if (fr != null) {
-                    if (fr.length() == 1) ms += Long.parseLong(fr) * 100;
-                    else if (fr.length() == 2) ms += Long.parseLong(fr) * 10;
-                    else ms += Long.parseLong(fr);
-                }
-                tiempos.add(ms);
+                tiempos.add(ms(m));
                 fin = m.end();
             }
             String letra = s.substring(fin).trim();
             if (tiempos.isEmpty()) {
-                sinTiempo.add(new Linea(-1, s));
-            } else if (!letra.isEmpty()) {
-                for (long t : tiempos) conTiempo.add(new Linea(t, letra));
+                todasConTiempo = false;
+                l.add(new Linea(-1, s));
+            } else if (letra.isEmpty()) {
+                // marca vacía: fin del verso anterior
+                if (propia) {
+                    if (!l.isEmpty()) l.get(l.size() - 1).fin = tiempos.get(0);
+                } else {
+                    fines.addAll(tiempos);
+                }
+            } else if (propia) {
+                l.add(new Linea(tiempos.get(0), letra));
+            } else {
+                for (long t : tiempos) l.add(new Linea(t, letra));
             }
         }
-        if (conTiempo.isEmpty()) return sinTiempo;
-        // LRC "offset" positivo = la letra se adelanta
-        for (Linea l : conTiempo) l.ms = Math.max(0, l.ms - offset);
-        conTiempo.sort((a, b) -> Long.compare(a.ms, b.ms));
-        return conTiempo;
+        if (propia) return l;
+        if (!todasConTiempo) { // TXT o mezcla sin marca: todo sin tiempo, en su orden
+            List<Linea> r = new ArrayList<>();
+            for (Linea x : l) r.add(new Linea(-1, x.texto));
+            return r;
+        }
+        // LRC común: "offset" positivo = la letra se adelanta
+        for (Linea x : l) x.ms = Math.max(0, x.ms - offset);
+        l.sort((a, b) -> Long.compare(a.ms, b.ms));
+        for (long f : fines) {
+            f = Math.max(0, f - offset);
+            Linea antes = null;
+            for (Linea x : l) if (x.ms < f) antes = x;
+            if (antes != null && antes.fin < 0) antes.fin = f;
+        }
+        return l;
     }
 
+    private static long ms(Matcher m) {
+        long ms = Long.parseLong(m.group(1)) * 60000 + Long.parseLong(m.group(2)) * 1000;
+        String fr = m.group(3);
+        if (fr != null) {
+            if (fr.length() == 1) ms += Long.parseLong(fr) * 100;
+            else if (fr.length() == 2) ms += Long.parseLong(fr) * 10;
+            else ms += Long.parseLong(fr);
+        }
+        return ms;
+    }
+
+    /** Todas las líneas tienen tiempo. */
     static boolean tieneTiempos(List<Linea> l) {
         if (l.isEmpty()) return false;
         for (Linea x : l) if (x.ms < 0) return false;
         return true;
     }
 
-    /** Escribe la letra en formato LRC ([mm:ss.cc] texto). */
+    /**
+     * Fin del verso i: el marcado, o el inicio del siguiente verso con tiempo,
+     * o la duración (si se conoce, si no -1). -1 también si el verso no tiene inicio.
+     */
+    static long finDe(List<Linea> l, int i, long duracion) {
+        if (i < 0 || i >= l.size() || l.get(i).ms < 0) return -1;
+        if (l.get(i).fin > l.get(i).ms) return l.get(i).fin;
+        for (int k = i + 1; k < l.size(); k++) {
+            if (l.get(k).ms > l.get(i).ms) return l.get(k).ms;
+        }
+        return duracion > 0 ? duracion : -1;
+    }
+
+    /** Escribe la letra para Crátilo: en su orden, con tiempos donde los haya y fines marcados. */
     static String aLrc(List<Linea> l) {
-        StringBuilder sb = new StringBuilder();
-        for (Linea x : l) {
-            if (x.ms >= 0) {
-                long cs = x.ms / 10;
-                sb.append(String.format(Locale.ROOT, "[%02d:%02d.%02d]",
-                        cs / 6000, (cs / 100) % 60, cs % 100));
-            }
+        StringBuilder sb = new StringBuilder(MARCA).append('\n');
+        for (int i = 0; i < l.size(); i++) {
+            Linea x = l.get(i);
+            if (x.ms >= 0) sb.append(marca(x.ms));
             sb.append(x.texto).append('\n');
+            boolean finIgualSiguiente = i + 1 < l.size() && l.get(i + 1).ms == x.fin;
+            if (x.ms >= 0 && x.fin > x.ms && !finIgualSiguiente) sb.append(marca(x.fin)).append('\n');
         }
         return sb.toString();
+    }
+
+    private static String marca(long ms) {
+        long cs = ms / 10;
+        return String.format(Locale.ROOT, "[%02d:%02d.%02d]", cs / 6000, (cs / 100) % 60, cs % 100);
     }
 
     // ---------- Audio vinculado ----------

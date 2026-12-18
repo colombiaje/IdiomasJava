@@ -526,7 +526,6 @@ public class RepasoActivity extends AppCompatActivity {
         Canciones.Cancion k = Canciones.obtener(this, id);
         if (k == null || !Canciones.audioDisponible(this, k)) return false;
         List<Canciones.Linea> l = Canciones.analizar(Canciones.letra(this, id));
-        if (!Canciones.tieneTiempos(l)) return false;
         String t = Vocabulario.clave(a.optString("t"));
         int i = a.optInt("par", -1);
         if (i < 0 || i >= l.size() || !Vocabulario.clave(l.get(i).texto).equals(t)) {
@@ -538,9 +537,10 @@ public class RepasoActivity extends AppCompatActivity {
                 }
             }
         }
-        if (i < 0) return false;
+        if (i < 0 || l.get(i).ms < 0) return false; // ese verso aún no tiene tiempo
         final long ini = l.get(i).ms;
-        final long fin = i + 1 < l.size() ? l.get(i + 1).ms : ini + 8000;
+        long f = Canciones.finDe(l, i, -1);
+        final long fin = f > ini ? f : ini + 8000;
         try {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()

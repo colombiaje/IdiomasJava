@@ -191,7 +191,7 @@
     <string name="can_ayuda_lista">Mantén pulsada una canción para renombrarla, cambiar la letra o el audio, o quitarla.</string>
     <string name="can_sin_audio">Audio no encontrado · tócala para volver a elegirlo</string>
     <string name="can_sub_lrc">Sincronizada · %1$s</string>
-    <string name="can_sub_txt">Sin tiempos · ábrela y toca ⏱ Sincronizar</string>
+    <string name="can_sub_txt">Versos sin tiempo · se marcan al repetirlos</string>
     <string name="can_audio_perdido">No encuentro el audio de «%1$s» (se movió, se renombró o se borró). ¿Volver a elegirlo?</string>
     <string name="can_volver_elegir">Volver a elegir</string>
     <string name="can_renombrar">Nombre de la canción</string>
@@ -214,7 +214,13 @@
     <string name="can_paso3">③ Versos</string>
     <string name="can_paso4">④ Reconocer</string>
     <string name="can_paso5">⑤ Cantar</string>
-    <string name="can_guia_sin_tiempos">La letra no tiene tiempos: toca ⏱ Sincronizar.</string>
+    <string name="can_guia_sin_tiempos">Un verso sin tiempo se marca al tocar 🔁: dos toques, al empezar y al terminar.</string>
+    <string name="can_marcando">Marcando «%1$s»: toca ⏱ cuando empiece y otra vez cuando termine. Puedes mover la barra. Tocar otro verso cancela.</string>
+    <string name="can_marcar_inicio">⏱ Toca al empezar</string>
+    <string name="can_marcar_fin">⏱ Toca al terminar</string>
+    <string name="can_marca_corta">Muy corto: toca cuando termine el verso.</string>
+    <string name="can_marca_lista">Verso marcado</string>
+    <string name="can_c_sin_tiempo">Verso %1$d sin tiempo: ① Oír lo marca con dos toques.</string>
     <string name="can_tiempo">%1$s / %2$s</string>
     <string name="can_vel_lenta">0,75×</string>
     <string name="can_vel_normal">1×</string>

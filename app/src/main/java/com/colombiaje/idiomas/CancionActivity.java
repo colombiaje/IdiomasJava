@@ -57,7 +57,13 @@ public class CancionActivity extends AppCompatActivity {
     private Canciones.Cancion cancion;
     private final List<Canciones.Linea> lineas = new ArrayList<>();
     private final List<TextView> vistas = new ArrayList<>();
-    private boolean sinc;           // la letra tiene tiempos
+    private boolean sinc;           // todos los versos tienen tiempo
+    // Marcar un verso ahí mismo (dos toques: al empezar y al terminar)
+    private int marcando = 0;       // 0 no · 1 espera el inicio · 2 espera el fin
+    private int lineaMarca = -1;
+    private long msAntes = -1, finAntes = -1;
+    private boolean repetirTrasMarcar = false;
+    private android.content.res.ColorStateList tintRepetir;
     private boolean[] revelada;     // paso 4
 
     private int paso = 1;
@@ -196,6 +202,7 @@ public class CancionActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (marcando > 0) cancelarMarcado();
         if (mp != null && preparado && mp.isPlaying()) pausar();
         if (grabadora.grabando()) terminarGrabacion();
         guardarEstado();
@@ -285,9 +292,13 @@ public class CancionActivity extends AppCompatActivity {
             suena = false;
             siguienteSinc = i == sincIdx;
         } else {
-            suena = sinc && i == lineaActual;
+            suena = i == lineaActual;
         }
-        if (siguienteSinc) {
+        if (marcando > 0 && i == lineaMarca) {
+            tv.setBackgroundColor(getColor(R.color.practica_panel));
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(getColor(R.color.texto_lectura));
+        } else if (siguienteSinc) {
             tv.setBackgroundColor(getColor(R.color.practica_panel));
             tv.setTypeface(null, Typeface.BOLD);
             tv.setTextColor(getColor(R.color.texto_lectura));
@@ -324,6 +335,7 @@ public class CancionActivity extends AppCompatActivity {
 
     private void tocarLinea(int i, int offset) {
         if (sincronizando) return;
+        if (marcando > 0) cancelarMarcado();
         int antes = lineaSel;
         switch (paso) {
             case 3:
@@ -355,6 +367,7 @@ public class CancionActivity extends AppCompatActivity {
 
     private void cambiarPaso(int p) {
         if (p == paso) return;
+        if (marcando > 0) cancelarMarcado();
         if (grabadora.grabando()) terminarGrabacion();
         paso = p;
         palIni = palFin = -1;
@@ -366,6 +379,7 @@ public class CancionActivity extends AppCompatActivity {
         String[] guias = getResources().getStringArray(R.array.can_guias);
         String guia = guias[paso - 1];
         if (!sinc && paso != 1) guia += " " + getString(R.string.can_guia_sin_tiempos);
+        if (marcando > 0) guia = getString(R.string.can_marcando, lineas.get(lineaMarca).texto);
         tvGuia.setText(guia);
         boolean sinLetra = paso == 1 && !sincronizando;
         findViewById(R.id.tvSinLetra).setVisibility(sinLetra ? View.VISIBLE : View.GONE);
@@ -395,13 +409,13 @@ public class CancionActivity extends AppCompatActivity {
                 preparado = true;
                 barra.setMax(m.getDuration());
                 long inicio = cancion.posMs;
-                if (lineaInicial >= 0 && sinc && lineaInicial < lineas.size()) inicio = lineas.get(lineaInicial).ms;
+                if (lineaInicial >= 0 && lineaInicial < lineas.size() && tiene(lineaInicial)) inicio = lineas.get(lineaInicial).ms;
                 if (inicio > 0 && inicio < m.getDuration()) m.seekTo((int) inicio);
                 actualizarPosicion();
                 h.post(tick);
             });
             mp.setOnCompletionListener(m -> {
-                if (repetir && sinc && lineaRepetir >= 0) {
+                if (repetir && completo(lineaRepetir)) {
                     m.seekTo((int) lineas.get(lineaRepetir).ms);
                     reproducir();
                     return;
@@ -446,7 +460,7 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     private void irALinea(int i) {
-        if (!preparado || !sinc || i < 0 || i >= lineas.size()) return;
+        if (!preparado || !tiene(i)) return;
         mp.seekTo((int) lineas.get(i).ms);
         lineaActual = -2; // que el tick repinte
         actualizarPosicion();
@@ -457,14 +471,30 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     private long finDe(int i) {
-        return i + 1 < lineas.size() ? lineas.get(i + 1).ms : (preparado ? mp.getDuration() : Long.MAX_VALUE);
+        long f = Canciones.finDe(lineas, i, preparado ? mp.getDuration() : -1);
+        return f < 0 ? Long.MAX_VALUE : f;
     }
 
+    private boolean tiene(int i) {
+        return i >= 0 && i < lineas.size() && lineas.get(i).ms >= 0;
+    }
+
+    /** Se conoce dónde empieza y dónde termina el verso (se puede repetir, oír o cantar). */
+    private boolean completo(int i) {
+        if (!tiene(i)) return false;
+        Canciones.Linea l = lineas.get(i);
+        if (l.fin > l.ms) return true;
+        if (i == lineas.size() - 1) return true;
+        return tiene(i + 1) && lineas.get(i + 1).ms > l.ms;
+    }
+
+    /** Verso que suena en pos (solo los que tienen tiempo); -1 si ninguno. */
     private int lineaEn(long pos) {
         int r = -1;
         for (int i = 0; i < lineas.size(); i++) {
-            if (lineas.get(i).ms <= pos) r = i;
-            else break;
+            Canciones.Linea l = lineas.get(i);
+            if (l.ms < 0 || l.ms > pos || pos >= finDe(i)) continue;
+            if (r < 0 || l.ms >= lineas.get(r).ms) r = i;
         }
         return r;
     }
@@ -481,12 +511,11 @@ public class CancionActivity extends AppCompatActivity {
             terminarSegmento();
             return;
         }
-        if (repetir && sinc && lineaRepetir >= 0 && mp.isPlaying()
+        if (marcando == 0 && repetir && completo(lineaRepetir) && mp.isPlaying()
                 && (pos >= finDe(lineaRepetir) || pos < inicioDe(lineaRepetir) - 1000)) {
             mp.seekTo((int) inicioDe(lineaRepetir));
             pos = inicioDe(lineaRepetir);
         }
-        if (!sinc) return;
         int idx = lineaEn(pos);
         if (idx != lineaActual) {
             int antes = lineaActual;
@@ -506,7 +535,7 @@ public class CancionActivity extends AppCompatActivity {
 
     /** Suena la línea i y se detiene al terminarla. */
     private void sonarLinea(int i, Runnable alTerminar) {
-        if (!preparado || !sinc || i < 0) return;
+        if (!preparado || !completo(i)) return;
         boolean rep = repetir;
         repetir = false; // el segmento manda
         mp.seekTo((int) inicioDe(i));
@@ -545,19 +574,38 @@ public class CancionActivity extends AppCompatActivity {
         findViewById(R.id.btnSiguiente).setOnClickListener(v -> saltar(1));
         btnRepetir.addOnCheckedChangeListener((b, marcado) -> {
             if (marcado == repetir) return;
-            if (marcado && !sinc) {
-                b.setChecked(false);
-                pedirSincronizarPara(true);
-                return;
+            if (marcado) {
+                int obj = lineaSel >= 0 ? lineaSel : lineaActual;
+                if (obj < 0) {
+                    b.setChecked(false);
+                    Toast.makeText(this, R.string.can_toca_linea, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!completo(obj)) {
+                    b.setChecked(false);
+                    iniciarMarcado(obj, true, false);
+                    return;
+                }
             }
             repetir = marcado;
             if (repetir) {
-                lineaRepetir = lineaSel >= 0 ? lineaSel : Math.max(0, lineaActual);
+                lineaRepetir = lineaSel >= 0 ? lineaSel : lineaActual;
                 irALinea(lineaRepetir);
                 if (preparado && !mp.isPlaying()) reproducir();
             } else {
                 lineaRepetir = -1;
             }
+        });
+        // Mientras se marca un verso, el mismo botón recibe los dos toques
+        tintRepetir = btnRepetir.getBackgroundTintList();
+        btnRepetir.setOnClickListener(v -> {
+            if (marcando > 0) marcarToque();
+        });
+        btnRepetir.setOnLongClickListener(v -> {
+            int obj = lineaSel >= 0 ? lineaSel : lineaActual;
+            if (obj < 0 || sincronizando) return false;
+            iniciarMarcado(obj, true, true);
+            return true;
         });
         ((MaterialButtonToggleGroup) findViewById(R.id.grupoVel)).addOnButtonCheckedListener((g, id, marcado) -> {
             if (!marcado) return;
@@ -624,12 +672,16 @@ public class CancionActivity extends AppCompatActivity {
     /** ⏮ ⏭: de línea en línea; sin tiempos, 5 segundos. */
     private void saltar(int dir) {
         if (!preparado) return;
-        if (!sinc) {
+        if (marcando > 0) cancelarMarcado();
+        boolean alguno = false;
+        for (Canciones.Linea l : lineas) alguno |= l.ms >= 0;
+        if (!alguno && paso != 3 && paso != 5) {
             mp.seekTo(Math.max(0, Math.min(mp.getDuration(), mp.getCurrentPosition() + dir * 5000)));
             actualizarPosicion();
             return;
         }
         int base = lineaSel >= 0 && (paso == 3 || paso == 5) ? lineaSel : lineaActual;
+        if (base < 0) base = dir > 0 ? -1 : 1;
         int i = Math.max(0, Math.min(lineas.size() - 1, base + dir));
         int antes = lineaSel;
         if (paso == 3 || paso == 5) {
@@ -782,13 +834,13 @@ public class CancionActivity extends AppCompatActivity {
     // ---------- Paso 5: cantar ----------
 
     private int lineaCanto() {
-        if (!sinc) {
-            pedirSincronizarPara(false);
-            return -1;
-        }
         int i = lineaSel >= 0 ? lineaSel : lineaActual;
         if (i < 0) {
             Toast.makeText(this, R.string.can_toca_linea, Toast.LENGTH_SHORT).show();
+            return -1;
+        }
+        if (!completo(i)) {
+            iniciarMarcado(i, false, false);
             return -1;
         }
         return i;
@@ -803,12 +855,12 @@ public class CancionActivity extends AppCompatActivity {
     private void actualizarCantar() {
         if (contando || grabadora.grabando()) return;
         int i = lineaSel >= 0 ? lineaSel : lineaActual;
-        if (!sinc) {
-            tvCantarEstado.setText(R.string.can_guia_sin_tiempos);
-            return;
-        }
         if (i < 0) {
             tvCantarEstado.setText(R.string.can_toca_linea);
+            return;
+        }
+        if (!completo(i)) {
+            tvCantarEstado.setText(getString(R.string.can_c_sin_tiempo, i + 1));
             return;
         }
         int s = Grabadora.segundos(archivoCanto());
@@ -891,25 +943,126 @@ public class CancionActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    /** Sin tiempos no se puede repetir ni cantar un verso: ofrece sincronizar y volver aquí. */
-    private void pedirSincronizarPara(boolean repetirDespues) {
-        if (lineas.isEmpty() || !preparado || sincronizando) return;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.can_sincronizar)
-                .setMessage(R.string.can_repetir_sin_tiempos)
-                .setPositiveButton(R.string.can_sinc_ahora, (d, w) -> {
-                    repetirAlGuardar = repetirDespues;
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.can_sincronizar)
-                            .setMessage(R.string.can_sinc_explicar)
-                            .setPositiveButton(R.string.can_sinc_empezar, (d2, w2) -> empezarSinc())
-                            .setNegativeButton(android.R.string.cancel, (d2, w2) -> repetirAlGuardar = false)
-                            .show();
-                })
-                .setNegativeButton(R.string.can_sinc_despues, null).show();
+    // ---------- Marcar un verso ahí mismo ----------
+
+    /**
+     * El verso i no tiene tiempo (o se quiere corregir): suena la canción un poco antes
+     * y el botón 🔁 pide dos toques, al empezar y al terminar. Luego repite o deja cantar.
+     */
+    private void iniciarMarcado(int i, boolean repetirDespues, boolean deNuevo) {
+        if (!preparado || i < 0 || i >= lineas.size()) return;
+        if (marcando > 0) cancelarMarcado();
+        repetir = false;
+        lineaRepetir = -1;
+        btnRepetir.setChecked(false);
+        segmentoFin = -1;
+        alFinSegmento = null;
+        Canciones.Linea l = lineas.get(i);
+        msAntes = l.ms;
+        finAntes = l.fin;
+        if (deNuevo) {
+            l.ms = -1;
+            l.fin = -1;
+        }
+        int antes = lineaSel;
+        lineaSel = i;
+        lineaMarca = i;
+        repetirTrasMarcar = repetirDespues;
+        marcando = l.ms >= 0 ? 2 : 1;
+        long desde = l.ms >= 0 ? l.ms - 1500 : referenciaAntes(i) - 1000;
+        mp.seekTo((int) Math.max(0, desde));
+        btnRepetir.setCheckable(false);
+        actualizarMarcado();
+        pintar(antes);
+        pintar(i);
+        desplazarA(i);
+        reproducir();
+    }
+
+    /** Último tiempo conocido antes del verso i (fin o inicio), 0 si ninguno. */
+    private long referenciaAntes(int i) {
+        long r = 0;
+        for (int k = 0; k < i; k++) {
+            Canciones.Linea l = lineas.get(k);
+            if (l.ms >= 0) r = Math.max(r, l.fin > l.ms ? l.fin : l.ms);
+        }
+        return r;
+    }
+
+    private void marcarToque() {
+        if (marcando == 0 || !preparado) return;
+        Canciones.Linea l = lineas.get(lineaMarca);
+        long t = Math.max(0, mp.getCurrentPosition() - (long) (REACCION_MS * velocidad));
+        if (marcando == 1) {
+            l.ms = t;
+            l.fin = -1;
+            marcando = 2;
+            actualizarMarcado();
+            return;
+        }
+        if (t <= l.ms + 300) {
+            Toast.makeText(this, R.string.can_marca_corta, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        l.fin = t;
+        marcando = 0;
+        btnRepetir.setCheckable(true);
+        guardarTiempos();
+        int i = lineaMarca;
+        lineaMarca = -1;
+        lineaActual = -2;
+        actualizarMarcado();
+        Toast.makeText(this, R.string.can_marca_lista, Toast.LENGTH_SHORT).show();
+        if (repetirTrasMarcar) {
+            lineaSel = i;
+            btnRepetir.setChecked(true); // empieza a repetirse
+        } else {
+            pausar();
+            mp.seekTo((int) l.ms);
+            actualizarCantar();
+        }
+        pintarTodo();
+    }
+
+    private void cancelarMarcado() {
+        if (marcando == 0) return;
+        if (lineaMarca >= 0 && lineaMarca < lineas.size()) {
+            lineas.get(lineaMarca).ms = msAntes;
+            lineas.get(lineaMarca).fin = finAntes;
+        }
+        marcando = 0;
+        int i = lineaMarca;
+        lineaMarca = -1;
+        btnRepetir.setCheckable(true);
+        pausar();
+        actualizarMarcado();
+        pintar(i);
+    }
+
+    private void actualizarMarcado() {
+        if (marcando == 0) {
+            btnRepetir.setText(R.string.can_repetir);
+            btnRepetir.setBackgroundTintList(tintRepetir);
+        } else {
+            btnRepetir.setText(marcando == 1 ? R.string.can_marcar_inicio : R.string.can_marcar_fin);
+            btnRepetir.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    getColor(R.color.practica_panel)));
+        }
+        aplicarPaso();
+    }
+
+    /** Guarda la letra con los tiempos actuales (versos con y sin tiempo). */
+    private void guardarTiempos() {
+        Canciones.Cancion k = Canciones.obtener(this, cancion.id);
+        if (k != null) {
+            Canciones.guardarLetra(this, k, Canciones.aLrc(lineas));
+            Canciones.actualizar(this, k);
+        }
+        sinc = Canciones.tieneTiempos(lineas);
     }
 
     private void empezarSinc() {
+        if (marcando > 0) cancelarMarcado();
         if (grabadora.grabando()) terminarGrabacion();
         sincronizando = true;
         sincIdx = 0;
@@ -991,6 +1144,7 @@ public class CancionActivity extends AppCompatActivity {
             mapa[i] = quedan.size();
             if (tiempos[i] >= 0) {
                 lineas.get(i).ms = tiempos[i];
+                lineas.get(i).fin = -1;
                 quedan.add(lineas.get(i));
             }
         }
