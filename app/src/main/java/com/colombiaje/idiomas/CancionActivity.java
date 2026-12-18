@@ -62,7 +62,8 @@ public class CancionActivity extends AppCompatActivity {
     private int marcando = 0;       // 0 no · 1 espera el inicio · 2 espera el fin
     private int lineaMarca = -1;
     private long msAntes = -1, finAntes = -1;
-    private boolean repetirTrasMarcar = false;
+    private static final int TRAS_REPETIR = 0, TRAS_CANTAR = 1, TRAS_SONAR = 2;
+    private int trasMarcar = TRAS_REPETIR;
     private android.content.res.ColorStateList tintRepetir;
     private boolean[] revelada;     // paso 4
 
@@ -371,6 +372,7 @@ public class CancionActivity extends AppCompatActivity {
         if (grabadora.grabando()) terminarGrabacion();
         paso = p;
         palIni = palFin = -1;
+        if (paso == 3 && !repetir && preparado && mp.isPlaying()) pausar();
         if (paso == 4) revelada = new boolean[lineas.size()];
         aplicarPaso();
     }
@@ -563,12 +565,23 @@ public class CancionActivity extends AppCompatActivity {
         findViewById(R.id.btnVolver).setOnClickListener(v -> finish());
         btnPlay.setOnClickListener(v -> {
             if (!preparado) return;
-            if (mp.isPlaying()) pausar();
-            else {
-                segmentoFin = -1;
-                alFinSegmento = null;
-                reproducir();
+            if (mp.isPlaying()) {
+                pausar();
+                return;
             }
+            if (paso == 3 && marcando == 0 && !repetir) { // Versos: solo el verso elegido
+                int obj = lineaSel >= 0 ? lineaSel : lineaActual;
+                if (obj < 0) {
+                    Toast.makeText(this, R.string.can_toca_linea, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (completo(obj)) sonarLinea(obj, null);
+                else iniciarMarcado(obj, TRAS_SONAR, false);
+                return;
+            }
+            segmentoFin = -1;
+            alFinSegmento = null;
+            reproducir();
         });
         findViewById(R.id.btnAnterior).setOnClickListener(v -> saltar(-1));
         findViewById(R.id.btnSiguiente).setOnClickListener(v -> saltar(1));
@@ -583,7 +596,7 @@ public class CancionActivity extends AppCompatActivity {
                 }
                 if (!completo(obj)) {
                     b.setChecked(false);
-                    iniciarMarcado(obj, true, false);
+                    iniciarMarcado(obj, TRAS_REPETIR, false);
                     return;
                 }
             }
@@ -594,6 +607,7 @@ public class CancionActivity extends AppCompatActivity {
                 if (preparado && !mp.isPlaying()) reproducir();
             } else {
                 lineaRepetir = -1;
+                if (paso == 3) pausar();
             }
         });
         // Mientras se marca un verso, el mismo botón recibe los dos toques
@@ -604,7 +618,7 @@ public class CancionActivity extends AppCompatActivity {
         btnRepetir.setOnLongClickListener(v -> {
             int obj = lineaSel >= 0 ? lineaSel : lineaActual;
             if (obj < 0 || sincronizando) return false;
-            iniciarMarcado(obj, true, true);
+            iniciarMarcado(obj, TRAS_REPETIR, true);
             return true;
         });
         ((MaterialButtonToggleGroup) findViewById(R.id.grupoVel)).addOnButtonCheckedListener((g, id, marcado) -> {
@@ -672,7 +686,11 @@ public class CancionActivity extends AppCompatActivity {
     /** ⏮ ⏭: de línea en línea; sin tiempos, 5 segundos. */
     private void saltar(int dir) {
         if (!preparado) return;
-        if (marcando > 0) cancelarMarcado();
+        if (marcando > 0) { // ajustar el cálculo: 5 s atrás o adelante
+            mp.seekTo(Math.max(0, Math.min(mp.getDuration(), mp.getCurrentPosition() + dir * 5000)));
+            actualizarPosicion();
+            return;
+        }
         boolean alguno = false;
         for (Canciones.Linea l : lineas) alguno |= l.ms >= 0;
         if (!alguno && paso != 3 && paso != 5) {
@@ -695,7 +713,12 @@ public class CancionActivity extends AppCompatActivity {
             }
         }
         if (repetir) lineaRepetir = i;
+        boolean sonaba = mp.isPlaying();
         irALinea(i);
+        if (paso == 3 && !repetir && sonaba) { // en Versos suena solo el verso elegido
+            if (completo(i)) sonarLinea(i, null);
+            else pausar();
+        }
         pintar(i);
         desplazarA(i);
     }
@@ -840,7 +863,7 @@ public class CancionActivity extends AppCompatActivity {
             return -1;
         }
         if (!completo(i)) {
-            iniciarMarcado(i, false, false);
+            iniciarMarcado(i, TRAS_CANTAR, false);
             return -1;
         }
         return i;
@@ -949,7 +972,7 @@ public class CancionActivity extends AppCompatActivity {
      * El verso i no tiene tiempo (o se quiere corregir): suena la canción un poco antes
      * y el botón 🔁 pide dos toques, al empezar y al terminar. Luego repite o deja cantar.
      */
-    private void iniciarMarcado(int i, boolean repetirDespues, boolean deNuevo) {
+    private void iniciarMarcado(int i, int despues, boolean deNuevo) {
         if (!preparado || i < 0 || i >= lineas.size()) return;
         if (marcando > 0) cancelarMarcado();
         repetir = false;
@@ -967,9 +990,9 @@ public class CancionActivity extends AppCompatActivity {
         int antes = lineaSel;
         lineaSel = i;
         lineaMarca = i;
-        repetirTrasMarcar = repetirDespues;
+        trasMarcar = despues;
         marcando = l.ms >= 0 ? 2 : 1;
-        long desde = l.ms >= 0 ? l.ms - 1500 : referenciaAntes(i) - 1000;
+        long desde = l.ms >= 0 ? l.ms - 1500 : estimarInicio(i) - 4000;
         mp.seekTo((int) Math.max(0, desde));
         btnRepetir.setCheckable(false);
         actualizarMarcado();
@@ -977,6 +1000,33 @@ public class CancionActivity extends AppCompatActivity {
         pintar(i);
         desplazarA(i);
         reproducir();
+    }
+
+    /**
+     * Dónde empieza (aprox.) un verso sin tiempo: entre los versos marcados más cercanos,
+     * o repartiendo la canción en partes iguales si no hay ninguno.
+     */
+    private long estimarInicio(int i) {
+        int n = lineas.size();
+        long dur = preparado ? mp.getDuration() : 0;
+        int a = -1, b = -1;
+        for (int k = i - 1; k >= 0 && a < 0; k--) if (tiene(k)) a = k;
+        for (int k = i + 1; k < n && b < 0; k++) if (tiene(k)) b = k;
+        if (a >= 0 && b >= 0) {
+            long ta = lineas.get(a).ms, tb = lineas.get(b).ms;
+            return ta + (tb - ta) * (i - a) / (b - a);
+        }
+        if (a >= 0) {
+            long ta = lineas.get(a).ms;
+            long porVerso = Math.max(2000, (dur - ta) / Math.max(1, n - a));
+            return ta + porVerso * (i - a);
+        }
+        if (b >= 0) {
+            long tb = lineas.get(b).ms;
+            long porVerso = Math.max(2000, tb / Math.max(1, b));
+            return Math.max(0, tb - porVerso * (b - i));
+        }
+        return n > 0 ? dur * i / n : 0;
     }
 
     /** Último tiempo conocido antes del verso i (fin o inicio), 0 si ninguno. */
@@ -1013,9 +1063,11 @@ public class CancionActivity extends AppCompatActivity {
         lineaActual = -2;
         actualizarMarcado();
         Toast.makeText(this, R.string.can_marca_lista, Toast.LENGTH_SHORT).show();
-        if (repetirTrasMarcar) {
-            lineaSel = i;
+        lineaSel = i;
+        if (trasMarcar == TRAS_REPETIR) {
             btnRepetir.setChecked(true); // empieza a repetirse
+        } else if (trasMarcar == TRAS_SONAR) {
+            sonarLinea(i, null);         // suena el verso una vez
         } else {
             pausar();
             mp.seekTo((int) l.ms);
@@ -1040,6 +1092,8 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     private void actualizarMarcado() {
+        ((Button) findViewById(R.id.btnAnterior)).setText(marcando > 0 ? "« 5 s" : "⏮");
+        ((Button) findViewById(R.id.btnSiguiente)).setText(marcando > 0 ? "5 s »" : "⏭");
         if (marcando == 0) {
             btnRepetir.setText(R.string.can_repetir);
             btnRepetir.setBackgroundTintList(tintRepetir);
