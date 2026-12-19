@@ -262,6 +262,9 @@
     <string name="can_sinc_deshacer">↶ Deshacer</string>
     <string name="can_sinc_guardar">Guardar</string>
     <string name="can_borrar_tiempos">Borrar tiempos</string>
+    <string name="can_nivel1">Nivel 1 · letras</string>
+    <string name="can_nivel2">Nivel 2 · palabras</string>
+    <string name="can_nivel3">Nivel 3 · todo</string>
     <string name="can_paso1_titulo">Paso 1 de 2 · Audio</string>
     <string name="can_paso1_msg">Elige el archivo de AUDIO de la canción (MP3, M4A…). Después eliges la letra.</string>
     <string name="can_elegir_audio">Elegir audio</string>
@@ -297,7 +300,7 @@
         <item>Escucha sin letra: atiende al sonido.</item>
         <item>Escucha leyendo: el verso que suena se resalta. Tocar un verso salta a él.</item>
         <item>Toca un verso: ▶ lo suena, 🔁 lo repite, y una palabra muestra su significado. Mantén pulsado otro verso para un fragmento.</item>
-        <item>La letra está oculta: escucha y reconoce. Toca un verso para descubrirlo.</item>
+        <item>Escucha y reconoce. Nivel 1: faltan letras; 2: faltan palabras; 3: todo oculto. Toca un verso para verlo u ocultarlo.</item>
         <item>Canta: elige un verso, óyelo, grábate y compárate.</item>
     </string-array>
     <string-array name="can_opciones">

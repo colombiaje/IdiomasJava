@@ -144,6 +144,58 @@
         android:textColor="@color/modo_ingles_acento"
         android:textSize="12sp" />
 
+    <!-- ④ Reconocer: nivel de ocultación -->
+    <LinearLayout
+        android:id="@+id/filaNiveles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/modo_ingles_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/grupoNivel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <Button
+                android:id="@+id/btnNivel1"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/can_nivel1"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnNivel2"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/can_nivel2"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnNivel3"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/can_nivel3"
+                android:textSize="12sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

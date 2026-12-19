@@ -59,7 +59,9 @@ public class CancionActivity extends AppCompatActivity {
     private final List<TextView> vistas = new ArrayList<>();
     private final List<View> controlesVerso = new ArrayList<>(); // ▶ 🔁 junto al verso elegido (Versos)
     private static final long PAUSA_ANTES_MS = 1000; // silencio para alistarse antes del verso
-    private static final long COLA_MS = 800;         // al final, para que no corte la última palabra
+    private static final long COLA_MS = 300;         // al final, para que no corte la última palabra
+    private static final long DESVANECER_MS = 800;   // la cola baja el volumen suavemente
+    private int nivelRec = 3;                        // ④ Reconocer: 1 letras, 2 palabras, 3 todo
     private Runnable inicioDiferido;
     private boolean sinc;           // todos los versos tienen tiempo
     // Marcar un verso ahí mismo (dos toques: al empezar y al terminar)
@@ -212,6 +214,22 @@ public class CancionActivity extends AppCompatActivity {
         grupo.addOnButtonCheckedListener((g, id, marcado) -> {
             if (!marcado) return;
             for (int i = 0; i < ids.length; i++) if (ids[i] == id) cambiarPaso(i + 1);
+        });
+        // ④ Reconocer: nivel recordado en el equipo
+        android.content.SharedPreferences prefsCan = getSharedPreferences("canciones", MODE_PRIVATE);
+        nivelRec = Math.max(1, Math.min(3, prefsCan.getInt("nivel_reconocer", 3)));
+        int[] idsNivel = {R.id.btnNivel1, R.id.btnNivel2, R.id.btnNivel3};
+        MaterialButtonToggleGroup grupoNivel = findViewById(R.id.grupoNivel);
+        grupoNivel.check(idsNivel[nivelRec - 1]);
+        grupoNivel.addOnButtonCheckedListener((g, id, marcado) -> {
+            if (!marcado) return;
+            for (int i = 0; i < idsNivel.length; i++) {
+                if (idsNivel[i] != id) continue;
+                nivelRec = i + 1;
+                prefsCan.edit().putInt("nivel_reconocer", nivelRec).apply();
+                revelada = new boolean[lineas.size()];
+                pintarTodo();
+            }
         });
         aplicarPaso();
         prepararAudio(lineaInicial);
@@ -500,7 +518,7 @@ public class CancionActivity extends AppCompatActivity {
         TextView tv = vistas.get(i);
         String texto = lineas.get(i).texto;
         boolean oculta = paso == 4 && !revelada[i] && !sincronizando;
-        SpannableString s = new SpannableString(oculta ? ocultar(texto) : texto);
+        SpannableString s = new SpannableString(oculta ? ocultar(texto, i, nivelRec) : texto);
         if (!oculta && !sincronizando && paso == 3 && i == lineaSel && palIni >= 0 && palFin <= texto.length()) {
             s.setSpan(new BackgroundColorSpan(getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde)), palIni, palFin,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -547,13 +565,51 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     /** Paso 4: las letras se cambian por rayas (se ve la forma de la frase). */
-    private static String ocultar(String t) {
-        StringBuilder sb = new StringBuilder(t.length());
-        for (int k = 0; k < t.length(); k++) {
-            char ch = t.charAt(k);
-            sb.append(Character.isLetterOrDigit(ch) ? '_' : ch);
+    private static String ocultar(String t, int linea, int nivel) {
+        if (nivel >= 3) {
+            StringBuilder sb = new StringBuilder(t.length());
+            for (int k = 0; k < t.length(); k++) {
+                char ch = t.charAt(k);
+                sb.append(Character.isLetterOrDigit(ch) ? '_' : ch);
+            }
+            return sb.toString();
         }
-        return sb.toString();
+        // Palabras del verso (letras y apóstrofos); siempre los mismos huecos para cada verso
+        char[] c = t.toCharArray();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\\p{L}\\p{N}'’]+").matcher(t);
+        List<int[]> pal = new ArrayList<>();
+        while (m.find()) pal.add(new int[]{m.start(), m.end()});
+        boolean alguno = false;
+        int largo = -1;
+        for (int w = 0; w < pal.size(); w++) {
+            int a = pal.get(w)[0], b = pal.get(w)[1], n = b - a;
+            if (largo < 0 || n > pal.get(largo)[1] - pal.get(largo)[0]) largo = w;
+            int h = Math.abs(linea * 31 + w * 17 + 7);
+            if (nivel == 1) {
+                // faltan algunas letras en una de cada dos palabras de 4 letras o más (se conserva la primera)
+                if (n < 4 || h % 2 != 0) continue;
+                for (int k = a + 1; k < b; k++) {
+                    if ((h + k) % 3 == 0 && c[k] != '\'' && c[k] != '’') {
+                        c[k] = '_';
+                        alguno = true;
+                    }
+                }
+            } else {
+                // falta una de cada tres palabras (de 3 letras o más)
+                if (n < 3 || h % 3 != 0) continue;
+                for (int k = a; k < b; k++) c[k] = '_';
+                alguno = true;
+            }
+        }
+        if (!alguno && largo >= 0) { // que siempre falte algo
+            int a = pal.get(largo)[0], b = pal.get(largo)[1];
+            if (nivel == 1) {
+                for (int k = a + 1; k < b; k += 2) c[k] = '_';
+            } else {
+                for (int k = a; k < b; k++) c[k] = '_';
+            }
+        }
+        return new String(c);
     }
 
     private void tocarLinea(int i, int offset) {
@@ -628,6 +684,7 @@ public class CancionActivity extends AppCompatActivity {
         findViewById(R.id.tvSinLetra).setVisibility(sinLetra ? View.VISIBLE : View.GONE);
         scrollLetra.setVisibility(sinLetra ? View.INVISIBLE : View.VISIBLE);
         findViewById(R.id.panelDic).setVisibility(paso == 3 && !sincronizando ? View.VISIBLE : View.GONE);
+        findViewById(R.id.filaNiveles).setVisibility(paso == 4 && !sincronizando ? View.VISIBLE : View.GONE);
         // En Versos, ▶ y 🔁 van junto al verso; abajo solo aparecen mientras se marca
         boolean abajo = paso != 3;
         btnPlay.setVisibility(abajo ? View.VISIBLE : View.GONE);
@@ -688,6 +745,7 @@ public class CancionActivity extends AppCompatActivity {
         if (tts != null) tts.stop();
         if (mp.getCurrentPosition() >= mp.getDuration() - 200) mp.seekTo(0);
         cancelarInicio();
+        if (segmentoFin < 0 || mp.getCurrentPosition() < segmentoFin - DESVANECER_MS) mp.setVolume(1f, 1f);
         mp.start();
         aplicarVelocidad();
         btnPlay.setText("⏸");
@@ -760,6 +818,10 @@ public class CancionActivity extends AppCompatActivity {
         if (sincronizando) return;
         if (inicioDiferido != null) return; // esperando el silencio previo: la posición aún no cuenta
 
+        if (segmentoFin >= 0) { // volumen baja suavemente en el último tramo
+            float v = Math.max(0f, Math.min(1f, (segmentoFin - pos) / (float) DESVANECER_MS));
+            mp.setVolume(v, v);
+        }
         if (segmentoFin >= 0 && pos >= segmentoFin) {
             pausar();
             terminarSegmento();
@@ -783,6 +845,7 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     private void terminarSegmento() {
+        if (mp != null) mp.setVolume(1f, 1f);
         segmentoFin = -1;
         segmentoHasta = -1;
         Runnable r = alFinSegmento;
@@ -1535,7 +1598,7 @@ public class CancionActivity extends AppCompatActivity {
         int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
         int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
         findViewById(R.id.raiz).setBackgroundColor(lectura);
-        for (int id : new int[]{R.id.filaPasos, R.id.tvGuia, R.id.filaTiempo, R.id.filaControles, R.id.panelDic}) {
+        for (int id : new int[]{R.id.filaPasos, R.id.tvGuia, R.id.filaNiveles, R.id.filaTiempo, R.id.filaControles, R.id.panelDic}) {
             findViewById(id).setBackgroundColor(panel);
         }
         findViewById(R.id.lineaPanelDic).setBackgroundColor(borde);
