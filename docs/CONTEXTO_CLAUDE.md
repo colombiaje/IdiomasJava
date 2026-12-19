@@ -1,9 +1,10 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 19 dic 2026, build 39. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
+Actualizado: 19 dic 2026, build 40. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
 
 ## 0. Siguiente paso (para el chat nuevo)
-- **Build 39, por probar:** corrige la causa raíz de que Versos sonara desde 0:00 (el toque que inicia el marcado se contaba también como "al empezar": MaterialButton entrega el toque al cambio de estado y al OnClickListener; ahora se ignora un toque dentro de 700 ms) y agrega "Borrar tiempos" en el menú de la canción. Jorge debe borrar los tiempos de "Yesterday" (quedaron mal marcados en las builds 37-38) y probar de nuevo.
+- **Build 40, por probar:** propuesta de Jorge (19 dic) aprobada: en ③ Versos, ▶/⏸ y 🔁 solo al final del verso elegido (Play y Repetir de abajo ocultos salvo al marcar); arranque en el inicio exacto del verso con 1 s de silencio (`arrancarEn`), en vez de retroceder 4 s / 1,5 s, que hacía sonar el verso anterior; verso sin inicio: 2 s antes del cálculo. Build 39 confirmada por Jorge ("va excelentemente bien").
+- **Build 39:** corrige la causa raíz de que Versos sonara desde 0:00 (el toque que inicia el marcado se contaba también como "al empezar": MaterialButton entrega el toque al cambio de estado y al OnClickListener; ahora se ignora un toque dentro de 700 ms) y agrega "Borrar tiempos" en el menú de la canción. Jorge debe borrar los tiempos de "Yesterday" (quedaron mal marcados en las builds 37-38) y probar de nuevo.
 - **Build 38:** en Versos, ubicar el verso sin tiempo (cálculo), « 5 s / 5 s » al marcar y ▶ solo del verso elegido. Build 37: marcar cada verso ahí mismo (camino 1); Jorge vio que empezaba desde 0:00 (sin referencia) y lo corrige la 38. Build 36 (repaso v2 y ajustes de Canciones): Jorge lo vio bien salvo el flujo de sincronizar, que corrige la 37. Detalle en §7, 2b.4.
 - Después de Canciones: Azure (voz neuronal y evaluación de pronunciación) cuando Jorge tenga la clave.
 - Al terminar cada compilación, dar el **enlace directo del APK**: `https://github.com/colombiaje/IdiomasJava/releases/download/build-N/Cratilo-N.apk`.
