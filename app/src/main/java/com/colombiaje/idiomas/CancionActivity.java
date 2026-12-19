@@ -148,6 +148,14 @@ public class CancionActivity extends AppCompatActivity {
         tvCantarEstado = findViewById(R.id.tvCantarEstado);
         tvSincInfo = findViewById(R.id.tvSincInfo);
         scrollLetra = findViewById(R.id.scrollLetra);
+        // Espacio bajo el último verso para que también pueda subir a la vista (no quede tras el panel)
+        scrollLetra.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int extra = (int) ((b - t) * 0.6f);
+            if (contLetra != null && contLetra.getPaddingBottom() != extra) {
+                contLetra.setPadding(contLetra.getPaddingLeft(), contLetra.getPaddingTop(),
+                        contLetra.getPaddingRight(), extra);
+            }
+        });
         contLetra = findViewById(R.id.contLetra);
         barra = findViewById(R.id.barra);
         btnPlay = findViewById(R.id.btnPlay);
@@ -342,7 +350,7 @@ public class CancionActivity extends AppCompatActivity {
                 // Secuencia: ▶ → (suena) ⏸ → (terminó) 🔁 → (suena) ⏸ 🔁 … hasta elegir otro verso
                 play.setText(suena ? "⏸" : "▶");
                 play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
-                play.setVisibility(!versoOido || suena ? View.VISIBLE : View.GONE);
+                play.setVisibility(!versoOido || suena || pausadoEnSegmento() ? View.VISIBLE : View.GONE);
                 rep.setText("🔁");
                 rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
                 rep.setVisibility(versoOido ? View.VISIBLE : View.GONE);
@@ -356,6 +364,10 @@ public class CancionActivity extends AppCompatActivity {
         if (mp.isPlaying() || inicioDiferido != null) {
             if (repetir) btnRepetir.setChecked(false);
             pausar();
+            return;
+        }
+        if (pausadoEnSegmento()) { // continúa desde donde quedó (misma palabra)
+            reproducir();
             return;
         }
         if (fragIni >= 0) {
@@ -377,6 +389,18 @@ public class CancionActivity extends AppCompatActivity {
         if (!preparado) return;
         if (fragIni >= 0 ? !listoSel() : !completo(lineaSel >= 0 ? lineaSel : lineaActual)) return;
         sonarRango(desdeSel(), hastaSel(), this::versoTerminado);
+    }
+
+    /** Otro verso o fragmento: ciclo nuevo (▶) y se olvida la pausa pendiente. */
+    private void reiniciarCiclo() {
+        versoOido = false;
+        segmentoFin = -1;
+        alFinSegmento = null;
+    }
+
+    /** Se pausó a mitad del verso/fragmento: ▶ continúa desde ahí. */
+    private boolean pausadoEnSegmento() {
+        return !reproduciendo() && segmentoFin >= 0 && alFinSegmento != null;
     }
 
     private void versoTerminado() {
@@ -420,7 +444,7 @@ public class CancionActivity extends AppCompatActivity {
             fragFin = Math.max(lineaSel, i);
             Toast.makeText(this, getString(R.string.can_fragmento, fragIni + 1, fragFin + 1), Toast.LENGTH_SHORT).show();
         }
-        versoOido = false;
+        reiniciarCiclo();
         pintar(antes);
         pintarTodo();
         actualizarControlesVerso();
@@ -539,7 +563,7 @@ public class CancionActivity extends AppCompatActivity {
                 if (fragIni >= 0 && !enFragmento(i)) quitarFragmento();
                 lineaSel = i;
                 if (ancla() != anclaAntes) { // otro verso: el ciclo ▶ → ⏸ → 🔁 empieza de nuevo
-                    versoOido = false;
+                    reiniciarCiclo();
                     if (reproduciendo()) pausar();
                 }
                 elegirPalabra(i, offset);
@@ -583,7 +607,7 @@ public class CancionActivity extends AppCompatActivity {
         paso = p;
         palIni = palFin = -1;
         fragIni = fragFin = -1;
-        versoOido = false;
+        reiniciarCiclo();
         if (paso == 3 && repetir) btnRepetir.setChecked(false); // en Versos 🔁 es "volver a escuchar"
         if (paso == 3 && preparado && mp.isPlaying()) pausar();
         if (paso == 4) revelada = new boolean[lineas.size()];
@@ -777,6 +801,8 @@ public class CancionActivity extends AppCompatActivity {
             if (alTerminar != null) alTerminar.run();
         };
         arrancarEn(desde);
+        int primero = lineaEn(desde + 1);
+        if (primero >= 0 && paso != 1) desplazarA(primero);
     }
 
     private void desplazarA(int i) {
@@ -938,7 +964,7 @@ public class CancionActivity extends AppCompatActivity {
             return;
         }
         quitarFragmento();
-        versoOido = false;
+        reiniciarCiclo();
         int base = lineaSel >= 0 && (paso == 3 || paso == 5) ? lineaSel : lineaActual;
         if (base < 0) base = dir > 0 ? -1 : 1;
         int i = Math.max(0, Math.min(lineas.size() - 1, base + dir));
@@ -1221,7 +1247,7 @@ public class CancionActivity extends AppCompatActivity {
         lineaRepetir = -1;
         fijarRepeticion(-1, -1);
         quitarFragmento();
-        versoOido = false;
+        reiniciarCiclo();
         btnRepetir.setChecked(false);
         segmentoFin = -1;
         alFinSegmento = null;
