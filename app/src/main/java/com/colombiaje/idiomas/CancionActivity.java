@@ -59,6 +59,7 @@ public class CancionActivity extends AppCompatActivity {
     private final List<TextView> vistas = new ArrayList<>();
     private final List<View> controlesVerso = new ArrayList<>(); // ▶ 🔁 junto al verso elegido (Versos)
     private static final long PAUSA_ANTES_MS = 1000; // silencio para alistarse antes del verso
+    private static final long COLA_MS = 800;         // al final, para que no corte la última palabra
     private Runnable inicioDiferido;
     private boolean sinc;           // todos los versos tienen tiempo
     // Marcar un verso ahí mismo (dos toques: al empezar y al terminar)
@@ -795,7 +796,7 @@ public class CancionActivity extends AppCompatActivity {
         if (!preparado || desde < 0) return;
         boolean rep = repetir;
         repetir = false; // el segmento manda
-        segmentoFin = hasta;
+        segmentoFin = hasta + COLA_MS; // deja terminar la última palabra
         alFinSegmento = () -> {
             repetir = rep;
             if (alTerminar != null) alTerminar.run();
@@ -808,8 +809,13 @@ public class CancionActivity extends AppCompatActivity {
     private void desplazarA(int i) {
         if (i < 0 || i >= vistas.size()) return;
         View v = vistas.get(i);
-        scrollLetra.post(() -> scrollLetra.smoothScrollTo(0,
-                Math.max(0, v.getTop() - scrollLetra.getHeight() / 3)));
+        // El verso va dentro de su fila (con ▶ 🔁): la posición se mide desde la letra, no desde la fila
+        scrollLetra.post(() -> {
+            int top = v.getTop();
+            View p = (View) v.getParent();
+            if (p != contLetra && p != null) top += p.getTop();
+            scrollLetra.smoothScrollTo(0, Math.max(0, top - scrollLetra.getHeight() / 3));
+        });
     }
 
     private static String reloj(long ms) {
