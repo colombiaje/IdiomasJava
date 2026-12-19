@@ -64,6 +64,7 @@ public class CancionActivity extends AppCompatActivity {
     private long msAntes = -1, finAntes = -1;
     private static final int TRAS_REPETIR = 0, TRAS_CANTAR = 1, TRAS_SONAR = 2;
     private int trasMarcar = TRAS_REPETIR;
+    private long marcadoEn = 0; // el toque que inicia el marcado no cuenta como "al empezar"
     private android.content.res.ColorStateList tintRepetir;
     private boolean[] revelada;     // paso 4
 
@@ -991,6 +992,7 @@ public class CancionActivity extends AppCompatActivity {
         lineaSel = i;
         lineaMarca = i;
         trasMarcar = despues;
+        marcadoEn = android.os.SystemClock.uptimeMillis();
         marcando = l.ms >= 0 ? 2 : 1;
         long desde = l.ms >= 0 ? l.ms - 1500 : estimarInicio(i) - 4000;
         mp.seekTo((int) Math.max(0, desde));
@@ -1041,6 +1043,8 @@ public class CancionActivity extends AppCompatActivity {
 
     private void marcarToque() {
         if (marcando == 0 || !preparado) return;
+        // El mismo toque que abrió el marcado llega aquí también: se ignora (y un doble toque)
+        if (android.os.SystemClock.uptimeMillis() - marcadoEn < 700) return;
         Canciones.Linea l = lineas.get(lineaMarca);
         long t = Math.max(0, mp.getCurrentPosition() - (long) (REACCION_MS * velocidad));
         if (marcando == 1) {

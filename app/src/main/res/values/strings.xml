@@ -260,6 +260,9 @@
     <string name="can_sinc_listo">Listo · toca Guardar</string>
     <string name="can_sinc_deshacer">↶ Deshacer</string>
     <string name="can_sinc_guardar">Guardar</string>
+    <string name="can_borrar_tiempos">Borrar tiempos</string>
+    <string name="can_borrar_tiempos_conf">¿Borrar los tiempos de «%1$s»? La letra queda igual y cada verso se vuelve a marcar al repetirlo.</string>
+    <string name="can_tiempos_borrados">Tiempos borrados</string>
     <string name="can_sinc_guardado">Letra sincronizada</string>
     <string-array name="can_pasos">
         <item>paso 1 · sin letra</item>
@@ -278,6 +281,7 @@
     <string-array name="can_opciones">
         <item>Renombrar</item>
         <item>Cambiar la letra</item>
+        <item>Borrar tiempos</item>
         <item>Volver a elegir el audio</item>
         <item>Quitar</item>
     </string-array>

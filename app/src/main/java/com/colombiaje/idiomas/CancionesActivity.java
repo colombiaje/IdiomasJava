@@ -143,7 +143,8 @@ public class CancionesActivity extends AppCompatActivity {
                     idDestino = k.id;
                     if (i == 0) renombrar(k);
                     else if (i == 1) pedirLetra();
-                    else if (i == 2) elegirAudio.launch(new String[]{"audio/*"});
+                    else if (i == 2) borrarTiempos(k);
+                    else if (i == 3) elegirAudio.launch(new String[]{"audio/*"});
                     else confirmarQuitar(k);
                 }).show();
     }
@@ -160,6 +161,24 @@ public class CancionesActivity extends AppCompatActivity {
                     if (t.isEmpty()) return;
                     k.titulo = t;
                     Canciones.actualizar(this, k);
+                    mostrarLista();
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** Deja la letra igual pero sin tiempos (los versos se vuelven a marcar al repetirlos). */
+    private void borrarTiempos(Canciones.Cancion k) {
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.can_borrar_tiempos_conf, k.titulo))
+                .setPositiveButton(R.string.can_borrar_tiempos, (d, w) -> {
+                    java.util.List<Canciones.Linea> l = Canciones.analizar(Canciones.letra(this, k.id));
+                    for (Canciones.Linea x : l) {
+                        x.ms = -1;
+                        x.fin = -1;
+                    }
+                    Canciones.guardarLetra(this, k, Canciones.aLrc(l));
+                    Canciones.actualizar(this, k);
+                    Toast.makeText(this, R.string.can_tiempos_borrados, Toast.LENGTH_SHORT).show();
                     mostrarLista();
                 })
                 .setNegativeButton(android.R.string.cancel, null).show();
