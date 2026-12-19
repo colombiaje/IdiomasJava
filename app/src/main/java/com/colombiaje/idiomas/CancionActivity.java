@@ -86,7 +86,8 @@ public class CancionActivity extends AppCompatActivity {
     private long repDesde = -1, repHasta = -1; // lo que repite 🔁 (verso o fragmento)
     private int fragIni = -1, fragFin = -1;      // fragmento de versos (pulsación larga)
     private boolean versoOido = false;           // ya sonó con ▶: queda solo 🔁
-    private long segmentoFin = -1;  // detener al llegar (Escuchar / Comparar)
+    private long segmentoFin = -1;
+    private long segmentoHasta = -1; // fin real del verso/fragmento (sin la cola de 0,8 s)  // detener al llegar (Escuchar / Comparar)
     private Runnable alFinSegmento;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -396,6 +397,7 @@ public class CancionActivity extends AppCompatActivity {
     private void reiniciarCiclo() {
         versoOido = false;
         segmentoFin = -1;
+        segmentoHasta = -1;
         alFinSegmento = null;
     }
 
@@ -768,7 +770,9 @@ public class CancionActivity extends AppCompatActivity {
             arrancarEn(repDesde);
             pos = repDesde;
         }
-        int idx = lineaEn(pos);
+        // Durante la cola del final, el resaltado no pasa al verso siguiente
+        long posVista = segmentoFin >= 0 && segmentoHasta > 0 ? Math.min(pos, segmentoHasta - 1) : pos;
+        int idx = lineaEn(posVista);
         if (idx != lineaActual) {
             int antes = lineaActual;
             lineaActual = idx;
@@ -780,6 +784,7 @@ public class CancionActivity extends AppCompatActivity {
 
     private void terminarSegmento() {
         segmentoFin = -1;
+        segmentoHasta = -1;
         Runnable r = alFinSegmento;
         alFinSegmento = null;
         if (r != null) r.run();
@@ -797,6 +802,7 @@ public class CancionActivity extends AppCompatActivity {
         boolean rep = repetir;
         repetir = false; // el segmento manda
         segmentoFin = hasta + COLA_MS; // deja terminar la última palabra
+        segmentoHasta = hasta;
         alFinSegmento = () -> {
             repetir = rep;
             if (alTerminar != null) alTerminar.run();
