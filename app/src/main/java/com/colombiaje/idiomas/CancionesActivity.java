@@ -53,7 +53,13 @@ public class CancionesActivity extends AppCompatActivity {
         findViewById(R.id.btnVolver).setOnClickListener(v -> finish());
         findViewById(R.id.btnAgregarCancion).setOnClickListener(v -> {
             idDestino = null;
-            elegirAudio.launch(new String[]{"audio/*"});
+            // El selector de Android no dice para qué es: se avisa que primero va el AUDIO
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.can_paso1_titulo)
+                    .setMessage(R.string.can_paso1_msg)
+                    .setPositiveButton(R.string.can_elegir_audio, (d, w) ->
+                            elegirAudio.launch(new String[]{"audio/*"}))
+                    .setNegativeButton(android.R.string.cancel, null).show();
         });
     }
 
@@ -222,14 +228,86 @@ public class CancionesActivity extends AppCompatActivity {
 
     /** Letra: elegir un archivo LRC/TXT o pegar el texto. */
     private void pedirLetra() {
+        String titulo = tituloDestino();
+        boolean nueva = idDestino == null && audioNuevo != null;
         new AlertDialog.Builder(this)
-                .setTitle(R.string.can_letra_titulo)
-                .setMessage(R.string.can_letra_msg)
-                .setPositiveButton(R.string.can_letra_archivo, (d, w) ->
-                        elegirLetra.launch(new String[]{"text/*", "application/octet-stream", "*/*"}))
-                .setNeutralButton(R.string.can_letra_pegar, (d, w) -> pegarLetra())
+                .setTitle(getString(nueva ? R.string.can_letra_titulo_nueva : R.string.can_letra_titulo_de, titulo))
+                .setItems(getResources().getStringArray(R.array.can_letra_opciones), (d, i) -> {
+                    if (i == 0) buscarLrclib(titulo);
+                    else if (i == 1) elegirLetra.launch(new String[]{"text/*", "application/octet-stream", "*/*"});
+                    else pegarLetra();
+                })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cancelarNueva())
                 .setOnCancelListener(d -> cancelarNueva())
+                .show();
+    }
+
+    private String tituloDestino() {
+        if (idDestino != null) {
+            Canciones.Cancion k = Canciones.obtener(this, idDestino);
+            if (k != null) return k.titulo;
+        }
+        return tituloNuevo == null ? "" : tituloNuevo;
+    }
+
+    // ---------- LRCLIB ----------
+
+    private void buscarLrclib(String sugerido) {
+        EditText et = new EditText(this);
+        et.setSingleLine(true);
+        et.setText(sugerido.replace('.', ' ').replace('_', ' ').replaceAll("\\s+", " ").trim());
+        et.setSelectAllOnFocus(true);
+        et.setHint(R.string.can_buscar_hint);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.can_buscar_titulo)
+                .setView(conMargen(et))
+                .setPositiveButton(R.string.can_buscar, (d, w) -> {
+                    String q = et.getText().toString().trim();
+                    if (q.isEmpty()) {
+                        pedirLetra();
+                        return;
+                    }
+                    Toast.makeText(this, R.string.can_buscando, Toast.LENGTH_SHORT).show();
+                    new Thread(() -> {
+                        List<Lrclib.Resultado> r = null;
+                        try {
+                            r = Lrclib.buscar(q);
+                        } catch (Exception ignored) { }
+                        final List<Lrclib.Resultado> res = r;
+                        runOnUiThread(() -> {
+                            if (isFinishing()) return;
+                            mostrarResultados(q, res);
+                        });
+                    }).start();
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> pedirLetra())
+                .setOnCancelListener(d -> pedirLetra())
+                .show();
+    }
+
+    private void mostrarResultados(String q, List<Lrclib.Resultado> res) {
+        if (res == null) {
+            Toast.makeText(this, R.string.can_sin_red, Toast.LENGTH_LONG).show();
+            pedirLetra();
+            return;
+        }
+        if (res.isEmpty()) {
+            Toast.makeText(this, R.string.can_sin_resultados, Toast.LENGTH_LONG).show();
+            buscarLrclib(q);
+            return;
+        }
+        String[] items = new String[res.size()];
+        for (int i = 0; i < res.size(); i++) {
+            Lrclib.Resultado r = res.get(i);
+            items[i] = (r.sincronizada != null ? "✓ LRC · " : getString(R.string.can_solo_texto) + " · ")
+                    + r.pista + " — " + r.artista
+                    + (r.duracion > 0 ? String.format(java.util.Locale.ROOT, " · %d:%02d", r.duracion / 60, r.duracion % 60) : "");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.can_resultados)
+                .setItems(items, (d, i) -> usarLetra(res.get(i).letra()))
+                .setNegativeButton(android.R.string.cancel, (d, w) -> buscarLrclib(q))
+                .setOnCancelListener(d -> buscarLrclib(q))
                 .show();
     }
 
@@ -249,11 +327,17 @@ public class CancionesActivity extends AppCompatActivity {
             cancelarNueva();
             return;
         }
+        String tipo = getContentResolver().getType(uri);
+        if (tipo != null && (tipo.startsWith("audio/") || tipo.startsWith("video/"))) {
+            Toast.makeText(this, R.string.can_letra_es_audio, Toast.LENGTH_LONG).show();
+            pedirLetra(); // vuelve a pedir la letra sin perder el audio elegido
+            return;
+        }
         try {
             usarLetra(Canciones.leerUri(this, uri));
         } catch (Exception e) {
             Toast.makeText(this, R.string.can_letra_error, Toast.LENGTH_LONG).show();
-            cancelarNueva();
+            pedirLetra();
         }
     }
 

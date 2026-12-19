@@ -262,6 +262,27 @@
     <string name="can_sinc_deshacer">↶ Deshacer</string>
     <string name="can_sinc_guardar">Guardar</string>
     <string name="can_borrar_tiempos">Borrar tiempos</string>
+    <string name="can_paso1_titulo">Paso 1 de 2 · Audio</string>
+    <string name="can_paso1_msg">Elige el archivo de AUDIO de la canción (MP3, M4A…). Después eliges la letra.</string>
+    <string name="can_elegir_audio">Elegir audio</string>
+    <string name="can_letra_titulo_nueva">Paso 2 de 2 · Letra de «%1$s»</string>
+    <string name="can_letra_titulo_de">Letra de «%1$s»</string>
+    <string name="can_letra_es_audio">Ese archivo es de audio. Aquí va la letra: LRC o TXT.</string>
+    <string name="can_buscar_titulo">Buscar la letra en LRCLIB</string>
+    <string name="can_buscar_hint">Título y artista</string>
+    <string name="can_buscar">Buscar</string>
+    <string name="can_buscando">Buscando…</string>
+    <string name="can_sin_resultados">No encontré esa canción en LRCLIB. Prueba con otro nombre (título y artista).</string>
+    <string name="can_sin_red">No se pudo conectar con LRCLIB. Revisa el internet.</string>
+    <string name="can_resultados">Elige la versión (✓ LRC = sincronizada)</string>
+    <string name="can_solo_texto">solo texto</string>
+    <string name="can_fragmento">Fragmento: versos %1$d a %2$d</string>
+    <string name="can_fragmento_sin_tiempo">Para sonar el fragmento, el primer y el último verso necesitan tiempo.</string>
+    <string-array name="can_letra_opciones">
+        <item>🔎 Buscar en LRCLIB (sincronizada)</item>
+        <item>📄 Elegir archivo (LRC o TXT)</item>
+        <item>📋 Pegar texto</item>
+    </string-array>
     <string name="can_borrar_tiempos_conf">¿Borrar los tiempos de «%1$s»? La letra queda igual y cada verso se vuelve a marcar al repetirlo.</string>
     <string name="can_tiempos_borrados">Tiempos borrados</string>
     <string name="can_sinc_guardado">Letra sincronizada</string>
@@ -275,7 +296,7 @@
     <string-array name="can_guias">
         <item>Escucha sin letra: atiende al sonido.</item>
         <item>Escucha leyendo: el verso que suena se resalta. Tocar un verso salta a él.</item>
-        <item>Toca una palabra para su significado; 🔁 repite el verso elegido. Guarda palabras o versos para el repaso.</item>
+        <item>Toca un verso: ▶ lo suena, 🔁 lo repite, y una palabra muestra su significado. Mantén pulsado otro verso para un fragmento.</item>
         <item>La letra está oculta: escucha y reconoce. Toca un verso para descubrirlo.</item>
         <item>Canta: elige un verso, óyelo, grábate y compárate.</item>
     </string-array>

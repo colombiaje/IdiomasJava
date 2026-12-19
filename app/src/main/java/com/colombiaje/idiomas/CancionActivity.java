@@ -82,6 +82,9 @@ public class CancionActivity extends AppCompatActivity {
     private float velocidad = 1f;
     private boolean repetir = false;
     private int lineaRepetir = -1;
+    private long repDesde = -1, repHasta = -1; // lo que repite 🔁 (verso o fragmento)
+    private int fragIni = -1, fragFin = -1;      // fragmento de versos (pulsación larga)
+    private boolean versoOido = false;           // ya sonó con ▶: queda solo 🔁
     private long segmentoFin = -1;  // detener al llegar (Escuchar / Comparar)
     private Runnable alFinSegmento;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -269,6 +272,11 @@ public class CancionActivity extends AppCompatActivity {
                 return false;
             });
             tv.setOnClickListener(v -> tocarLinea(idx, tv.getOffsetForPosition(toque[0], toque[1])));
+            tv.setOnLongClickListener(v -> {
+                if (paso != 3 || sincronizando || marcando > 0) return false;
+                fijarFragmento(idx);
+                return true;
+            });
 
             LinearLayout fila = new LinearLayout(this);
             fila.setOrientation(LinearLayout.HORIZONTAL);
@@ -318,7 +326,7 @@ public class CancionActivity extends AppCompatActivity {
         boolean suena = preparado && mp != null && (mp.isPlaying() || inicioDiferido != null);
         for (int i = 0; i < controlesVerso.size(); i++) {
             LinearLayout c = (LinearLayout) controlesVerso.get(i);
-            boolean ver = paso == 3 && !sincronizando && i == (marcando > 0 ? lineaMarca : lineaSel);
+            boolean ver = paso == 3 && !sincronizando && i == (marcando > 0 ? lineaMarca : ancla());
             c.setVisibility(ver ? View.VISIBLE : View.GONE);
             if (!ver) continue;
             Button play = (Button) c.getChildAt(0), rep = (Button) c.getChildAt(1);
@@ -327,10 +335,13 @@ public class CancionActivity extends AppCompatActivity {
                 play.setText("⏱");
                 play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(durazno));
                 rep.setText("✕");
+                play.setVisibility(View.VISIBLE);
                 rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
             } else {
                 play.setText(suena && !repetir ? "⏸" : "▶");
                 play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+                // Ya sonó una vez: queda solo 🔁 hasta que se elija otro verso
+                play.setVisibility(versoOido && !suena && !repetir ? View.GONE : View.VISIBLE);
                 rep.setText("🔁");
                 rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                         repetir ? durazno : 0x00000000));
@@ -346,10 +357,80 @@ public class CancionActivity extends AppCompatActivity {
             pausar();
             return;
         }
+        if (fragIni >= 0) {
+            if (!listoSel()) {
+                Toast.makeText(this, R.string.can_fragmento_sin_tiempo, Toast.LENGTH_LONG).show();
+                return;
+            }
+            sonarRango(desdeSel(), hastaSel(), this::versoTerminado);
+            return;
+        }
         int obj = lineaSel >= 0 ? lineaSel : lineaActual;
         if (obj < 0) return;
-        if (completo(obj)) sonarLinea(obj, null);
+        if (completo(obj)) sonarLinea(obj, this::versoTerminado);
         else iniciarMarcado(obj, TRAS_SONAR, false);
+    }
+
+    private void versoTerminado() {
+        versoOido = true;
+        actualizarControlesVerso();
+    }
+
+    /** Verso donde van ▶ y 🔁: el primero del fragmento, o el elegido. */
+    private int ancla() {
+        return fragIni >= 0 ? fragIni : lineaSel;
+    }
+
+    private boolean enFragmento(int i) {
+        return fragIni >= 0 && i >= fragIni && i <= fragFin;
+    }
+
+    private boolean listoSel() {
+        if (fragIni >= 0) return completo(fragIni) && completo(fragFin);
+        int i = lineaSel >= 0 ? lineaSel : lineaActual;
+        return completo(i);
+    }
+
+    private long desdeSel() {
+        return inicioDe(fragIni >= 0 ? fragIni : (lineaSel >= 0 ? lineaSel : lineaActual));
+    }
+
+    private long hastaSel() {
+        return finDe(fragIni >= 0 ? fragFin : (lineaSel >= 0 ? lineaSel : lineaActual));
+    }
+
+    /** Pulsación larga: del verso elegido hasta este (o al revés) queda un fragmento. */
+    private void fijarFragmento(int i) {
+        if (repetir) btnRepetir.setChecked(false);
+        pausar();
+        int antes = lineaSel;
+        if (lineaSel < 0 || lineaSel == i) {
+            fragIni = fragFin = -1;
+            lineaSel = i;
+        } else {
+            fragIni = Math.min(lineaSel, i);
+            fragFin = Math.max(lineaSel, i);
+            Toast.makeText(this, getString(R.string.can_fragmento, fragIni + 1, fragFin + 1), Toast.LENGTH_SHORT).show();
+        }
+        versoOido = false;
+        pintar(antes);
+        pintarTodo();
+        actualizarControlesVerso();
+    }
+
+    private void quitarFragmento() {
+        if (fragIni < 0) return;
+        fragIni = fragFin = -1;
+        pintarTodo();
+    }
+
+    private void fijarRepeticion(long desde, long hasta) {
+        repDesde = desde;
+        repHasta = hasta;
+    }
+
+    private boolean reproduciendo() {
+        return preparado && mp != null && (mp.isPlaying() || inicioDiferido != null);
     }
 
     /** Va al inicio exacto del verso, deja 1 s de silencio y empieza a sonar. */
@@ -397,7 +478,9 @@ public class CancionActivity extends AppCompatActivity {
             suena = false;
             siguienteSinc = i == sincIdx;
         } else {
-            suena = i == lineaActual;
+            // En Versos el verso que suena solo se resalta mientras suena (al terminar,
+            // el audio queda en el inicio del siguiente y parecía que cambiaba la selección)
+            suena = i == lineaActual && (paso != 3 || reproduciendo());
         }
         if (marcando > 0 && i == lineaMarca) {
             tv.setBackgroundColor(getColor(R.color.practica_panel));
@@ -411,7 +494,7 @@ public class CancionActivity extends AppCompatActivity {
             tv.setBackgroundColor(getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde));
             tv.setTypeface(null, Typeface.BOLD);
             tv.setTextColor(getColor(R.color.encabezado_fondo));
-        } else if (!sincronizando && i == lineaSel && (paso == 3 || paso == 5)) {
+        } else if (!sincronizando && (i == lineaSel || enFragmento(i)) && (paso == 3 || paso == 5)) {
             tv.setBackgroundColor(getColor(R.color.titulo_fondo));
             tv.setTypeface(null, Typeface.NORMAL);
             tv.setTextColor(getColor(R.color.texto_lectura));
@@ -444,11 +527,18 @@ public class CancionActivity extends AppCompatActivity {
         int antes = lineaSel;
         switch (paso) {
             case 3:
+                if (fragIni >= 0 && !enFragmento(i)) quitarFragmento();
+                if (i != antes) versoOido = false;
                 lineaSel = i;
                 elegirPalabra(i, offset);
-                if (repetir) {
-                    lineaRepetir = i;
-                    arrancarEn(inicioDe(i));
+                if (repetir && fragIni < 0) {
+                    if (completo(i)) {
+                        lineaRepetir = i;
+                        fijarRepeticion(inicioDe(i), finDe(i));
+                        arrancarEn(repDesde);
+                    } else {
+                        btnRepetir.setChecked(false);
+                    }
                 }
                 break;
             case 4:
@@ -461,7 +551,10 @@ public class CancionActivity extends AppCompatActivity {
                 break;
             default: // 2
                 lineaSel = i;
-                if (repetir) lineaRepetir = i;
+                if (repetir && completo(i)) {
+                    lineaRepetir = i;
+                    fijarRepeticion(inicioDe(i), finDe(i));
+                }
                 irALinea(i);
         }
         if (antes >= 0 && antes != i) pintar(antes);
@@ -477,6 +570,8 @@ public class CancionActivity extends AppCompatActivity {
         if (grabadora.grabando()) terminarGrabacion();
         paso = p;
         palIni = palFin = -1;
+        fragIni = fragFin = -1;
+        versoOido = false;
         if (paso == 3 && !repetir && preparado && mp.isPlaying()) pausar();
         if (paso == 4) revelada = new boolean[lineas.size()];
         aplicarPaso();
@@ -528,8 +623,8 @@ public class CancionActivity extends AppCompatActivity {
                 h.post(tick);
             });
             mp.setOnCompletionListener(m -> {
-                if (repetir && completo(lineaRepetir)) {
-                    arrancarEn(lineas.get(lineaRepetir).ms);
+                if (repetir && repDesde >= 0) {
+                    arrancarEn(repDesde);
                     return;
                 }
                 btnPlay.setText("▶");
@@ -556,6 +651,7 @@ public class CancionActivity extends AppCompatActivity {
         mp.start();
         aplicarVelocidad();
         btnPlay.setText("⏸");
+        pintar(lineaActual);
         actualizarControlesVerso();
     }
 
@@ -564,6 +660,7 @@ public class CancionActivity extends AppCompatActivity {
         cancelarInicio();
         if (mp.isPlaying()) mp.pause();
         btnPlay.setText("▶");
+        pintar(lineaActual);
         actualizarControlesVerso();
     }
 
@@ -628,10 +725,10 @@ public class CancionActivity extends AppCompatActivity {
             terminarSegmento();
             return;
         }
-        if (marcando == 0 && repetir && completo(lineaRepetir) && mp.isPlaying()
-                && (pos >= finDe(lineaRepetir) || pos < inicioDe(lineaRepetir) - 1000)) {
-            arrancarEn(inicioDe(lineaRepetir));
-            pos = inicioDe(lineaRepetir);
+        if (marcando == 0 && repetir && repDesde >= 0 && mp.isPlaying()
+                && (pos >= repHasta || pos < repDesde - 1000)) {
+            arrancarEn(repDesde);
+            pos = repDesde;
         }
         int idx = lineaEn(pos);
         if (idx != lineaActual) {
@@ -653,14 +750,20 @@ public class CancionActivity extends AppCompatActivity {
     /** Suena la línea i y se detiene al terminarla. */
     private void sonarLinea(int i, Runnable alTerminar) {
         if (!preparado || !completo(i)) return;
+        sonarRango(inicioDe(i), finDe(i), alTerminar);
+    }
+
+    /** Suena de desde a hasta (verso o fragmento) y se detiene. */
+    private void sonarRango(long desde, long hasta, Runnable alTerminar) {
+        if (!preparado || desde < 0) return;
         boolean rep = repetir;
         repetir = false; // el segmento manda
-        segmentoFin = finDe(i);
+        segmentoFin = hasta;
         alFinSegmento = () -> {
             repetir = rep;
             if (alTerminar != null) alTerminar.run();
         };
-        arrancarEn(inicioDe(i));
+        arrancarEn(desde);
     }
 
     private void desplazarA(int i) {
@@ -701,7 +804,12 @@ public class CancionActivity extends AppCompatActivity {
         findViewById(R.id.btnSiguiente).setOnClickListener(v -> saltar(1));
         btnRepetir.addOnCheckedChangeListener((b, marcado) -> {
             if (marcado == repetir) return;
-            if (marcado) {
+            if (marcado && fragIni >= 0 && !listoSel()) {
+                b.setChecked(false);
+                Toast.makeText(this, R.string.can_fragmento_sin_tiempo, Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (marcado && fragIni < 0) {
                 int obj = lineaSel >= 0 ? lineaSel : lineaActual;
                 if (obj < 0) {
                     b.setChecked(false);
@@ -716,12 +824,14 @@ public class CancionActivity extends AppCompatActivity {
             }
             repetir = marcado;
             if (repetir) {
-                lineaRepetir = lineaSel >= 0 ? lineaSel : lineaActual;
+                lineaRepetir = fragIni >= 0 ? fragIni : (lineaSel >= 0 ? lineaSel : lineaActual);
+                fijarRepeticion(desdeSel(), hastaSel());
                 segmentoFin = -1;
                 alFinSegmento = null;
-                arrancarEn(inicioDe(lineaRepetir));
+                arrancarEn(repDesde);
             } else {
                 lineaRepetir = -1;
+                fijarRepeticion(-1, -1);
                 if (paso == 3) pausar();
             }
             actualizarControlesVerso();
@@ -814,6 +924,8 @@ public class CancionActivity extends AppCompatActivity {
             actualizarPosicion();
             return;
         }
+        quitarFragmento();
+        versoOido = false;
         int base = lineaSel >= 0 && (paso == 3 || paso == 5) ? lineaSel : lineaActual;
         if (base < 0) base = dir > 0 ? -1 : 1;
         int i = Math.max(0, Math.min(lineas.size() - 1, base + dir));
@@ -828,7 +940,10 @@ public class CancionActivity extends AppCompatActivity {
                 actualizarBotonesGuardar();
             }
         }
-        if (repetir) lineaRepetir = i;
+        if (repetir && completo(i)) {
+            lineaRepetir = i;
+            fijarRepeticion(inicioDe(i), finDe(i));
+        }
         boolean sonaba = mp.isPlaying() || inicioDiferido != null;
         irALinea(i);
         if (paso == 3 && !repetir && sonaba) { // en Versos suena solo el verso elegido
@@ -1094,6 +1209,9 @@ public class CancionActivity extends AppCompatActivity {
         if (marcando > 0) cancelarMarcado();
         repetir = false;
         lineaRepetir = -1;
+        fijarRepeticion(-1, -1);
+        quitarFragmento();
+        versoOido = false;
         btnRepetir.setChecked(false);
         segmentoFin = -1;
         alFinSegmento = null;
@@ -1190,7 +1308,7 @@ public class CancionActivity extends AppCompatActivity {
         if (trasMarcar == TRAS_REPETIR) {
             btnRepetir.setChecked(true); // empieza a repetirse
         } else if (trasMarcar == TRAS_SONAR) {
-            sonarLinea(i, null);         // suena el verso una vez
+            sonarLinea(i, this::versoTerminado); // suena el verso una vez
         } else {
             pausar();
             mp.seekTo(l.ms, MediaPlayer.SEEK_CLOSEST);
