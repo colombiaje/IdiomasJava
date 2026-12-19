@@ -549,7 +549,7 @@ public class RepasoActivity extends AppCompatActivity {
             mp.setDataSource(this, Uri.parse(k.audio));
             mp.setOnPreparedListener(m -> {
                 if (mpVerso != m) return;
-                m.seekTo((int) ini);
+                m.seekTo(ini, MediaPlayer.SEEK_CLOSEST);
                 m.start();
                 h.postDelayed(this::detenerAudio, Math.max(1000, Math.min(20000, fin - ini)));
             });

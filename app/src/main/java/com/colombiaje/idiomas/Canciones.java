@@ -163,6 +163,7 @@ final class Canciones {
     }
 
     private static final Pattern TIEMPO = Pattern.compile("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
+    private static final Pattern PALABRA = Pattern.compile("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>");
     private static final Pattern META = Pattern.compile("^\\[([a-zA-Z#]+):(.*)]$");
 
     /**
@@ -198,10 +199,12 @@ final class Canciones {
                 tiempos.add(ms(m));
                 fin = m.end();
             }
-            String letra = s.substring(fin).trim();
+            // LRC "por palabra" (<mm:ss.cc> dentro del verso): se quitan esas marcas
+            String letra = PALABRA.matcher(s.substring(fin)).replaceAll("").replaceAll("\\s{2,}", " ").trim();
             if (tiempos.isEmpty()) {
+                if (letra.isEmpty()) continue;
                 todasConTiempo = false;
-                l.add(new Linea(-1, s));
+                l.add(new Linea(-1, letra));
             } else if (letra.isEmpty()) {
                 // marca vacía: fin del verso anterior
                 if (propia) {

@@ -277,8 +277,14 @@ public class CancionActivity extends AppCompatActivity {
             LinearLayout ctl = new LinearLayout(this);
             ctl.setOrientation(LinearLayout.HORIZONTAL);
             ctl.setPadding(0, 0, dp(8), 0);
-            ctl.addView(botonVerso("▶", v -> playVerso()));
-            ctl.addView(botonVerso("🔁", v -> btnRepetir.setChecked(!repetir)));
+            ctl.addView(botonVerso("▶", v -> {
+                if (marcando > 0) marcarToque();
+                else playVerso();
+            }));
+            ctl.addView(botonVerso("🔁", v -> {
+                if (marcando > 0) cancelarMarcado();
+                else btnRepetir.setChecked(!repetir);
+            }));
             ctl.setVisibility(View.GONE);
             fila.addView(ctl);
             contLetra.addView(fila);
@@ -312,13 +318,23 @@ public class CancionActivity extends AppCompatActivity {
         boolean suena = preparado && mp != null && (mp.isPlaying() || inicioDiferido != null);
         for (int i = 0; i < controlesVerso.size(); i++) {
             LinearLayout c = (LinearLayout) controlesVerso.get(i);
-            boolean ver = paso == 3 && !sincronizando && marcando == 0 && i == lineaSel;
+            boolean ver = paso == 3 && !sincronizando && i == (marcando > 0 ? lineaMarca : lineaSel);
             c.setVisibility(ver ? View.VISIBLE : View.GONE);
             if (!ver) continue;
-            ((Button) c.getChildAt(0)).setText(suena && !repetir ? "⏸" : "▶");
-            Button rep = (Button) c.getChildAt(1);
-            rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                    repetir ? getColor(R.color.practica_panel) : 0x00000000));
+            Button play = (Button) c.getChildAt(0), rep = (Button) c.getChildAt(1);
+            int durazno = getColor(R.color.practica_panel);
+            if (marcando > 0) { // ⏱ recibe los dos toques; ✕ cancela
+                play.setText("⏱");
+                play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(durazno));
+                rep.setText("✕");
+                rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+            } else {
+                play.setText(suena && !repetir ? "⏸" : "▶");
+                play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+                rep.setText("🔁");
+                rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        repetir ? durazno : 0x00000000));
+            }
         }
     }
 
@@ -341,7 +357,7 @@ public class CancionActivity extends AppCompatActivity {
         if (!preparado) return;
         cancelarInicio();
         if (mp.isPlaying()) mp.pause();
-        mp.seekTo((int) Math.max(0, ms));
+        mp.seekTo(Math.max(0, ms), MediaPlayer.SEEK_CLOSEST);
         inicioDiferido = () -> {
             inicioDiferido = null;
             reproducir();
@@ -470,14 +486,15 @@ public class CancionActivity extends AppCompatActivity {
         String[] guias = getResources().getStringArray(R.array.can_guias);
         String guia = guias[paso - 1];
         if (!sinc && paso != 1) guia += " " + getString(R.string.can_guia_sin_tiempos);
-        if (marcando > 0) guia = getString(R.string.can_marcando, lineas.get(lineaMarca).texto);
+        if (marcando > 0) guia = getString(marcando == 1 ? R.string.can_marcando : R.string.can_marcando_fin,
+                lineas.get(lineaMarca).texto);
         tvGuia.setText(guia);
         boolean sinLetra = paso == 1 && !sincronizando;
         findViewById(R.id.tvSinLetra).setVisibility(sinLetra ? View.VISIBLE : View.GONE);
         scrollLetra.setVisibility(sinLetra ? View.INVISIBLE : View.VISIBLE);
         findViewById(R.id.panelDic).setVisibility(paso == 3 && !sincronizando ? View.VISIBLE : View.GONE);
         // En Versos, ▶ y 🔁 van junto al verso; abajo solo aparecen mientras se marca
-        boolean abajo = paso != 3 || marcando > 0;
+        boolean abajo = paso != 3;
         btnPlay.setVisibility(abajo ? View.VISIBLE : View.GONE);
         btnRepetir.setVisibility(abajo ? View.VISIBLE : View.GONE);
         actualizarControlesVerso();
@@ -506,7 +523,7 @@ public class CancionActivity extends AppCompatActivity {
                 barra.setMax(m.getDuration());
                 long inicio = cancion.posMs;
                 if (lineaInicial >= 0 && lineaInicial < lineas.size() && tiene(lineaInicial)) inicio = lineas.get(lineaInicial).ms;
-                if (inicio > 0 && inicio < m.getDuration()) m.seekTo((int) inicio);
+                if (inicio > 0 && inicio < m.getDuration()) m.seekTo(inicio, MediaPlayer.SEEK_CLOSEST);
                 actualizarPosicion();
                 h.post(tick);
             });
@@ -560,7 +577,7 @@ public class CancionActivity extends AppCompatActivity {
 
     private void irALinea(int i) {
         if (!preparado || !tiene(i)) return;
-        mp.seekTo((int) lineas.get(i).ms);
+        mp.seekTo(lineas.get(i).ms, MediaPlayer.SEEK_CLOSEST);
         lineaActual = -2; // que el tick repinte
         actualizarPosicion();
     }
@@ -1176,7 +1193,7 @@ public class CancionActivity extends AppCompatActivity {
             sonarLinea(i, null);         // suena el verso una vez
         } else {
             pausar();
-            mp.seekTo((int) l.ms);
+            mp.seekTo(l.ms, MediaPlayer.SEEK_CLOSEST);
             actualizarCantar();
         }
         pintarTodo();
