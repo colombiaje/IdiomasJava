@@ -142,11 +142,21 @@ public class CancionesActivity extends AppCompatActivity {
     }
 
     private void opciones(Canciones.Cancion k) {
-        String[] op = getResources().getStringArray(R.array.can_opciones);
+        // "Borrar tiempos" no se ofrece si la letra vino en LRC: la alteraría
+        String[] todas = getResources().getStringArray(R.array.can_opciones);
+        boolean lrc = Canciones.esLrcOriginal(Canciones.letra(this, k.id));
+        java.util.List<String> op = new java.util.ArrayList<>();
+        java.util.List<Integer> accion = new java.util.ArrayList<>();
+        for (int j = 0; j < todas.length; j++) {
+            if (j == 2 && lrc) continue;
+            op.add(todas[j]);
+            accion.add(j);
+        }
         new AlertDialog.Builder(this)
                 .setTitle(k.titulo)
-                .setItems(op, (d, i) -> {
+                .setItems(op.toArray(new String[0]), (d, n) -> {
                     idDestino = k.id;
+                    int i = accion.get(n);
                     if (i == 0) renombrar(k);
                     else if (i == 1) pedirLetra();
                     else if (i == 2) borrarTiempos(k);

@@ -247,6 +247,11 @@ final class Canciones {
         return ms;
     }
 
+    /** La letra vino como LRC (sincronizada de origen): no se le borran tiempos. */
+    static boolean esLrcOriginal(String texto) {
+        return texto != null && !texto.contains(MARCA) && tieneTiempos(analizar(texto));
+    }
+
     /** Todas las líneas tienen tiempo. */
     static boolean tieneTiempos(List<Linea> l) {
         if (l.isEmpty()) return false;

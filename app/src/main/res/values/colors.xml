@@ -49,4 +49,6 @@
     <color name="rep_pendiente">#E8A33D</color>
     <color name="rep_hoy">#2F8F5B</color>
     <color name="rep_proxima">#B3B3B3</color>
+    <!-- Canciones: verso o fragmento elegido en Versos (un poco más resaltado) -->
+    <color name="verso_elegido">#CBD8EA</color>
 </resources>

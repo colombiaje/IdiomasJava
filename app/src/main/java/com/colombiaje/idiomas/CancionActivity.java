@@ -291,7 +291,7 @@ public class CancionActivity extends AppCompatActivity {
             }));
             ctl.addView(botonVerso("🔁", v -> {
                 if (marcando > 0) cancelarMarcado();
-                else btnRepetir.setChecked(!repetir);
+                else volverAEscuchar();
             }));
             ctl.setVisibility(View.GONE);
             fila.addView(ctl);
@@ -336,15 +336,16 @@ public class CancionActivity extends AppCompatActivity {
                 play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(durazno));
                 rep.setText("✕");
                 play.setVisibility(View.VISIBLE);
+                rep.setVisibility(View.VISIBLE);
                 rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
             } else {
-                play.setText(suena && !repetir ? "⏸" : "▶");
+                // Secuencia: ▶ → (suena) ⏸ → (terminó) 🔁 → (suena) ⏸ 🔁 … hasta elegir otro verso
+                play.setText(suena ? "⏸" : "▶");
                 play.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
-                // Ya sonó una vez: queda solo 🔁 hasta que se elija otro verso
-                play.setVisibility(versoOido && !suena && !repetir ? View.GONE : View.VISIBLE);
+                play.setVisibility(!versoOido || suena ? View.VISIBLE : View.GONE);
                 rep.setText("🔁");
-                rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                        repetir ? durazno : 0x00000000));
+                rep.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+                rep.setVisibility(versoOido ? View.VISIBLE : View.GONE);
             }
         }
     }
@@ -369,6 +370,13 @@ public class CancionActivity extends AppCompatActivity {
         if (obj < 0) return;
         if (completo(obj)) sonarLinea(obj, this::versoTerminado);
         else iniciarMarcado(obj, TRAS_SONAR, false);
+    }
+
+    /** 🔁: vuelve a sonar el verso (o fragmento) desde su inicio. */
+    private void volverAEscuchar() {
+        if (!preparado) return;
+        if (fragIni >= 0 ? !listoSel() : !completo(lineaSel >= 0 ? lineaSel : lineaActual)) return;
+        sonarRango(desdeSel(), hastaSel(), this::versoTerminado);
     }
 
     private void versoTerminado() {
@@ -495,7 +503,7 @@ public class CancionActivity extends AppCompatActivity {
             tv.setTypeface(null, Typeface.BOLD);
             tv.setTextColor(getColor(R.color.encabezado_fondo));
         } else if (!sincronizando && (i == lineaSel || enFragmento(i)) && (paso == 3 || paso == 5)) {
-            tv.setBackgroundColor(getColor(R.color.titulo_fondo));
+            tv.setBackgroundColor(getColor(paso == 3 ? R.color.verso_elegido : R.color.titulo_fondo));
             tv.setTypeface(null, Typeface.NORMAL);
             tv.setTextColor(getColor(R.color.texto_lectura));
         } else {
@@ -527,9 +535,13 @@ public class CancionActivity extends AppCompatActivity {
         int antes = lineaSel;
         switch (paso) {
             case 3:
+                int anclaAntes = ancla();
                 if (fragIni >= 0 && !enFragmento(i)) quitarFragmento();
-                if (i != antes) versoOido = false;
                 lineaSel = i;
+                if (ancla() != anclaAntes) { // otro verso: el ciclo ▶ → ⏸ → 🔁 empieza de nuevo
+                    versoOido = false;
+                    if (reproduciendo()) pausar();
+                }
                 elegirPalabra(i, offset);
                 if (repetir && fragIni < 0) {
                     if (completo(i)) {
@@ -572,7 +584,8 @@ public class CancionActivity extends AppCompatActivity {
         palIni = palFin = -1;
         fragIni = fragFin = -1;
         versoOido = false;
-        if (paso == 3 && !repetir && preparado && mp.isPlaying()) pausar();
+        if (paso == 3 && repetir) btnRepetir.setChecked(false); // en Versos 🔁 es "volver a escuchar"
+        if (paso == 3 && preparado && mp.isPlaying()) pausar();
         if (paso == 4) revelada = new boolean[lineas.size()];
         aplicarPaso();
     }
@@ -946,10 +959,7 @@ public class CancionActivity extends AppCompatActivity {
         }
         boolean sonaba = mp.isPlaying() || inicioDiferido != null;
         irALinea(i);
-        if (paso == 3 && !repetir && sonaba) { // en Versos suena solo el verso elegido
-            if (completo(i)) sonarLinea(i, null);
-            else pausar();
-        }
+        if (paso == 3 && sonaba) pausar(); // en Versos el nuevo verso empieza con ▶
         pintar(i);
         desplazarA(i);
         actualizarControlesVerso();
