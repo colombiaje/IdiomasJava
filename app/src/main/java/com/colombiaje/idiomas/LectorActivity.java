@@ -126,6 +126,7 @@ public class LectorActivity extends AppCompatActivity {
 
         tvPalabra = findViewById(R.id.tvPalabra);
         tvExplicacion = findViewById(R.id.tvExplicacion);
+        Sonidos.activarEnlaces(tvExplicacion); // tocar /ipa/ abre Sonidos (sin quitar la selección de texto)
         tvFuenteAudio = findViewById(R.id.tvFuenteAudio);
         // Modo inglés (método): explicación en inglés y español oculto tras un toque
         android.content.SharedPreferences prefsModo = getSharedPreferences("lector_modo", MODE_PRIVATE);
@@ -144,7 +145,7 @@ public class LectorActivity extends AppCompatActivity {
         btnVerEspanol.setOnClickListener(v -> {
             if (selParrafo < 0 || palIni < 0) return;
             String w = parrafos.get(selParrafo).substring(palIni, palFin);
-            tvExplicacion.setText(Diccionario.explicar(this, w, true, true));
+            tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, true, true)));
             btnVerEspanol.setVisibility(View.GONE);
         });
         vozHumana = new VozHumana(this);
@@ -340,7 +341,7 @@ public class LectorActivity extends AppCompatActivity {
         if (selParrafo < 0 || palIni < 0) return;
         actualizarBotonGuardar();
         String w = parrafos.get(selParrafo).substring(palIni, palFin);
-        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+        tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, modoIngles, !modoIngles)));
         actualizarBotonEspanol(w);
         scrollExplicacion.scrollTo(0, 0);
         if (Diccionario.listo() && Diccionario.necesitaConsulta(w)) {
@@ -354,7 +355,7 @@ public class LectorActivity extends AppCompatActivity {
                     if (r == Diccionario.EnLinea.SIN_RED) {
                         tvExplicacion.setText(R.string.dic_sin_red);
                     } else {
-                        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+                        tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, modoIngles, !modoIngles)));
                         actualizarBotonEspanol(w);
                     }
                     scrollExplicacion.scrollTo(0, 0);

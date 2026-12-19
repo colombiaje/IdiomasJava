@@ -417,6 +417,8 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvCancionesTotal)).setText(n > 0 ? String.valueOf(n) : "");
         findViewById(R.id.tarjetaCanciones).setOnClickListener(v ->
                 startActivity(new Intent(this, CancionesActivity.class)));
+        findViewById(R.id.tarjetaSonidos).setOnClickListener(v ->
+                startActivity(new Intent(this, SonidosActivity.class)));
     }
 
     private void abrir(String id) {

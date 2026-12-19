@@ -39,6 +39,11 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".SonidosActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".CancionesActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />

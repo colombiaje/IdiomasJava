@@ -310,4 +310,12 @@
         <item>Volver a elegir el audio</item>
         <item>Quitar</item>
     </string-array>
+    <!-- Sonidos -->
+    <string name="son_tarjeta">🔊 Sonidos del inglés</string>
+    <string name="son_titulo">Sonidos · inglés americano</string>
+    <string name="son_de_palabra">Sonidos de %1$s</string>
+    <string name="son_sonido">🔊 Sonido</string>
+    <string name="son_par">Minimal pair:  </string>
+    <string name="son_sin_sonido">Sonido aislado no disponible: suena el ejemplo.</string>
+    <string name="son_fuente">Sonidos aislados: grabaciones libres de Wikimedia Commons (tabla IPA). Ejemplos: voz humana de Wiktionary o voz de Android. Se descargan la primera vez y quedan en el equipo.</string>
 </resources>

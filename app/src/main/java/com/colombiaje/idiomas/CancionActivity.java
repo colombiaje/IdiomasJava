@@ -149,6 +149,7 @@ public class CancionActivity extends AppCompatActivity {
         tvGuia = findViewById(R.id.tvGuia);
         tvTiempo = findViewById(R.id.tvTiempo);
         tvExplicacion = findViewById(R.id.tvExplicacion);
+        Sonidos.activarEnlaces(tvExplicacion); // tocar /ipa/ abre Sonidos (sin quitar la selección de texto)
         tvCantarEstado = findViewById(R.id.tvCantarEstado);
         tvSincInfo = findViewById(R.id.tvSincInfo);
         scrollLetra = findViewById(R.id.scrollLetra);
@@ -187,7 +188,7 @@ public class CancionActivity extends AppCompatActivity {
         btnVerEspanol.setOnClickListener(v -> {
             String w = palabraElegida();
             if (w == null) return;
-            tvExplicacion.setText(Diccionario.explicar(this, w, true, true));
+            tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, true, true)));
             btnVerEspanol.setVisibility(View.GONE);
         });
         aplicarColoresModo();
@@ -1101,7 +1102,7 @@ public class CancionActivity extends AppCompatActivity {
     }
 
     private void mostrarExplicacion(String w, int linea) {
-        tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+        tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, modoIngles, !modoIngles)));
         btnVerEspanol.setVisibility(modoIngles && Diccionario.listo() && Diccionario.tieneEspanol(w)
                 ? View.VISIBLE : View.GONE);
         ((ScrollView) findViewById(R.id.scrollExplicacion)).scrollTo(0, 0);
@@ -1113,7 +1114,7 @@ public class CancionActivity extends AppCompatActivity {
                     if (isFinishing() || r == Diccionario.EnLinea.EN_CURSO) return;
                     if (lineaSel != linea || palIni != a) return; // ya tocó otra
                     if (r == Diccionario.EnLinea.SIN_RED) tvExplicacion.setText(R.string.dic_sin_red);
-                    else tvExplicacion.setText(Diccionario.explicar(this, w, modoIngles, !modoIngles));
+                    else tvExplicacion.setText(Sonidos.enlazar(this, Diccionario.explicar(this, w, modoIngles, !modoIngles)));
                 });
             }).start();
         }
