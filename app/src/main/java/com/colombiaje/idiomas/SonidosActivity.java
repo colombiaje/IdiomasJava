@@ -372,13 +372,13 @@ public class SonidosActivity extends AppCompatActivity {
     /** Verde: grabación del sonido aislado · Amarillo: se oye en un ejemplo · Gris: sin confirmar. */
     private int estadoSimbolo(Sonidos.Sonido s) {
         if (s.url() == null) return AMARILLO;
-        String e = estados.getString("s:" + s.ipa, "");
+        String e = estadoGuardado("s:" + s.ipa);
         return "ok".equals(e) ? VERDE : "falta".equals(e) ? AMARILLO : GRIS;
     }
 
     /** Verde: voz humana (Wiktionary) · Rojo claro: voz sintética · Gris: diccionario sin cargar. */
     private int estadoPalabra(String w) {
-        if ("falta".equals(estados.getString("p:" + w.toLowerCase(Locale.ROOT), ""))) return ROJO;
+        if ("falta".equals(estadoGuardado("p:" + w.toLowerCase(Locale.ROOT)))) return ROJO;
         if (!Diccionario.listo()) return GRIS;
         return Diccionario.audioDe(w) != null ? VERDE : ROJO;
     }
@@ -409,8 +409,30 @@ public class SonidosActivity extends AppCompatActivity {
         return sim + "\n" + ej;
     }
 
+    private static final long VIGENCIA_FALTA_MS = 30L * 24 * 3600 * 1000;
+
+    /** "falta" vale 30 días y solo para esta versión de la app; después se vuelve a comprobar. */
+    private String estadoGuardado(String clave) {
+        String e = estados.getString(clave, "");
+        if (!"falta".equals(e)) return e;
+        long cuando = estados.getLong(clave + "@t", 0);
+        int version = estados.getInt(clave + "@v", -1);
+        boolean vigente = System.currentTimeMillis() - cuando < VIGENCIA_FALTA_MS && version == versionApp();
+        return vigente ? e : "";
+    }
+
+    private int versionApp() {
+        try {
+            return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     private void guardarEstado(String clave, String valor, String ipa) {
-        estados.edit().putString(clave, valor).apply();
+        estados.edit().putString(clave, valor)
+                .putLong(clave + "@t", System.currentTimeMillis())
+                .putInt(clave + "@v", versionApp()).apply();
         if (ipa != null) {
             List<View> l = celdasPorIpa.get(ipa);
             Sonidos.Sonido s = Sonidos.buscar(ipa);
@@ -475,7 +497,11 @@ public class SonidosActivity extends AppCompatActivity {
             return;
         }
         voz.reproducir(audio[1], 1f, ok -> {
-            if (ok) return;
+            if (ok) {
+                String k = "p:" + w.toLowerCase(Locale.ROOT);
+                if (estados.contains(k)) guardarEstado(k, "ok", null); // mejoró: vuelve a verde
+                return;
+            }
             hablar(w);
             clasificarFallo(audio[1], "p:" + w.toLowerCase(Locale.ROOT), null);
         });
