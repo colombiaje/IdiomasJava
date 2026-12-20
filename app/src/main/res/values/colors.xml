@@ -51,4 +51,13 @@
     <color name="rep_proxima">#B3B3B3</color>
     <!-- Canciones: verso o fragmento elegido en Versos (un poco más resaltado) -->
     <color name="verso_elegido">#CBD8EA</color>
+    <!-- Sonidos: semáforo de calidad del audio (claros, para no dar a entender "no sirve") -->
+    <color name="son_verde">#E3F3E6</color>
+    <color name="son_verde_borde">#6DB283</color>
+    <color name="son_amarillo">#FFF5D6</color>
+    <color name="son_amarillo_borde">#E2BE5A</color>
+    <color name="son_rojo">#FCEBEA</color>
+    <color name="son_rojo_borde">#E8B4AF</color>
+    <color name="son_gris">#FFFFFF</color>
+    <color name="son_gris_borde">#D5DCE6</color>
 </resources>

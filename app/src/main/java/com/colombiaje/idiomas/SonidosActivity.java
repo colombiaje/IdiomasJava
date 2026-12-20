@@ -42,6 +42,12 @@ public class SonidosActivity extends AppCompatActivity {
     private boolean modoIngles;
     private LinearLayout contenido;
 
+    // Semáforo de calidad del audio (según su origen)
+    private static final int VERDE = 0, AMARILLO = 1, ROJO = 2, GRIS = 3;
+    private android.content.SharedPreferences estados; // "s:ɪ" / "p:ship" → ok | falta
+    private final java.util.Map<String, List<View>> celdasPorIpa = new java.util.HashMap<>();
+    private Runnable alCambiarEstado; // repinta la ficha abierta
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -54,6 +60,7 @@ public class SonidosActivity extends AppCompatActivity {
         contenido = findViewById(R.id.contenido);
 
         modoIngles = getSharedPreferences("lector_modo", MODE_PRIVATE).getBoolean("modo_ingles", false);
+        estados = getSharedPreferences("sonidos_estado", MODE_PRIVATE);
         voz = new VozHumana(this);
         tts = new TextToSpeech(this, s -> {
             if (s == TextToSpeech.SUCCESS) {
@@ -70,6 +77,12 @@ public class SonidosActivity extends AppCompatActivity {
         ayuda.setTextColor(getColor(R.color.modo_ingles_acento));
         ayuda.setPadding(dp(14), dp(8), dp(14), dp(2));
         contenido.addView(ayuda);
+        TextView leyenda = new TextView(this);
+        leyenda.setText(R.string.son_leyenda);
+        leyenda.setTextSize(11);
+        leyenda.setTextColor(getColor(R.color.dic_fuente));
+        leyenda.setPadding(dp(14), 0, dp(14), dp(6));
+        contenido.addView(leyenda);
         String ipa = getIntent().getStringExtra(EXTRA_IPA);
         if (ipa != null) mostrarPalabra(ipa);
         for (int g = 0; g < Sonidos.GRUPOS.length; g++) mostrarGrupo(g);
@@ -160,11 +173,10 @@ public class SonidosActivity extends AppCompatActivity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
         c.setPadding(dp(2), dp(8), dp(2), dp(8));
-        GradientDrawable fondo = new GradientDrawable();
-        fondo.setColor(0xFFFFFFFF);
-        fondo.setCornerRadius(dp(8));
-        fondo.setStroke(dp(1), getColor(R.color.titulo_fondo));
-        c.setBackground(fondo);
+        pintarCelda(c, estadoSimbolo(s));
+        List<View> l = celdasPorIpa.get(s.ipa);
+        if (l == null) celdasPorIpa.put(s.ipa, l = new java.util.ArrayList<>());
+        l.add(c);
         TextView sim = new TextView(this);
         sim.setText(s.ipa);
         sim.setTextSize(22);
@@ -231,6 +243,8 @@ public class SonidosActivity extends AppCompatActivity {
         Button btnSonido = boton(getString(R.string.son_sonido));
         btnSonido.setOnClickListener(x -> oirSonido(s));
         fila.addView(btnSonido);
+        List<Runnable> repintar = new java.util.ArrayList<>();
+        repintar.add(() -> pintarBoton(btnSonido, estadoSimbolo(s)));
         TextView nombre = new TextView(this);
         nombre.setText(s.nombre);
         nombre.setTextSize(12);
@@ -247,8 +261,15 @@ public class SonidosActivity extends AppCompatActivity {
             b.setAllCaps(false);
             b.setOnClickListener(x -> oirPalabra(Sonidos.sinMarcas(e)));
             ejemplos.addView(b);
+            repintar.add(() -> pintarBoton(b, estadoPalabra(Sonidos.sinMarcas(e))));
         }
         v.addView(ejemplos);
+        TextView nota = new TextView(this);
+        nota.setTextSize(12);
+        nota.setTextColor(getColor(R.color.texto_lectura));
+        nota.setPadding(0, dp(8), 0, 0);
+        v.addView(nota);
+        repintar.add(() -> nota.setText(valoracion(s)));
 
         if (s.parPalabra != null) {
             LinearLayout par = new LinearLayout(this);
@@ -263,10 +284,12 @@ public class SonidosActivity extends AppCompatActivity {
             a.setAllCaps(false);
             a.setOnClickListener(x -> oirPalabra(s.parPalabra));
             par.addView(a);
+            repintar.add(() -> pintarBoton(a, estadoPalabra(s.parPalabra)));
             Button b = boton(s.parOtra + "  /" + s.parIpa + "/");
             b.setAllCaps(false);
             b.setOnClickListener(x -> oirPalabra(s.parOtra));
             par.addView(b);
+            repintar.add(() -> pintarBoton(b, estadoPalabra(s.parOtra)));
             v.addView(par);
         }
 
@@ -299,7 +322,14 @@ public class SonidosActivity extends AppCompatActivity {
         v.addView(es);
 
         d.setContentView(v);
-        d.setOnDismissListener(x -> voz.detener());
+        alCambiarEstado = () -> {
+            for (Runnable r : repintar) r.run();
+        };
+        alCambiarEstado.run();
+        d.setOnDismissListener(x -> {
+            voz.detener();
+            alCambiarEstado = null;
+        });
         d.show(); // en silencio: solo suena lo que se toque dentro
     }
 
@@ -327,10 +357,114 @@ public class SonidosActivity extends AppCompatActivity {
             return;
         }
         voz.reproducir(url, 1f, ok -> {
-            if (ok) return;
+            if (ok) {
+                guardarEstado("s:" + s.ipa, "ok", s.ipa);
+                return;
+            }
             Toast.makeText(this, R.string.son_sin_sonido, Toast.LENGTH_SHORT).show();
             oirPalabra(Sonidos.sinMarcas(s.ejemplos[0]));
+            clasificarFallo(url, "s:" + s.ipa, s.ipa);
         });
+    }
+
+    // ---------- Semáforo ----------
+
+    /** Verde: grabación del sonido aislado · Amarillo: se oye en un ejemplo · Gris: sin confirmar. */
+    private int estadoSimbolo(Sonidos.Sonido s) {
+        if (s.url() == null) return AMARILLO;
+        String e = estados.getString("s:" + s.ipa, "");
+        return "ok".equals(e) ? VERDE : "falta".equals(e) ? AMARILLO : GRIS;
+    }
+
+    /** Verde: voz humana (Wiktionary) · Rojo claro: voz sintética · Gris: diccionario sin cargar. */
+    private int estadoPalabra(String w) {
+        if ("falta".equals(estados.getString("p:" + w.toLowerCase(Locale.ROOT), ""))) return ROJO;
+        if (!Diccionario.listo()) return GRIS;
+        return Diccionario.audioDe(w) != null ? VERDE : ROJO;
+    }
+
+    private String valoracion(Sonidos.Sonido s) {
+        int v = 0, r = 0, g = 0;
+        List<String> palabras = new java.util.ArrayList<>();
+        for (String e : s.ejemplos) palabras.add(Sonidos.sinMarcas(e));
+        if (s.parPalabra != null) {
+            palabras.add(s.parPalabra);
+            palabras.add(s.parOtra);
+        }
+        for (String w : palabras) {
+            int e = estadoPalabra(w);
+            if (e == VERDE) v++;
+            else if (e == ROJO) r++;
+            else g++;
+        }
+        String sim;
+        switch (estadoSimbolo(s)) {
+            case VERDE: sim = getString(R.string.son_val_alta); break;
+            case AMARILLO: sim = getString(R.string.son_val_media); break;
+            default: sim = getString(R.string.son_val_sin); break;
+        }
+        String ej = getString(R.string.son_val_ejemplos, v, palabras.size());
+        if (r > 0) ej += " " + getString(R.string.son_val_sinteticos, r);
+        if (g > 0) ej += " " + getString(R.string.son_val_pendientes, g);
+        return sim + "\n" + ej;
+    }
+
+    private void guardarEstado(String clave, String valor, String ipa) {
+        estados.edit().putString(clave, valor).apply();
+        if (ipa != null) {
+            List<View> l = celdasPorIpa.get(ipa);
+            Sonidos.Sonido s = Sonidos.buscar(ipa);
+            if (l != null && s != null) for (View c : l) pintarCelda(c, estadoSimbolo(s));
+        }
+        if (alCambiarEstado != null) alCambiarEstado.run();
+    }
+
+    /** ¿Falta la grabación (permanente) o no hubo internet (transitorio, no se guarda)? */
+    private void clasificarFallo(String url, String clave, String ipa) {
+        new Thread(() -> {
+            int codigo = -1;
+            java.net.HttpURLConnection c = null;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "Cratilo/1.0 (https://github.com/colombiaje/IdiomasJava)");
+                codigo = c.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            final int cod = codigo;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (cod == 404 || cod == 410) guardarEstado(clave, "falta", ipa);
+            });
+        }).start();
+    }
+
+    private void pintarCelda(View c, int estado) {
+        GradientDrawable f = new GradientDrawable();
+        f.setCornerRadius(dp(8));
+        f.setColor(colorFondo(estado));
+        f.setStroke(dp(1), colorBorde(estado));
+        c.setBackground(f);
+    }
+
+    private void pintarBoton(Button b, int estado) {
+        if (!(b instanceof com.google.android.material.button.MaterialButton)) return;
+        com.google.android.material.button.MaterialButton m = (com.google.android.material.button.MaterialButton) b;
+        m.setBackgroundTintList(android.content.res.ColorStateList.valueOf(colorFondo(estado)));
+        m.setStrokeColor(android.content.res.ColorStateList.valueOf(colorBorde(estado)));
+    }
+
+    private int colorFondo(int e) {
+        return getColor(e == VERDE ? R.color.son_verde : e == AMARILLO ? R.color.son_amarillo
+                : e == ROJO ? R.color.son_rojo : R.color.son_gris);
+    }
+
+    private int colorBorde(int e) {
+        return getColor(e == VERDE ? R.color.son_verde_borde : e == AMARILLO ? R.color.son_amarillo_borde
+                : e == ROJO ? R.color.son_rojo_borde : R.color.son_gris_borde);
     }
 
     /** Palabra con voz humana (Wiktionary) si existe; si no, la voz de Android. */
@@ -341,7 +475,9 @@ public class SonidosActivity extends AppCompatActivity {
             return;
         }
         voz.reproducir(audio[1], 1f, ok -> {
-            if (!ok) hablar(w);
+            if (ok) return;
+            hablar(w);
+            clasificarFallo(audio[1], "p:" + w.toLowerCase(Locale.ROOT), null);
         });
     }
 

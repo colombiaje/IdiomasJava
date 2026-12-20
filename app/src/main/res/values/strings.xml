@@ -316,6 +316,13 @@
     <string name="son_ayuda">Toque corto: oír el sonido. Toque largo: ficha con ejemplos y cómo se pronuncia.</string>
     <string name="son_de_palabra">Sonidos de %1$s</string>
     <string name="son_sonido">🔊 Sonido</string>
+    <string name="son_leyenda">Verde: grabación humana · Amarillo: se oye dentro de una palabra · Rojo claro: voz sintética (sirve de guía) · Blanco: sin confirmar (tócalo con internet)</string>
+    <string name="son_val_alta">Valoración del sonido: ★★★ alta. Grabación humana del sonido aislado (tabla IPA, Wikimedia).</string>
+    <string name="son_val_media">Valoración del sonido: ★★☆ media. No hay grabación aislada libre; el sonido se oye dentro de una palabra de ejemplo.</string>
+    <string name="son_val_sin">Valoración del sonido: sin confirmar. Toca 🔊 Sonido con internet para comprobar la grabación.</string>
+    <string name="son_val_ejemplos">Palabras: %1$d de %2$d con voz humana.</string>
+    <string name="son_val_sinteticos">%1$d con voz sintética (útil como guía, no como modelo).</string>
+    <string name="son_val_pendientes">%1$d sin confirmar.</string>
     <string name="son_par">Minimal pair:  </string>
     <string name="son_sin_sonido">Sonido aislado no disponible: suena el ejemplo.</string>
     <string name="son_fuente">Sonidos aislados: grabaciones libres de Wikimedia Commons (tabla IPA). Ejemplos: voz humana de Wiktionary o voz de Android. Se descargan la primera vez y quedan en el equipo.</string>
