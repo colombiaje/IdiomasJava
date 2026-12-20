@@ -64,6 +64,12 @@ public class SonidosActivity extends AppCompatActivity {
         });
         new Thread(() -> Diccionario.cargar(getApplicationContext())).start();
 
+        TextView ayuda = new TextView(this);
+        ayuda.setText(R.string.son_ayuda);
+        ayuda.setTextSize(12);
+        ayuda.setTextColor(getColor(R.color.modo_ingles_acento));
+        ayuda.setPadding(dp(14), dp(8), dp(14), dp(2));
+        contenido.addView(ayuda);
         String ipa = getIntent().getStringExtra(EXTRA_IPA);
         if (ipa != null) mostrarPalabra(ipa);
         for (int g = 0; g < Sonidos.GRUPOS.length; g++) mostrarGrupo(g);
@@ -116,11 +122,6 @@ public class SonidosActivity extends AppCompatActivity {
         }
         hs.addView(fila);
         contenido.addView(hs);
-        // abre de una vez el primer sonido
-        if (!partes.isEmpty()) {
-            Sonidos.Sonido primero = Sonidos.buscar(partes.get(0));
-            if (primero != null) contenido.post(() -> abrirFicha(primero));
-        }
     }
 
     private void mostrarGrupo(int g) {
@@ -177,7 +178,12 @@ public class SonidosActivity extends AppCompatActivity {
         ej.setGravity(Gravity.CENTER);
         c.addView(sim);
         c.addView(ej);
-        c.setOnClickListener(v -> abrirFicha(s));
+        // toque corto: solo el sonido; toque largo: la ficha con toda la información
+        c.setOnClickListener(v -> oirSonido(s));
+        c.setOnLongClickListener(v -> {
+            abrirFicha(s);
+            return true;
+        });
         return c;
     }
 

@@ -313,6 +313,7 @@
     <!-- Sonidos -->
     <string name="son_tarjeta">🔊 Sonidos del inglés</string>
     <string name="son_titulo">Sonidos · inglés americano</string>
+    <string name="son_ayuda">Toque corto: oír el sonido. Toque largo: ficha con ejemplos y cómo se pronuncia.</string>
     <string name="son_de_palabra">Sonidos de %1$s</string>
     <string name="son_sonido">🔊 Sonido</string>
     <string name="son_par">Minimal pair:  </string>
