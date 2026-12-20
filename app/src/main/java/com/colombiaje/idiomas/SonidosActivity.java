@@ -300,8 +300,7 @@ public class SonidosActivity extends AppCompatActivity {
 
         d.setContentView(v);
         d.setOnDismissListener(x -> voz.detener());
-        d.show();
-        oirSonido(s);
+        d.show(); // en silencio: solo suena lo que se toque dentro
     }
 
     private Button boton(String t) {
