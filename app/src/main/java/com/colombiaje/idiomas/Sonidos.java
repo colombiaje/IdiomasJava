@@ -118,7 +118,7 @@ final class Sonidos {
                 "Labios cerrados y se sueltan con un soplo de aire (más fuerte que en español)."));
         TODOS.add(s(3, "b", "b", "Voiced bilabial plosive.ogg", "[b]ad [b]a[b]y jo[b]",
                 "bat|pat|p", "Like p, but with voice.", "Como p, pero con voz; labios bien cerrados."));
-        TODOS.add(s(3, "t", "t", "Voiceless alveolar plosive.ogg", "[t]ea wa[t]er ca[t]",
+        TODOS.add(s(3, "t", "t", "Voiceless alveolar plosive.ogg", "[t]ea [t]en ca[t]",
                 "tie|die|d", "Tongue tip on the ridge behind the teeth; puff of air.",
                 "Punta de la lengua en el borde detrás de los dientes (no en los dientes); con soplo."));
         TODOS.add(s(3, "d", "d", "Voiced alveolar plosive.ogg", "[d]o la[dd]er be[d]",
@@ -196,6 +196,18 @@ final class Sonidos {
         TODOS.add(s(4, "ʔ", "glottal stop", "Glottal stop.ogg", "bu[tt]on moun[t]ain wri[tt]en",
                 null, "The air stops in the throat for an instant, as in uh-oh. Often replaces t before n.",
                 "Variante de la t, sobre todo antes de n: las cuerdas vocales se cierran un instante y cortan el aire en la garganta, como en el corte de 'uh-oh'. No es un signo de pregunta."));
+    }
+
+    /** Cómo escriben el mismo signo otras fuentes y apps (el IPA es uno; cambia el detalle). */
+    static String enOtrasFuentes(String ipa) {
+        switch (ipa) {
+            case "iː": return "i";
+            case "uː": return "u";
+            case "ɹ": return "r";
+            case "ɝ": return "ɜr, ɜːr; algunas apps usan ɚ también aquí (stir)";
+            case "ɚ": return "ər";
+            default: return null;
+        }
     }
 
     static Sonido buscar(String ipa) {

@@ -293,6 +293,15 @@ public class SonidosActivity extends AppCompatActivity {
             v.addView(par);
         }
 
+        String otras = Sonidos.enOtrasFuentes(s.ipa);
+        if (otras != null) {
+            TextView of = new TextView(this);
+            of.setText(getString(R.string.son_otras_fuentes, otras));
+            of.setTextSize(12);
+            of.setTextColor(getColor(R.color.dic_fuente));
+            of.setPadding(0, dp(6), 0, 0);
+            v.addView(of);
+        }
         TextView en = new TextView(this);
         en.setText(s.tipEn);
         en.setTextSize(14);
