@@ -172,7 +172,7 @@ public class SonidosActivity extends AppCompatActivity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setPadding(dp(2), dp(8), dp(2), dp(8));
+        c.setPadding(dp(2), dp(12), dp(2), dp(12));
         pintarCelda(c, estadoSimbolo(s));
         List<View> l = celdasPorIpa.get(s.ipa);
         if (l == null) celdasPorIpa.put(s.ipa, l = new java.util.ArrayList<>());
@@ -183,13 +183,8 @@ public class SonidosActivity extends AppCompatActivity {
         sim.setTypeface(Typeface.SERIF);
         sim.setTextColor(getColor(R.color.encabezado_fondo));
         sim.setGravity(Gravity.CENTER);
-        TextView ej = new TextView(this);
-        ej.setText(marcado(s.ejemplos[0]));
-        ej.setTextSize(12);
-        ej.setTextColor(getColor(R.color.dic_fuente));
-        ej.setGravity(Gravity.CENTER);
+        // Solo el signo: la palabra de ejemplo va en la ficha (toque largo), donde suena la palabra
         c.addView(sim);
-        c.addView(ej);
         // toque corto: solo el sonido; toque largo: la ficha con toda la información
         c.setOnClickListener(v -> oirSonido(s));
         c.setOnLongClickListener(v -> {
