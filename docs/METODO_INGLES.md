@@ -2,6 +2,18 @@
 
 Iniciado: 17 dic 2026. Documento vivo: aquí se guarda solo lo acordado con Jorge en el chat del método.
 
+## 0. Principios filosóficos que gobiernan el método y Crátilo (20 dic 2026)
+Directriz de Jorge: estos principios guían la app y el aprendizaje, y deben hacerse presentes durante la práctica.
+
+1. **El receptáculo (Platón, *Timeo*).** La mente es como la nodriza que recibe todas las formas sin transformarse en ninguna: lo que recibe es la madre; el modelo (el inglés nativo), el padre; lo que nace en medio (el inglés que se forma en Jorge), el hijo. *En la práctica:* recibir antes de nombrar; escuchar un sonido o una frase sin ponerle nombre en español.
+2. **Los recipientes dispuestos para el perfume (*Timeo*).** El recipiente debe prepararse para recibir. *En la práctica:* calma, atención y ánimo antes de estudiar (equivale al filtro afectivo bajo).
+3. **La semejanza de la naturaleza (Pitágoras).** En todas las cosas subyacen principios comunes que solo difieren en su manifestación; no esperar lo que no puede esperarse. *En la práctica:* todas las lenguas usan los mismos órganos y la misma física del sonido; el inglés es otra manifestación de lo que el alma ya sabe hacer. Expectativas justas: avance real, sin exigir perfección nativa.
+4. **La palabra como imagen (Aristóteles, *Peri Hermeneias*).** El alma conoce la naturaleza de las cosas; las palabras son su imagen. *En la práctica:* unir la palabra inglesa con la cosa o la idea, no con otra palabra española.
+5. **El legislador de los nombres (Platón, *Crátilo*).** Nombres y verbos son una arquitectura construida según lo propio de cada lengua. *En la práctica:* estudiar los sonidos, las raíces y la etimología como la obra del legislador del inglés.
+6. **Onoma y Rhema.** Nombre y verbo juntos forman el discurso. *En la práctica:* la palabra siempre dentro de su frase.
+
+Para el adulto (base neurolingüística): el oído tiene "cajas" fijas del español que hay que ampliar oyendo muchos ejemplos; lo viejo no se borra, compite con lo nuevo (recaer es normal); el adulto puede atender a propósito; un contraste a la vez, repasado en días distintos; calma.
+
 ## 1. Objetivo
 - Vivir, comprender, razonar y expresarse **directamente en inglés**, sin traducir.
 - El español queda intacto. El inglés forma sus propias asociaciones; ninguna de las dos lenguas es intermediaria permanente de la otra.
