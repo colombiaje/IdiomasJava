@@ -1,8 +1,9 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 20 dic 2026, build 52. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
+Actualizado: 21 dic 2026, build 53. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
 
 ## 0. Siguiente paso (para el chat nuevo)
+- **Build 53, por probar (aprobado por Jorge el 21 dic, desde el chat de IPA):** en Sonidos, quinto grupo "Combinaciones y variantes" con ɑɹ, ɛɹ, ɪɹ, ɔɹ, juː (suena el ejemplo) y ɾ, ʔ (grabación aislada `Alveolar tap.ogg` y `Glottal stop.ogg`, existencia comprobada en Commons). Se usa ɹ y uː para mantener la notación de la tabla (otras fuentes: ɑr, ju). Ejemplos con voz humana US comprobada en `ingles.db`. `desglosar()` no cambió: las palabras del diccionario se siguen separando igual. Observado sin tocar: la ficha de t usa "water" como ejemplo, que en americano suena con ɾ.
 - **Build 52, por probar:** en Sonidos, las marcas "falta" vencen a los 30 días o con otra versión de la app (`estadoGuardado`, claves @t y @v) y se vuelven a comprobar; si una palabra vuelve a sonar con voz humana, pasa a verde.
 - **Build 51:** Sonidos con semáforo claro según el origen del audio (símbolo: verde grabación aislada confirmada, amarillo sin grabación aislada, blanco sin confirmar; palabra: verde voz humana, rojo muy claro voz sintética; 404 = falta permanente guardada en prefs "sonidos_estado", sin internet no se guarda) y nota de valoración ★★★/★★☆ en la ficha (propuesta de Jorge, 20 dic).
 - **Build 50:** la ficha de Sonidos (toque largo) se abre en silencio; solo suena lo que se toque dentro.

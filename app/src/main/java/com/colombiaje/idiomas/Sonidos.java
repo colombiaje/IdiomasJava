@@ -24,7 +24,8 @@ final class Sonidos {
 
     private Sonidos() { }
 
-    static final String[] GRUPOS = {"Vocales cortas", "Vocales largas", "Diptongos", "Consonantes"};
+    static final String[] GRUPOS = {"Vocales cortas", "Vocales largas", "Diptongos", "Consonantes",
+            "Combinaciones y variantes"};
 
     static final class Sonido {
         final String ipa, nombre, archivo, parPalabra, parOtra, parIpa, tipEn, tipEs;
@@ -172,6 +173,29 @@ final class Sonidos {
         TODOS.add(s(3, "w", "w", "Voiced labio-velar approximant.ogg", "[w]e [w]ater a[w]ay",
                 "west|vest|v", "Lips round, like a quick oo before the vowel.",
                 "Labios redondos, como una u rápida antes de la vocal."));
+        // Combinaciones (dos sonidos de la tabla juntos) y variantes de la t. No son sonidos básicos
+        // nuevos: desglosar() sigue separando las combinaciones y leyendo ɾ y ʔ como t.
+        TODOS.add(s(4, "ɑɹ", "ar (ɑ + ɹ)", null, "c[ar] st[ar]t f[ar]",
+                "far|four|ɔɹ", "Two sounds joined: open ɑ, then the tongue pulls back for ɹ.",
+                "Dos sonidos unidos, ɑ + ɹ: boca muy abierta y luego la lengua se recoge hacia atrás sin tocar el paladar. Otras fuentes lo escriben ɑr."));
+        TODOS.add(s(4, "ɛɹ", "air (ɛ + ɹ)", null, "h[air] c[are] th[ere]",
+                "hair|her|ɝ", "Two sounds joined: ɛ, then the tongue pulls back for ɹ.",
+                "Dos sonidos unidos, ɛ + ɹ: una e abierta y luego la lengua se recoge hacia atrás sin tocar el paladar. Otras fuentes lo escriben ɛr."));
+        TODOS.add(s(4, "ɪɹ", "ear (ɪ + ɹ)", null, "h[ere] n[ear] [ear]",
+                "here|hair|ɛɹ", "Two sounds joined: ɪ, then the tongue pulls back for ɹ.",
+                "Dos sonidos unidos, ɪ + ɹ: una i relajada y luego la lengua se recoge hacia atrás sin tocar el paladar. Otras fuentes lo escriben ɪr."));
+        TODOS.add(s(4, "ɔɹ", "or (ɔ + ɹ)", null, "m[ore] d[oor] f[our]",
+                "four|far|ɑɹ", "Two sounds joined: rounded ɔ, then the tongue pulls back for ɹ.",
+                "Dos sonidos unidos, ɔ + ɹ: labios redondos y luego la lengua se recoge hacia atrás sin tocar el paladar. Otras fuentes lo escriben ɔr."));
+        TODOS.add(s(4, "juː", "you (j + uː)", null, "[you] f[ew] m[u]sic",
+                null, "Two sounds joined: a quick j glides into uː.",
+                "Dos sonidos unidos, j + uː: una i muy rápida que pasa a una u sostenida con labios redondos. Otras fuentes lo escriben ju."));
+        TODOS.add(s(4, "ɾ", "tap t", "Alveolar tap.ogg", "wa[t]er ci[t]y be[tt]er",
+                null, "American t or d between vowels: the tongue tip taps the ridge once, very fast, with voice.",
+                "Variante americana de la t (y la d) entre vocales: la punta de la lengua da un solo golpe rápido en el borde detrás de los dientes, con voz. Es la r suave de 'pero'."));
+        TODOS.add(s(4, "ʔ", "glottal stop", "Glottal stop.ogg", "bu[tt]on moun[t]ain wri[tt]en",
+                null, "The air stops in the throat for an instant, as in uh-oh. Often replaces t before n.",
+                "Variante de la t, sobre todo antes de n: las cuerdas vocales se cierran un instante y cortan el aire en la garganta, como en el corte de 'uh-oh'. No es un signo de pregunta."));
     }
 
     static Sonido buscar(String ipa) {
