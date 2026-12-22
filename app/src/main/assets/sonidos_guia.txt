@@ -1,242 +1,386 @@
 # Guía breve por signo (tabla Sonidos). Fuente: chat 7.2, 21 dic 2026.
-# Formato: SIGNO / OYES / NOTA / ERROR ("—" = no aplica). Las líneas OYES no se verificaron escuchando.
+# Formato: SIGNO / OYES / NOTA / ERROR / HEAR / NOTICE / MISTAKE (inglés: traducción fiel, 22 dic) ("—" = no aplica). Las líneas OYES no se verificaron escuchando.
 
 SIGNO: ɪ
 OYES: La vocal sola, de la tabla IPA general (no grabada para el inglés).
 NOTA: Corta y relajada; lengua alta pero floja; labios sin estirar.
 ERROR: Decir una i española larga: ship suena como sheep.
+HEAR: The vowel alone, from the general IPA chart (not recorded for English).
+NOTICE: Short and relaxed; tongue high but loose; lips not spread.
+MISTAKE: Saying a long Spanish i: ship sounds like sheep.
 
 SIGNO: ɛ
 OYES: La vocal sola, de la tabla IPA general.
 NOTA: Un poco más abierta que la e española; corta.
 ERROR: Confundirla con æ: bed suena como bad.
+HEAR: The vowel alone, from the general IPA chart.
+NOTICE: A little more open than the Spanish e; short.
+MISTAKE: Confusing it with æ: bed sounds like bad.
 
 SIGNO: æ
 OYES: La vocal sola, de la tabla IPA general.
 NOTA: Mandíbula baja, labios estirados, lengua adelante; entre a y e.
 ERROR: Decir una a española: cat suena como cut.
+HEAR: The vowel alone, from the general IPA chart.
+NOTICE: Jaw low, lips spread, tongue forward; between a and e.
+MISTAKE: Saying a Spanish a: cat sounds like cut.
 
 SIGNO: ʌ
 OYES: La vocal sola de la tabla IPA, más atrás que la americana; guíese por cup.
 NOTA: Corta y relajada; boca medio abierta; labios neutros.
 ERROR: Leer la letra escrita: love con o, cup con u.
+HEAR: The vowel alone from the IPA chart, further back than the American one; follow cup.
+NOTICE: Short and relaxed; mouth half open; lips neutral.
+MISTAKE: Reading the written letter: love with o, cup with u.
 
 SIGNO: ʊ
 OYES: La vocal sola, de la tabla IPA general.
 NOTA: Corta y relajada; labios apenas redondos; entre u y o.
 ERROR: Decir una u española larga: full suena como fool.
+HEAR: The vowel alone, from the general IPA chart.
+NOTICE: Short and relaxed; lips slightly rounded; between u and o.
+MISTAKE: Saying a long Spanish u: full sounds like fool.
 
 SIGNO: ə
 OYES: La vocal sola, de la tabla IPA general.
 NOTA: Muy corta y débil, sin acento; boca y lengua en reposo.
 ERROR: Pronunciar con claridad la vocal escrita (about con a plena).
+HEAR: The vowel alone, from the general IPA chart.
+NOTICE: Very short and weak, unstressed; mouth and tongue at rest.
+MISTAKE: Pronouncing the written vowel clearly (about with a full a).
 
 SIGNO: iː
 OYES: La vocal sola, de la tabla IPA general, sin la duración del inglés.
 NOTA: Larga y tensa; labios estirados, como sonriendo.
 ERROR: Hacerla corta y confundirla con ɪ.
+HEAR: The vowel alone, from the general IPA chart, without the English length.
+NOTICE: Long and tense; lips spread, as if smiling.
+MISTAKE: Making it short and confusing it with ɪ.
 
 SIGNO: ɑ
 OYES: La vocal sola, de la tabla IPA general.
 NOTA: Boca muy abierta, lengua baja y atrás; una a profunda.
 ERROR: Decir o donde se escribe o: hot suena "jot".
+HEAR: The vowel alone, from the general IPA chart.
+NOTICE: Mouth wide open, tongue low and back; a deep a.
+MISTAKE: Saying o where o is written: hot sounds like "jot".
 
 SIGNO: ɔ
 OYES: La vocal sola de la tabla IPA, más redonda que la americana; guíese por law.
 NOTA: Labios algo redondos, lengua atrás; entre o y a. Muchos americanos la dicen como ɑ.
 ERROR: Decir una o española: caught suena como coat.
+HEAR: The vowel alone from the IPA chart, rounder than the American one; follow law.
+NOTICE: Lips somewhat rounded, tongue back; between o and a. Many Americans say it like ɑ.
+MISTAKE: Saying a Spanish o: caught sounds like coat.
 
 SIGNO: uː
 OYES: La vocal sola, de la tabla IPA general, sin la duración del inglés.
 NOTA: Larga; labios muy redondos y adelantados.
 ERROR: Hacerla corta y confundirla con ʊ.
+HEAR: The vowel alone, from the general IPA chart, without the English length.
+NOTICE: Long; lips very rounded and pushed forward.
+MISTAKE: Making it short and confusing it with ʊ.
 
 SIGNO: ɝ
 OYES: No hay grabación aislada: suena la palabra bird.
 NOTA: Una sola vocal con color de r; la lengua se recoge sin tocar el paladar; acentuada.
 ERROR: Decir la vocal escrita más una r vibrada.
+HEAR: No isolated recording: you hear the word bird.
+NOTICE: A single vowel with r color; the tongue pulls back without touching the palate; stressed.
+MISTAKE: Saying the written vowel plus a trilled r.
 
 SIGNO: ɚ
 OYES: No hay grabación aislada: suena la palabra teacher.
 NOTA: Igual a ɝ, pero corta, débil y sin acento.
 ERROR: Leer la vocal escrita y vibrar la r ("doctor" con o y r española).
+HEAR: No isolated recording: you hear the word teacher.
+NOTICE: Like ɝ, but short, weak and unstressed.
+MISTAKE: Reading the written vowel and trilling the r ("doctor" with Spanish o and r).
 
 SIGNO: eɪ
 OYES: No hay grabación aislada: suena la palabra day.
 NOTA: Empieza en e y se desliza hacia i, en un solo golpe.
 ERROR: Decir solo e: late suena como let.
+HEAR: No isolated recording: you hear the word day.
+NOTICE: Starts at e and glides to i, in one go.
+MISTAKE: Saying only e: late sounds like let.
 
 SIGNO: aɪ
 OYES: No hay grabación aislada: suena la palabra my.
 NOTA: Empieza en a y se desliza hacia i, en una sola sílaba.
 ERROR: Leer la i escrita: time suena "tim".
+HEAR: No isolated recording: you hear the word my.
+NOTICE: Starts at a and glides to i, in one syllable.
+MISTAKE: Reading the written i: time sounds like "tim".
 
 SIGNO: ɔɪ
 OYES: No hay grabación aislada: suena la palabra boy.
 NOTA: Empieza en o redonda y se desliza hacia i, como en "hoy".
 ERROR: —
+HEAR: No isolated recording: you hear the word boy.
+NOTICE: Starts at a rounded o and glides to i, as in Spanish "hoy".
+MISTAKE: —
 
 SIGNO: aʊ
 OYES: No hay grabación aislada: suena la palabra now.
 NOTA: Empieza en a y se desliza hacia u; los labios se redondean al final.
 ERROR: Confundirla con oʊ: now suena "nou".
+HEAR: No isolated recording: you hear the word now.
+NOTICE: Starts at a and glides to u; lips round at the end.
+MISTAKE: Confusing it with oʊ: now sounds like "no".
 
 SIGNO: oʊ
 OYES: No hay grabación aislada: suena la palabra go.
 NOTA: Empieza en o y se desliza hacia u; los labios se cierran más al final.
 ERROR: Decir una o pura: coat suena como caught.
+HEAR: No isolated recording: you hear the word go.
+NOTICE: Starts at o and glides to u; lips close more at the end.
+MISTAKE: Saying a pure o: coat sounds like caught.
 
 SIGNO: p
 OYES: La p junto a una vocal, al inicio ("pa") y entre vocales ("apa"); sola no se oye.
 NOTA: Sin voz; al inicio de sílaba acentuada lleva un soplo de aire.
 ERROR: Decirla sin soplo: pen suena casi como ben.
+HEAR: The p next to a vowel, at the start ("pa") and between vowels ("apa"); alone it can't be heard.
+NOTICE: No voice; at the start of a stressed syllable it carries a puff of air.
+MISTAKE: Saying it without the puff: pen sounds almost like ben.
 
 SIGNO: b
 OYES: La b junto a una vocal ("ba", "aba"); sola no se oye.
 NOTA: Con voz; los labios se cierran por completo, también entre vocales.
 ERROR: Entre vocales, dejar los labios abiertos (la b suave del español).
+HEAR: The b next to a vowel ("ba", "aba"); alone it can't be heard.
+NOTICE: With voice; the lips close completely, also between vowels.
+MISTAKE: Between vowels, leaving the lips open (the soft Spanish b).
 
 SIGNO: t
 OYES: La t junto a una vocal ("ta", "ata"); sola no se oye.
 NOTA: Sin voz; punta de la lengua en el borde detrás de los dientes; soplo al inicio. Entre vocales, el americano dice ɾ.
 ERROR: Apoyar la lengua en los dientes y soltar sin soplo.
+HEAR: The t next to a vowel ("ta", "ata"); alone it can't be heard.
+NOTICE: No voice; tongue tip on the ridge behind the teeth; puff at the start. Between vowels, Americans say ɾ.
+MISTAKE: Putting the tongue on the teeth and releasing without a puff.
 
 SIGNO: d
 OYES: La d junto a una vocal ("da", "ada"); sola no se oye.
 NOTA: Con voz; lengua en el borde detrás de los dientes; cierre completo.
 ERROR: Entre vocales, decir la d suave del español, como en "nada".
+HEAR: The d next to a vowel ("da", "ada"); alone it can't be heard.
+NOTICE: With voice; tongue on the ridge behind the teeth; full closure.
+MISTAKE: Between vowels, saying the soft Spanish d, as in "nada".
 
 SIGNO: k
 OYES: La k junto a una vocal ("ka", "aka"); sola no se oye.
 NOTA: Sin voz; la parte de atrás de la lengua contra el paladar blando; soplo al inicio.
 ERROR: Decirla sin soplo: coat suena casi como goat.
+HEAR: The k next to a vowel ("ka", "aka"); alone it can't be heard.
+NOTICE: No voice; back of the tongue against the soft palate; puff at the start.
+MISTAKE: Saying it without the puff: coat sounds almost like goat.
 
 SIGNO: g
 OYES: La g junto a una vocal ("ga", "aga"); sola no se oye.
 NOTA: Con voz; cierre completo atrás.
 ERROR: Entre vocales, aflojarla como la g de "lago".
+HEAR: The g next to a vowel ("ga", "aga"); alone it can't be heard.
+NOTICE: With voice; full closure at the back.
+MISTAKE: Between vowels, softening it like the g in Spanish "lago".
 
 SIGNO: f
 OYES: La f sola, sostenida, y junto a vocales.
 NOTA: Sin voz; dientes de arriba sobre el labio inferior.
 ERROR: —
+HEAR: The f alone, held, and next to vowels.
+NOTICE: No voice; top teeth on the lower lip.
+MISTAKE: —
 
 SIGNO: v
 OYES: La v sola, sostenida, y junto a vocales.
 NOTA: Como f, pero con voz: se siente un zumbido en el labio.
 ERROR: Decir b: van suena como ban.
+HEAR: The v alone, held, and next to vowels.
+NOTICE: Like f, but with voice: you feel a buzz on the lip.
+MISTAKE: Saying b: van sounds like ban.
 
 SIGNO: θ
 OYES: La θ sola, sostenida, y junto a vocales.
 NOTA: Sin voz; punta de la lengua entre los dientes; aire suave.
 ERROR: Decir s o t: think suena sink o "tink".
+HEAR: The θ alone, held, and next to vowels.
+NOTICE: No voice; tongue tip between the teeth; soft air.
+MISTAKE: Saying s or t: think sounds like sink or "tink".
 
 SIGNO: ð
 OYES: La ð sola, sostenida, y junto a vocales.
 NOTA: Con voz; lengua entre los dientes; suave.
 ERROR: Decir una d fuerte: then suena den.
+HEAR: The ð alone, held, and next to vowels.
+NOTICE: With voice; tongue between the teeth; soft.
+MISTAKE: Saying a hard d: then sounds like den.
 
 SIGNO: s
 OYES: La s sola, sostenida, y junto a vocales.
 NOTA: Sin voz; siseo.
 ERROR: Agregar una e delante de consonante: stop suena "estop".
+HEAR: The s alone, held, and next to vowels.
+NOTICE: No voice; a hiss.
+MISTAKE: Adding an e before a consonant: stop sounds like "estop".
 
 SIGNO: z
 OYES: La z sola, sostenida, y junto a vocales.
 NOTA: Como s, pero con voz: zumbido de abeja.
 ERROR: Decir s: zoo suena "su"; is y rose con s.
+HEAR: The z alone, held, and next to vowels.
+NOTICE: Like s, but with voice: a bee's buzz.
+MISTAKE: Saying s: zoo sounds like "su"; is and rose with s.
 
 SIGNO: ʃ
 OYES: La sh sola, sostenida, y junto a vocales.
 NOTA: Sin voz; labios hacia adelante; lengua más atrás que en s.
 ERROR: Decir s o ch: ship suena sip o chip.
+HEAR: The sh alone, held, and next to vowels.
+NOTICE: No voice; lips pushed forward; tongue further back than for s.
+MISTAKE: Saying s or ch: ship sounds like sip or chip.
 
 SIGNO: ʒ
 OYES: La zh sola, sostenida, y junto a vocales.
 NOTA: Como ʃ, pero con voz.
 ERROR: Decir s o y: vision como "visión" del español.
+HEAR: The zh alone, held, and next to vowels.
+NOTICE: Like ʃ, but with voice.
+MISTAKE: Saying s or y: vision like Spanish "visión".
 
 SIGNO: h
 OYES: La h sola y junto a vocales.
 NOTA: Solo aire suave desde la garganta, sin raspar.
 ERROR: Decir la j española, que raspa.
+HEAR: The h alone and next to vowels.
+NOTICE: Just soft air from the throat, without scraping.
+MISTAKE: Saying the Spanish j, which scrapes.
 
 SIGNO: tʃ
 OYES: La ch junto a una vocal ("cha", "acha").
 NOTA: Sin voz; t y sh en un solo golpe.
 ERROR: Confundirla con ʃ: chip suena como ship.
+HEAR: The ch next to a vowel ("cha", "acha").
+NOTICE: No voice; t and sh in one go.
+MISTAKE: Confusing it with ʃ: chip sounds like ship.
 
 SIGNO: dʒ
 OYES: La dʒ junto a una vocal ("ya" fuerte, "aya").
 NOTA: Con voz; d y zh en un solo golpe.
 ERROR: Decir y suave o ch: jeep suena "yip" o cheap.
+HEAR: The dʒ next to a vowel (a strong "ya", "aya").
+NOTICE: With voice; d and zh in one go.
+MISTAKE: Saying a soft y or ch: jeep sounds like "yip" or cheap.
 
 SIGNO: m
 OYES: La m sola, sostenida, y junto a vocales.
 NOTA: Labios cerrados; el sonido sale por la nariz.
 ERROR: Al final de palabra, cerrar mal los labios y decir n.
+HEAR: The m alone, held, and next to vowels.
+NOTICE: Lips closed; the sound comes out through the nose.
+MISTAKE: At the end of a word, closing the lips poorly and saying n.
 
 SIGNO: n
 OYES: La n sola, sostenida, y junto a vocales.
 NOTA: Punta de la lengua detrás de los dientes; el sonido sale por la nariz.
 ERROR: Al final de palabra, decirla como ŋ: sin suena como sing.
+HEAR: The n alone, held, and next to vowels.
+NOTICE: Tongue tip behind the teeth; the sound comes out through the nose.
+MISTAKE: At the end of a word, saying it as ŋ: sin sounds like sing.
 
 SIGNO: ŋ
 OYES: La ng sola, sostenida, y junto a vocales.
 NOTA: La parte de atrás de la lengua sube; el sonido sale por la nariz; sin g al final.
 ERROR: Agregar una g o una k al final, o decir n.
+HEAR: The ng alone, held, and next to vowels.
+NOTICE: The back of the tongue rises; the sound comes out through the nose; no g at the end.
+MISTAKE: Adding a g or k at the end, or saying n.
 
 SIGNO: l
 OYES: La l sola, sostenida, y junto a vocales.
 NOTA: Al final de palabra es oscura: la lengua se recoge hacia atrás.
 ERROR: Decir la l clara del español en ball.
+HEAR: The l alone, held, and next to vowels.
+NOTICE: At the end of a word it is dark: the tongue pulls back.
+MISTAKE: Saying the clear Spanish l in ball.
 
 SIGNO: ɹ
 OYES: La r del IPA general; la americana suele ser más recogida; guíese por red.
 NOTA: Lengua recogida hacia atrás sin tocar nada; labios un poco redondos; nunca vibra.
 ERROR: Vibrarla o golpearla como la r española.
+HEAR: The r of the general IPA; the American one is usually more pulled back; follow red.
+NOTICE: Tongue pulled back without touching anything; lips slightly rounded; never trilled.
+MISTAKE: Trilling or tapping it like the Spanish r.
 
 SIGNO: j
 OYES: La j junto a vocales ("aja" con i rápida).
 NOTA: Una i rápida y suave antes de la vocal.
 ERROR: Decirla fuerte como la y de "yo": yet suena jet.
+HEAR: The j next to vowels ("aja" with a quick i).
+NOTICE: A quick, soft i before the vowel.
+MISTAKE: Saying it strongly like the y in Spanish "yo": yet sounds like jet.
 
 SIGNO: w
 OYES: La w junto a vocales ("awa").
 NOTA: Labios redondos, como una u rápida antes de la vocal.
 ERROR: Agregar g o decir v/b: west suena "güest" o vest.
+HEAR: The w next to vowels ("awa").
+NOTICE: Rounded lips, like a quick u before the vowel.
+MISTAKE: Adding g or saying v/b: west sounds like "gwest" or vest.
 
 SIGNO: ɑɹ
 OYES: No hay grabación aislada: suena la palabra car.
 NOTA: Dos sonidos unidos: a profunda y luego la lengua se recoge para ɹ.
 ERROR: Vibrar la r como en español.
+HEAR: No isolated recording: you hear the word car.
+NOTICE: Two sounds joined: a deep a, then the tongue pulls back for ɹ.
+MISTAKE: Trilling the r as in Spanish.
 
 SIGNO: ɛɹ
 OYES: No hay grabación aislada: suena la palabra hair.
 NOTA: e abierta y luego ɹ; a veces se oye una ə breve en medio.
 ERROR: Cerrar la e y vibrar la r.
+HEAR: No isolated recording: you hear the word hair.
+NOTICE: An open e, then ɹ; sometimes a short ə is heard in between.
+MISTAKE: Closing the e and trilling the r.
 
 SIGNO: ɪɹ
 OYES: No hay grabación aislada: suena la palabra here.
 NOTA: i relajada y luego ɹ.
 ERROR: Decir una i larga y una r vibrada.
+HEAR: No isolated recording: you hear the word here.
+NOTICE: A relaxed i, then ɹ.
+MISTAKE: Saying a long i and a trilled r.
 
 SIGNO: ɔɹ
 OYES: No hay grabación aislada: suena la palabra more.
 NOTA: o redonda y luego ɹ.
 ERROR: Vibrar la r: more suena "mor" en español.
+HEAR: No isolated recording: you hear the word more.
+NOTICE: A rounded o, then ɹ.
+MISTAKE: Trilling the r: more sounds like Spanish "mor".
 
 SIGNO: juː
 OYES: No hay grabación aislada: suena la palabra you.
 NOTA: Una j rápida que pasa a una uː larga; aparece en music y cube aunque no se escriba.
 ERROR: Omitir la j: music suena "músic".
+HEAR: No isolated recording: you hear the word you.
+NOTICE: A quick j that turns into a long uː; it appears in music and cube even though it isn't written.
+MISTAKE: Leaving out the j: music sounds like "músic".
 
 SIGNO: ɾ
 OYES: El golpe entre dos vocales ("aɾa"); solo se oye así.
 NOTA: Con voz; la punta de la lengua da un golpe rápido; es la t o la d americana entre vocales.
 ERROR: Decir t fuerte en water o city.
+HEAR: The tap between two vowels ("aɾa"); it is only heard that way.
+NOTICE: With voice; the tongue tip taps once, quickly; it is the American t or d between vowels.
+MISTAKE: Saying a strong t in water or city.
 
 SIGNO: ʔ
 OYES: El corte entre dos vocales ("aʔa"); solo se oye así.
 NOTA: Las cuerdas vocales cierran el aire un instante; no intervienen ni la lengua ni los labios.
 ERROR: Decir t plena en button, o tomarlo por un signo de pregunta.
+HEAR: The stop between two vowels ("aʔa"); it is only heard that way.
+NOTICE: The vocal folds shut off the air for an instant; tongue and lips don't take part.
+MISTAKE: Saying a full t in button, or taking it for a question mark.

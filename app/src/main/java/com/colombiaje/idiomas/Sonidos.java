@@ -200,21 +200,31 @@ final class Sonidos {
 
     /** Cómo escriben el mismo signo otras fuentes y apps (el IPA es uno; cambia el detalle). */
     static String enOtrasFuentes(String ipa) {
+        return enOtrasFuentes(ipa, false);
+    }
+
+    static String enOtrasFuentes(String ipa, boolean ingles) {
         switch (ipa) {
             case "iː": return "i";
             case "uː": return "u";
             case "ɹ": return "r";
-            case "ɝ": return "ɜr, ɜːr; algunas apps usan ɚ también aquí (stir)";
+            case "ɝ": return ingles ? "ɜr, ɜːr; some apps also use ɚ here (stir)"
+                    : "ɜr, ɜːr; algunas apps usan ɚ también aquí (stir)";
             case "ɚ": return "ər";
             default: return null;
         }
+    }
+
+    /** Número de orden del signo en la tabla (1, 2, 3…). */
+    static int orden(Sonido s) {
+        return TODOS.indexOf(s) + 1;
     }
 
     // ---------- Guía por signo (assets/sonidos_guia.txt) ----------
 
     private static Map<String, String[]> guia;
 
-    /** {oyes, nota, error} del signo, o null. "—" = no aplica. */
+    /** {oyes, nota, error, hear, notice, mistake} del signo, o null. "—" = no aplica. */
     static synchronized String[] guia(Context c, String ipa) {
         if (guia == null) {
             guia = new java.util.HashMap<>();
@@ -225,7 +235,7 @@ final class Sonidos {
                 while ((linea = r.readLine()) != null) {
                     if (linea.startsWith("SIGNO: ")) {
                         signo = linea.substring(7).trim();
-                        g = new String[3];
+                        g = new String[6];
                         guia.put(signo, g);
                     } else if (g != null && linea.startsWith("OYES: ")) {
                         g[0] = linea.substring(6).trim();
@@ -233,6 +243,12 @@ final class Sonidos {
                         g[1] = linea.substring(6).trim();
                     } else if (g != null && linea.startsWith("ERROR: ")) {
                         g[2] = linea.substring(7).trim();
+                    } else if (g != null && linea.startsWith("HEAR: ")) {
+                        g[3] = linea.substring(6).trim();
+                    } else if (g != null && linea.startsWith("NOTICE: ")) {
+                        g[4] = linea.substring(8).trim();
+                    } else if (g != null && linea.startsWith("MISTAKE: ")) {
+                        g[5] = linea.substring(9).trim();
                     }
                 }
             } catch (Exception ignored) { }

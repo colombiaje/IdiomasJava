@@ -169,10 +169,7 @@ public class SonidosActivity extends AppCompatActivity {
     }
 
     private View celda(Sonidos.Sonido s) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        c.setPadding(dp(2), dp(12), dp(2), dp(12));
+        android.widget.FrameLayout c = new android.widget.FrameLayout(this);
         pintarCelda(c, estadoSimbolo(s));
         List<View> l = celdasPorIpa.get(s.ipa);
         if (l == null) celdasPorIpa.put(s.ipa, l = new java.util.ArrayList<>());
@@ -183,8 +180,20 @@ public class SonidosActivity extends AppCompatActivity {
         sim.setTypeface(Typeface.SERIF);
         sim.setTextColor(getColor(R.color.encabezado_fondo));
         sim.setGravity(Gravity.CENTER);
-        // Solo el signo: la palabra de ejemplo va en la ficha (toque largo), donde suena la palabra
-        c.addView(sim);
+        sim.setPadding(dp(2), dp(12), dp(2), dp(12));
+        // Solo el signo (el ejemplo va en la ficha) y su número de orden, pequeño, abajo a la derecha
+        c.addView(sim, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        TextView num = new TextView(this);
+        num.setText(String.valueOf(Sonidos.orden(s)));
+        num.setTextSize(10);
+        num.setTextColor(getColor(R.color.dic_fuente));
+        android.widget.FrameLayout.LayoutParams lpn = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        lpn.setMargins(0, 0, dp(6), dp(3));
+        c.addView(num, lpn);
         // toque corto: solo el sonido; toque largo: la ficha con toda la información
         c.setOnClickListener(v -> oirSonido(s));
         c.setOnLongClickListener(v -> {
@@ -224,8 +233,9 @@ public class SonidosActivity extends AppCompatActivity {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setPadding(dp(18), dp(14), dp(18), dp(22));
-        v.setBackgroundColor(getColor(R.color.modo_ingles_panel));
+        List<Runnable> repintar = new java.util.ArrayList<>();
 
+        // Signo · 🔊 Sonido · nombre (solo si dice algo distinto del signo)
         LinearLayout fila = new LinearLayout(this);
         fila.setGravity(Gravity.CENTER_VERTICAL);
         TextView sim = new TextView(this);
@@ -238,66 +248,54 @@ public class SonidosActivity extends AppCompatActivity {
         Button btnSonido = boton(getString(R.string.son_sonido));
         btnSonido.setOnClickListener(x -> oirSonido(s));
         fila.addView(btnSonido);
-        List<Runnable> repintar = new java.util.ArrayList<>();
         repintar.add(() -> pintarBoton(btnSonido, estadoSimbolo(s)));
-        TextView nombre = new TextView(this);
-        nombre.setText(s.nombre);
-        nombre.setTextSize(12);
-        nombre.setTextColor(getColor(R.color.dic_fuente));
-        nombre.setPadding(dp(10), 0, 0, 0);
-        fila.addView(nombre);
+        if (!s.nombre.equals(s.ipa)) {
+            TextView nombre = new TextView(this);
+            nombre.setText(s.nombre);
+            nombre.setTextSize(15);
+            nombre.setTextColor(getColor(R.color.dic_fuente));
+            nombre.setPadding(dp(10), 0, 0, 0);
+            fila.addView(nombre);
+        }
         v.addView(fila);
 
-        LinearLayout ejemplos = new LinearLayout(this);
-        ejemplos.setPadding(0, dp(10), 0, 0);
+        // Ejemplos y par mínimo en el mismo bloque (se acomodan en una o dos filas)
+        com.google.android.material.chip.ChipGroup palabras = new com.google.android.material.chip.ChipGroup(this);
+        palabras.setChipSpacingHorizontal(dp(6));
+        palabras.setChipSpacingVertical(dp(2));
+        palabras.setPadding(0, dp(8), 0, 0);
         for (String e : s.ejemplos) {
             Button b = boton(null);
             b.setText(marcado(e));
-            b.setAllCaps(false);
             b.setOnClickListener(x -> oirPalabra(Sonidos.sinMarcas(e)));
-            ejemplos.addView(b);
+            palabras.addView(b);
             repintar.add(() -> pintarBoton(b, estadoPalabra(Sonidos.sinMarcas(e))));
         }
-        v.addView(ejemplos);
-        TextView nota = new TextView(this);
-        nota.setTextSize(12);
-        nota.setTextColor(getColor(R.color.texto_lectura));
-        nota.setPadding(0, dp(8), 0, 0);
-        v.addView(nota);
-        repintar.add(() -> nota.setText(valoracion(s)));
-
+        TextView etiquetaPar = new TextView(this);
         if (s.parPalabra != null) {
-            LinearLayout par = new LinearLayout(this);
-            par.setGravity(Gravity.CENTER_VERTICAL);
-            par.setPadding(0, dp(8), 0, 0);
-            TextView t = new TextView(this);
-            t.setText(R.string.son_par);
-            t.setTextSize(13);
-            t.setTextColor(getColor(R.color.encabezado_fondo));
-            par.addView(t);
+            etiquetaPar.setTextSize(13);
+            etiquetaPar.setTextColor(getColor(R.color.encabezado_fondo));
+            etiquetaPar.setGravity(Gravity.CENTER_VERTICAL);
+            etiquetaPar.setMinHeight(dp(48));
+            palabras.addView(etiquetaPar);
             Button a = boton(s.parPalabra + "  /" + s.ipa + "/");
-            a.setAllCaps(false);
             a.setOnClickListener(x -> oirPalabra(s.parPalabra));
-            par.addView(a);
+            palabras.addView(a);
             repintar.add(() -> pintarBoton(a, estadoPalabra(s.parPalabra)));
             Button b = boton(s.parOtra + "  /" + s.parIpa + "/");
-            b.setAllCaps(false);
             b.setOnClickListener(x -> oirPalabra(s.parOtra));
-            par.addView(b);
+            palabras.addView(b);
             repintar.add(() -> pintarBoton(b, estadoPalabra(s.parOtra)));
-            v.addView(par);
         }
+        for (int k = 0; k < palabras.getChildCount(); k++) { // sin márgenes propios dentro del grupo
+            View hijo = palabras.getChildAt(k);
+            if (hijo.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                ((android.view.ViewGroup.MarginLayoutParams) hijo.getLayoutParams()).setMarginEnd(0);
+            }
+        }
+        v.addView(palabras);
 
-        String otras = Sonidos.enOtrasFuentes(s.ipa);
-        if (otras != null) {
-            TextView of = new TextView(this);
-            of.setText(getString(R.string.son_otras_fuentes, otras));
-            of.setTextSize(12);
-            of.setTextColor(getColor(R.color.dic_fuente));
-            of.setPadding(0, dp(6), 0, 0);
-            v.addView(of);
-        }
-        // Capas inglés / español (mismo interruptor y colores del lector): una sola explicación por capa
+        // Interruptor de capa (el mismo modo del lector)
         androidx.appcompat.widget.SwitchCompat sw = new androidx.appcompat.widget.SwitchCompat(this);
         sw.setText(R.string.modo_ingles);
         sw.setTextSize(13);
@@ -306,80 +304,35 @@ public class SonidosActivity extends AppCompatActivity {
         v.addView(sw, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Capa inglés: la indicación en inglés (+ "Ver español" como ayuda extrema)
-        LinearLayout capaEn = new LinearLayout(this);
-        capaEn.setOrientation(LinearLayout.VERTICAL);
-        TextView en = new TextView(this);
-        en.setText(s.tipEn);
-        en.setTextSize(14);
-        en.setTextColor(getColor(R.color.dic_definicion));
-        en.setPadding(0, dp(6), 0, 0);
-        capaEn.addView(en);
-        TextView ver = new TextView(this);
-        ver.setText(R.string.ver_espanol);
-        ver.setTextSize(13);
-        ver.setTextColor(getColor(R.color.dic_espanol));
-        ver.setPadding(0, dp(8), 0, 0);
-        capaEn.addView(ver);
-        v.addView(capaEn);
+        // Recuadro 1: 📘 Guía (mismo contenido en inglés o en español)
+        TextView guia = recuadro();
+        v.addView(guia);
+        // Recuadro 2: valoración del sonido
+        TextView val = recuadro();
+        val.setTextColor(getColor(R.color.dic_fuente));
+        v.addView(val);
 
-        // Capa español: la 📘 Guía (qué oyes, qué notar, error típico)
-        LinearLayout capaEs = new LinearLayout(this);
-        capaEs.setOrientation(LinearLayout.VERTICAL);
         String[] g = Sonidos.guia(this, s.ipa);
-        TextView titulo = new TextView(this);
-        titulo.setText(R.string.son_guia_titulo);
-        titulo.setTextSize(14);
-        titulo.setTextColor(getColor(R.color.encabezado_fondo));
-        titulo.setPadding(0, dp(8), 0, 0);
-        TextView cuerpo = new TextView(this);
-        if (g != null) {
-            SpannableStringBuilder sb = new SpannableStringBuilder();
-            String[] etiquetas = {getString(R.string.son_guia_oyes), getString(R.string.son_guia_nota),
-                    getString(R.string.son_guia_error)};
-            for (int k = 0; k < 3; k++) {
-                if (g[k] == null || g[k].isEmpty() || g[k].equals("—")) continue;
-                if (sb.length() > 0) sb.append("\n");
-                int ini = sb.length();
-                sb.append(etiquetas[k]).append(" ");
-                sb.setSpan(new StyleSpan(Typeface.BOLD), ini, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.append(g[k]);
-            }
-            cuerpo.setText(sb);
-        } else {
-            cuerpo.setText(s.tipEs); // sin guía: la indicación en español
-        }
-        cuerpo.setTextSize(13);
-        cuerpo.setTextColor(getColor(R.color.texto_lectura));
-        cuerpo.setLineSpacing(0, 1.15f);
-        cuerpo.setPadding(0, dp(4), 0, 0);
-        capaEs.addView(titulo);
-        capaEs.addView(cuerpo);
-        v.addView(capaEs);
-
         final View fondoFicha = v;
         Runnable aplicarCapa = () -> {
-            capaEn.setVisibility(modoIngles ? View.VISIBLE : View.GONE);
-            capaEs.setVisibility(modoIngles ? View.GONE : View.VISIBLE);
-            ver.setVisibility(modoIngles ? View.VISIBLE : View.GONE);
-            fondoFicha.setBackgroundColor(getColor(modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel));
-            int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
-            int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
+            boolean en = modoIngles;
+            etiquetaPar.setText(en ? R.string.son_par_en : R.string.son_par);
+            guia.setText(textoGuia(s, g, en));
+            val.setText(valoracion(s, en));
+            fondoFicha.setBackgroundColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+            int acento = getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento);
+            int borde = getColor(en ? R.color.modo_ingles_borde : R.color.modo_es_borde);
             int[][] est = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(est, new int[]{0xFFFFFFFF, acento}));
             sw.setTrackTintList(new android.content.res.ColorStateList(est, new int[]{acento, borde}));
             sw.setTextColor(acento);
         };
-        ver.setOnClickListener(x -> { // ayuda extrema: la guía en español debajo del inglés
-            capaEs.setVisibility(View.VISIBLE);
-            ver.setVisibility(View.GONE);
-        });
+        repintar.add(aplicarCapa);
         sw.setOnCheckedChangeListener((b2, si) -> {
             modoIngles = si;
             getSharedPreferences("lector_modo", MODE_PRIVATE).edit().putBoolean("modo_ingles", si).apply();
             aplicarCapa.run();
         });
-        aplicarCapa.run();
 
         // La ficha se abre completa; si algún día crece más que la pantalla, se desplaza
         androidx.core.widget.NestedScrollView desplazable = new androidx.core.widget.NestedScrollView(this);
@@ -396,6 +349,59 @@ public class SonidosActivity extends AppCompatActivity {
             alCambiarEstado = null;
         });
         d.show(); // en silencio: solo suena lo que se toque dentro
+    }
+
+    /** Recuadro blanco con borde suave para un bloque de texto de la ficha. */
+    private TextView recuadro() {
+        TextView t = new TextView(this);
+        t.setTextSize(13);
+        t.setTextColor(getColor(R.color.texto_lectura));
+        t.setLineSpacing(0, 1.15f);
+        t.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable f = new GradientDrawable();
+        f.setColor(0xFFFFFFFF);
+        f.setCornerRadius(dp(8));
+        f.setStroke(dp(1), getColor(R.color.son_gris_borde));
+        t.setBackground(f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /** 📘 Guía en el idioma de la capa: título, otras fuentes y las tres partes. */
+    private CharSequence textoGuia(Sonidos.Sonido s, String[] g, boolean en) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        int ini = sb.length();
+        sb.append(getString(en ? R.string.son_guia_titulo_en : R.string.son_guia_titulo));
+        sb.setSpan(new StyleSpan(Typeface.BOLD), ini, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(getColor(R.color.encabezado_fondo)), ini, sb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        String otras = Sonidos.enOtrasFuentes(s.ipa, en);
+        String[] etiquetas = en
+                ? new String[]{getString(R.string.son_guia_oyes_en), getString(R.string.son_guia_nota_en),
+                getString(R.string.son_guia_error_en)}
+                : new String[]{getString(R.string.son_guia_oyes), getString(R.string.son_guia_nota),
+                getString(R.string.son_guia_error)};
+        for (int k = 0; k < 3; k++) {
+            String texto = g == null ? null : g[en ? k + 3 : k];
+            if (g == null && k == 1) texto = en ? s.tipEn : s.tipEs; // sin guía: la indicación de respaldo
+            if (texto == null || texto.isEmpty() || texto.equals("—")) continue;
+            sb.append("\n");
+            int a = sb.length();
+            sb.append(etiquetas[k]).append(" ");
+            sb.setSpan(new StyleSpan(Typeface.BOLD), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(texto);
+        }
+        if (otras != null) {
+            sb.append("\n");
+            int a = sb.length();
+            sb.append(getString(en ? R.string.son_otras_fuentes_en : R.string.son_otras_fuentes, otras));
+            sb.setSpan(new ForegroundColorSpan(getColor(R.color.dic_fuente)), a, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
     }
 
     private Button boton(String t) {
@@ -449,6 +455,10 @@ public class SonidosActivity extends AppCompatActivity {
     }
 
     private String valoracion(Sonidos.Sonido s) {
+        return valoracion(s, false);
+    }
+
+    private String valoracion(Sonidos.Sonido s, boolean ingles) {
         int v = 0, r = 0, g = 0;
         List<String> palabras = new java.util.ArrayList<>();
         for (String e : s.ejemplos) palabras.add(Sonidos.sinMarcas(e));
@@ -464,13 +474,13 @@ public class SonidosActivity extends AppCompatActivity {
         }
         String sim;
         switch (estadoSimbolo(s)) {
-            case VERDE: sim = getString(R.string.son_val_alta); break;
-            case AMARILLO: sim = getString(R.string.son_val_media); break;
-            default: sim = getString(R.string.son_val_sin); break;
+            case VERDE: sim = getString(ingles ? R.string.son_val_alta_en : R.string.son_val_alta); break;
+            case AMARILLO: sim = getString(ingles ? R.string.son_val_media_en : R.string.son_val_media); break;
+            default: sim = getString(ingles ? R.string.son_val_sin_en : R.string.son_val_sin); break;
         }
-        String ej = getString(R.string.son_val_ejemplos, v, palabras.size());
-        if (r > 0) ej += " " + getString(R.string.son_val_sinteticos, r);
-        if (g > 0) ej += " " + getString(R.string.son_val_pendientes, g);
+        String ej = getString(ingles ? R.string.son_val_ejemplos_en : R.string.son_val_ejemplos, v, palabras.size());
+        if (r > 0) ej += " " + getString(ingles ? R.string.son_val_sinteticos_en : R.string.son_val_sinteticos, r);
+        if (g > 0) ej += " " + getString(ingles ? R.string.son_val_pendientes_en : R.string.son_val_pendientes, g);
         return sim + "\n" + ej;
     }
 
