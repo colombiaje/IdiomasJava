@@ -297,43 +297,43 @@ public class SonidosActivity extends AppCompatActivity {
             of.setPadding(0, dp(6), 0, 0);
             v.addView(of);
         }
+        // Capas inglés / español (mismo interruptor y colores del lector): una sola explicación por capa
+        androidx.appcompat.widget.SwitchCompat sw = new androidx.appcompat.widget.SwitchCompat(this);
+        sw.setText(R.string.modo_ingles);
+        sw.setTextSize(13);
+        sw.setChecked(modoIngles);
+        sw.setPadding(0, dp(10), 0, 0);
+        v.addView(sw, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Capa inglés: la indicación en inglés (+ "Ver español" como ayuda extrema)
+        LinearLayout capaEn = new LinearLayout(this);
+        capaEn.setOrientation(LinearLayout.VERTICAL);
         TextView en = new TextView(this);
         en.setText(s.tipEn);
         en.setTextSize(14);
         en.setTextColor(getColor(R.color.dic_definicion));
-        en.setPadding(0, dp(10), 0, 0);
-        v.addView(en);
+        en.setPadding(0, dp(6), 0, 0);
+        capaEn.addView(en);
+        TextView ver = new TextView(this);
+        ver.setText(R.string.ver_espanol);
+        ver.setTextSize(13);
+        ver.setTextColor(getColor(R.color.dic_espanol));
+        ver.setPadding(0, dp(8), 0, 0);
+        capaEn.addView(ver);
+        v.addView(capaEn);
 
-        TextView es = new TextView(this);
-        es.setText(s.tipEs);
-        es.setTextSize(14);
-        es.setTextColor(getColor(R.color.dic_espanol));
-        es.setPadding(0, dp(6), 0, 0);
-        // modo inglés: el español queda tras un toque (método §5.3)
-        if (modoIngles) {
-            es.setVisibility(View.GONE);
-            TextView ver = new TextView(this);
-            ver.setText(R.string.ver_espanol);
-            ver.setTextSize(13);
-            ver.setTextColor(getColor(R.color.dic_espanol));
-            ver.setPadding(0, dp(8), 0, 0);
-            ver.setOnClickListener(x -> {
-                es.setVisibility(View.VISIBLE);
-                ver.setVisibility(View.GONE);
-            });
-            v.addView(ver);
-        }
-        v.addView(es);
-
-        // 📘 Guía del signo (se abre con un toque): qué oyes, qué notar, error típico
+        // Capa español: la 📘 Guía (qué oyes, qué notar, error típico)
+        LinearLayout capaEs = new LinearLayout(this);
+        capaEs.setOrientation(LinearLayout.VERTICAL);
         String[] g = Sonidos.guia(this, s.ipa);
+        TextView titulo = new TextView(this);
+        titulo.setText(R.string.son_guia_titulo);
+        titulo.setTextSize(14);
+        titulo.setTextColor(getColor(R.color.encabezado_fondo));
+        titulo.setPadding(0, dp(8), 0, 0);
+        TextView cuerpo = new TextView(this);
         if (g != null) {
-            TextView titulo = new TextView(this);
-            titulo.setText(R.string.son_guia_titulo);
-            titulo.setTextSize(14);
-            titulo.setTextColor(getColor(R.color.encabezado_fondo));
-            titulo.setPadding(0, dp(12), 0, 0);
-            TextView cuerpo = new TextView(this);
             SpannableStringBuilder sb = new SpannableStringBuilder();
             String[] etiquetas = {getString(R.string.son_guia_oyes), getString(R.string.son_guia_nota),
                     getString(R.string.son_guia_error)};
@@ -346,13 +346,41 @@ public class SonidosActivity extends AppCompatActivity {
                 sb.append(g[k]);
             }
             cuerpo.setText(sb);
-            cuerpo.setTextSize(13);
-            cuerpo.setTextColor(getColor(R.color.texto_lectura));
-            cuerpo.setLineSpacing(0, 1.15f);
-            cuerpo.setPadding(0, dp(4), 0, 0); // visible de entrada
-            v.addView(titulo);
-            v.addView(cuerpo);
+        } else {
+            cuerpo.setText(s.tipEs); // sin guía: la indicación en español
         }
+        cuerpo.setTextSize(13);
+        cuerpo.setTextColor(getColor(R.color.texto_lectura));
+        cuerpo.setLineSpacing(0, 1.15f);
+        cuerpo.setPadding(0, dp(4), 0, 0);
+        capaEs.addView(titulo);
+        capaEs.addView(cuerpo);
+        v.addView(capaEs);
+
+        final View fondoFicha = v;
+        Runnable aplicarCapa = () -> {
+            capaEn.setVisibility(modoIngles ? View.VISIBLE : View.GONE);
+            capaEs.setVisibility(modoIngles ? View.GONE : View.VISIBLE);
+            ver.setVisibility(modoIngles ? View.VISIBLE : View.GONE);
+            fondoFicha.setBackgroundColor(getColor(modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+            int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
+            int borde = getColor(modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
+            int[][] est = {{android.R.attr.state_checked}, {}};
+            sw.setThumbTintList(new android.content.res.ColorStateList(est, new int[]{0xFFFFFFFF, acento}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(est, new int[]{acento, borde}));
+            sw.setTextColor(acento);
+        };
+        ver.setOnClickListener(x -> { // ayuda extrema: la guía en español debajo del inglés
+            capaEs.setVisibility(View.VISIBLE);
+            ver.setVisibility(View.GONE);
+        });
+        sw.setOnCheckedChangeListener((b2, si) -> {
+            modoIngles = si;
+            getSharedPreferences("lector_modo", MODE_PRIVATE).edit().putBoolean("modo_ingles", si).apply();
+            aplicarCapa.run();
+        });
+        aplicarCapa.run();
+
         // La ficha se abre completa; si algún día crece más que la pantalla, se desplaza
         androidx.core.widget.NestedScrollView desplazable = new androidx.core.widget.NestedScrollView(this);
         desplazable.addView(v);
