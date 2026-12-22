@@ -325,6 +325,40 @@ public class SonidosActivity extends AppCompatActivity {
         }
         v.addView(es);
 
+        // 📘 Guía del signo (se abre con un toque): qué oyes, qué notar, error típico
+        String[] g = Sonidos.guia(this, s.ipa);
+        if (g != null) {
+            TextView titulo = new TextView(this);
+            titulo.setText(R.string.son_guia_cerrada);
+            titulo.setTextSize(14);
+            titulo.setTextColor(getColor(R.color.encabezado_fondo));
+            titulo.setPadding(0, dp(12), 0, 0);
+            TextView cuerpo = new TextView(this);
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            String[] etiquetas = {getString(R.string.son_guia_oyes), getString(R.string.son_guia_nota),
+                    getString(R.string.son_guia_error)};
+            for (int k = 0; k < 3; k++) {
+                if (g[k] == null || g[k].isEmpty() || g[k].equals("—")) continue;
+                if (sb.length() > 0) sb.append("\n");
+                int ini = sb.length();
+                sb.append(etiquetas[k]).append(" ");
+                sb.setSpan(new StyleSpan(Typeface.BOLD), ini, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.append(g[k]);
+            }
+            cuerpo.setText(sb);
+            cuerpo.setTextSize(13);
+            cuerpo.setTextColor(getColor(R.color.texto_lectura));
+            cuerpo.setLineSpacing(0, 1.15f);
+            cuerpo.setPadding(0, dp(4), 0, 0);
+            cuerpo.setVisibility(View.GONE);
+            titulo.setOnClickListener(x -> {
+                boolean abrir = cuerpo.getVisibility() != View.VISIBLE;
+                cuerpo.setVisibility(abrir ? View.VISIBLE : View.GONE);
+                titulo.setText(abrir ? R.string.son_guia_abierta : R.string.son_guia_cerrada);
+            });
+            v.addView(titulo);
+            v.addView(cuerpo);
+        }
         d.setContentView(v);
         alCambiarEstado = () -> {
             for (Runnable r : repintar) r.run();

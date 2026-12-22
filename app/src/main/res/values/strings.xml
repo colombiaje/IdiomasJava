@@ -327,4 +327,9 @@
     <string name="son_sin_sonido">Sonido aislado no disponible: suena el ejemplo.</string>
     <string name="son_fuente">Sonidos aislados: grabaciones libres de la tabla IPA general (Wikimedia Commons), no específicamente de inglés americano; por eso pueden sonar algo distinto a otras apps. El modelo americano son las palabras de ejemplo: voz humana de Wiktionary (o voz de Android si falta). Se descargan la primera vez y quedan en el equipo.</string>
     <string name="son_otras_fuentes">En otras fuentes: %1$s</string>
+    <string name="son_guia_cerrada">📘 Guía ›</string>
+    <string name="son_guia_abierta">📘 Guía ⌄</string>
+    <string name="son_guia_oyes">Qué oyes:</string>
+    <string name="son_guia_nota">Qué notar:</string>
+    <string name="son_guia_error">Error típico:</string>
 </resources>

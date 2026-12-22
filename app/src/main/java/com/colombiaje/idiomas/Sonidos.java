@@ -210,6 +210,36 @@ final class Sonidos {
         }
     }
 
+    // ---------- Guía por signo (assets/sonidos_guia.txt) ----------
+
+    private static Map<String, String[]> guia;
+
+    /** {oyes, nota, error} del signo, o null. "—" = no aplica. */
+    static synchronized String[] guia(Context c, String ipa) {
+        if (guia == null) {
+            guia = new java.util.HashMap<>();
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    c.getAssets().open("sonidos_guia.txt"), java.nio.charset.StandardCharsets.UTF_8))) {
+                String linea, signo = null;
+                String[] g = null;
+                while ((linea = r.readLine()) != null) {
+                    if (linea.startsWith("SIGNO: ")) {
+                        signo = linea.substring(7).trim();
+                        g = new String[3];
+                        guia.put(signo, g);
+                    } else if (g != null && linea.startsWith("OYES: ")) {
+                        g[0] = linea.substring(6).trim();
+                    } else if (g != null && linea.startsWith("NOTA: ")) {
+                        g[1] = linea.substring(6).trim();
+                    } else if (g != null && linea.startsWith("ERROR: ")) {
+                        g[2] = linea.substring(7).trim();
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+        return guia.get(ipa);
+    }
+
     static Sonido buscar(String ipa) {
         for (Sonido x : TODOS) if (x.ipa.equals(ipa)) return x;
         return null;
