@@ -328,6 +328,9 @@
     <string name="son_fuente">Sonidos aislados: grabaciones libres de la tabla IPA general (Wikimedia Commons), no específicamente de inglés americano; por eso pueden sonar algo distinto a otras apps. El modelo americano son las palabras de ejemplo: voz humana de Wiktionary (o voz de Android si falta). Se descargan la primera vez y quedan en el equipo.</string>
     <string name="son_otras_fuentes">En otras fuentes: %1$s</string>
     <string name="son_guia_titulo">📘 Guía</string>
+    <string name="son_anterior">‹ Anterior</string>
+    <string name="son_siguiente">Siguiente ›</string>
+    <string name="son_posicion">%1$d / %2$d</string>
     <string name="son_guia_titulo_en">📘 Guide</string>
     <string name="son_guia_oyes_en">What you hear:</string>
     <string name="son_guia_nota_en">What to notice:</string>

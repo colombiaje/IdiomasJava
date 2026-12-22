@@ -228,12 +228,40 @@ public class SonidosActivity extends AppCompatActivity {
 
     // ---------- Ficha ----------
 
+    private BottomSheetDialog fichaAbierta;
+
     private void abrirFicha(Sonidos.Sonido s) {
-        BottomSheetDialog d = new BottomSheetDialog(this);
+        // Si la ficha ya está abierta (‹ Anterior / Siguiente ›), se reemplaza el contenido sin cerrarla
+        boolean reusar = fichaAbierta != null && fichaAbierta.isShowing();
+        BottomSheetDialog d = reusar ? fichaAbierta : new BottomSheetDialog(this);
+        if (reusar) voz.detener();
+        fichaAbierta = d;
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(dp(18), dp(14), dp(18), dp(22));
+        v.setPadding(dp(18), dp(10), dp(18), dp(22));
         List<Runnable> repintar = new java.util.ArrayList<>();
+
+        // ‹ Anterior · n / total · Siguiente ›
+        int pos = Sonidos.TODOS.indexOf(s), total = Sonidos.TODOS.size();
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        Button ant = boton(getString(R.string.son_anterior));
+        ant.setEnabled(pos > 0);
+        ant.setAlpha(pos > 0 ? 1f : 0.35f);
+        ant.setOnClickListener(x -> abrirFicha(Sonidos.TODOS.get(pos - 1)));
+        TextView cuenta = new TextView(this);
+        cuenta.setText(getString(R.string.son_posicion, pos + 1, total));
+        cuenta.setTextSize(13);
+        cuenta.setTextColor(getColor(R.color.dic_fuente));
+        cuenta.setGravity(Gravity.CENTER);
+        Button sig = boton(getString(R.string.son_siguiente));
+        sig.setEnabled(pos < total - 1);
+        sig.setAlpha(pos < total - 1 ? 1f : 0.35f);
+        sig.setOnClickListener(x -> abrirFicha(Sonidos.TODOS.get(pos + 1)));
+        nav.addView(ant);
+        nav.addView(cuenta, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        nav.addView(sig);
+        v.addView(nav);
 
         // Signo · 🔊 Sonido · nombre (solo si dice algo distinto del signo)
         LinearLayout fila = new LinearLayout(this);
@@ -347,8 +375,9 @@ public class SonidosActivity extends AppCompatActivity {
         d.setOnDismissListener(x -> {
             voz.detener();
             alCambiarEstado = null;
+            if (fichaAbierta == d) fichaAbierta = null;
         });
-        d.show(); // en silencio: solo suena lo que se toque dentro
+        if (!reusar) d.show(); // en silencio: solo suena lo que se toque dentro
     }
 
     /** Recuadro blanco con borde suave para un bloque de texto de la ficha. */
