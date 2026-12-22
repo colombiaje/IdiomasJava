@@ -329,7 +329,7 @@ public class SonidosActivity extends AppCompatActivity {
         String[] g = Sonidos.guia(this, s.ipa);
         if (g != null) {
             TextView titulo = new TextView(this);
-            titulo.setText(R.string.son_guia_cerrada);
+            titulo.setText(R.string.son_guia_titulo);
             titulo.setTextSize(14);
             titulo.setTextColor(getColor(R.color.encabezado_fondo));
             titulo.setPadding(0, dp(12), 0, 0);
@@ -349,17 +349,16 @@ public class SonidosActivity extends AppCompatActivity {
             cuerpo.setTextSize(13);
             cuerpo.setTextColor(getColor(R.color.texto_lectura));
             cuerpo.setLineSpacing(0, 1.15f);
-            cuerpo.setPadding(0, dp(4), 0, 0);
-            cuerpo.setVisibility(View.GONE);
-            titulo.setOnClickListener(x -> {
-                boolean abrir = cuerpo.getVisibility() != View.VISIBLE;
-                cuerpo.setVisibility(abrir ? View.VISIBLE : View.GONE);
-                titulo.setText(abrir ? R.string.son_guia_abierta : R.string.son_guia_cerrada);
-            });
+            cuerpo.setPadding(0, dp(4), 0, 0); // visible de entrada
             v.addView(titulo);
             v.addView(cuerpo);
         }
-        d.setContentView(v);
+        // La ficha se abre completa; si algún día crece más que la pantalla, se desplaza
+        androidx.core.widget.NestedScrollView desplazable = new androidx.core.widget.NestedScrollView(this);
+        desplazable.addView(v);
+        d.setContentView(desplazable);
+        d.getBehavior().setSkipCollapsed(true);
+        d.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
         alCambiarEstado = () -> {
             for (Runnable r : repintar) r.run();
         };
