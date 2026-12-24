@@ -135,20 +135,52 @@ final class PanelAzure {
 
     // ---------- Resultado ----------
 
-    static void resultado(AppCompatActivity a, Azure.Evaluacion e) {
+    static void resultado(AppCompatActivity a, Azure.Evaluacion e, String texto, boolean esPalabra) {
         BottomSheetDialog d = new BottomSheetDialog(a);
         LinearLayout v = columna(a);
         v.setBackgroundColor(a.getColor(R.color.practica_lectura));
         v.setPadding(dp(a, 18), dp(a, 16), dp(a, 18), dp(a, 22));
 
-        TextView total = texto(a, a.getString(R.string.az_res_total, e.total), 22);
+        // En Palabra: primero qué se entendió, luego la exactitud (fluidez y completo no dicen nada de una palabra)
+        boolean otra = e.comprobacion == Azure.OTRA;
+        if (esPalabra) {
+            String t;
+            int color = R.color.grabar_rojo;
+            switch (e.comprobacion) {
+                case Azure.IGUAL:
+                    t = a.getString(R.string.az_ent_igual, texto);
+                    color = R.color.rep_hoy;
+                    break;
+                case Azure.DUDOSA:
+                    t = a.getString(R.string.az_ent_dudosa, e.entendido, texto);
+                    color = R.color.dic_etimologia;
+                    break;
+                case Azure.OTRA:
+                    t = e.entendido.isEmpty() ? a.getString(R.string.az_ent_nada, texto)
+                            : a.getString(R.string.az_ent_otra, e.entendido, texto);
+                    break;
+                default:
+                    t = a.getString(R.string.az_ent_sin);
+                    color = R.color.dic_fuente;
+            }
+            TextView ent = texto(a, t, 18);
+            ent.setTypeface(null, Typeface.BOLD);
+            ent.setTextColor(a.getColor(color));
+            v.addView(ent);
+        }
+        TextView total = texto(a, a.getString(esPalabra ? R.string.az_res_exactitud : R.string.az_res_total,
+                esPalabra ? e.exactitud : e.total), esPalabra ? 16 : 22);
         total.setTypeface(null, Typeface.BOLD);
         total.setTextColor(a.getColor(R.color.encabezado_fondo));
         v.addView(total);
-        TextView partes = texto(a, a.getString(R.string.az_res_partes, e.exactitud, e.fluidez, e.completo)
-                + (e.repetida ? "\n" + a.getString(R.string.az_res_repetida) : ""), 13);
-        partes.setTextColor(a.getColor(R.color.dic_fuente));
-        v.addView(partes);
+        String linea = !esPalabra ? a.getString(R.string.az_res_partes, e.exactitud, e.fluidez, e.completo)
+                : otra ? a.getString(R.string.az_res_no_vale) : "";
+        if (e.repetida) linea += (linea.isEmpty() ? "" : "\n") + a.getString(R.string.az_res_repetida);
+        if (!linea.isEmpty()) {
+            TextView partes = texto(a, linea, 13);
+            partes.setTextColor(a.getColor(R.color.dic_fuente));
+            v.addView(partes);
+        }
 
         TextView detalle = texto(a, "", 15);
         Button verSonido = new com.google.android.material.button.MaterialButton(a, null,
@@ -172,10 +204,13 @@ final class PanelAzure {
             b.setMinimumWidth(0);
             b.setPadding(dp(a, 12), 0, dp(a, 12), 0);
             boolean falta = "Omission".equals(p.error) || "Insertion".equals(p.error);
-            int fondo = falta ? R.color.son_gris : p.nota >= Azure.BIEN ? R.color.son_verde
-                    : p.nota >= Azure.FLOJO ? R.color.son_amarillo : R.color.son_rojo;
-            int borde = falta ? R.color.dic_fuente : p.nota >= Azure.BIEN ? R.color.son_verde_borde
-                    : p.nota >= Azure.FLOJO ? R.color.son_amarillo_borde : R.color.grabar_rojo;
+            // Palabra: manda el sonido más bajo, y rojo si se entendió otra cosa
+            int n = !esPalabra ? p.nota : otra ? 0 : p.vocalInvertida() != null || e.comprobacion == Azure.DUDOSA
+                    ? Math.min(p.minima(), Azure.BIEN - 1) : p.minima();
+            int fondo = falta ? R.color.son_gris : n >= Azure.BIEN ? R.color.son_verde
+                    : n >= Azure.FLOJO ? R.color.son_amarillo : R.color.son_rojo;
+            int borde = falta ? R.color.dic_fuente : n >= Azure.BIEN ? R.color.son_verde_borde
+                    : n >= Azure.FLOJO ? R.color.son_amarillo_borde : R.color.grabar_rojo;
             b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(a.getColor(fondo)));
             b.setStrokeColor(android.content.res.ColorStateList.valueOf(a.getColor(borde)));
             b.setOnClickListener(x -> detallar(a, p, detalle, verSonido));
@@ -205,7 +240,7 @@ final class PanelAzure {
         }
 
         Set<String> deb = Azure.debiles(a, e);
-        if (!deb.isEmpty()) {
+        if (!deb.isEmpty() && !otra) {
             TextView t = texto(a, a.getString(R.string.az_res_debiles, "/" + String.join("/, /", deb) + "/"), 14);
             t.setPadding(0, dp(a, 8), 0, 0);
             v.addView(t);
@@ -241,10 +276,21 @@ final class PanelAzure {
             sb.append("/").append(s.signo).append("/ ").append(String.valueOf(s.nota)).append("   ");
             if (bajo == null || s.nota < bajo.nota) bajo = s;
         }
+        // Duración de las vocales: la débil (ə) no debe durar más que la plena
+        StringBuilder dur = new StringBuilder();
+        for (Azure.Sonido s : p.sonidos) {
+            Sonidos.Sonido t = Sonidos.buscar(s.signo);
+            if (s.ms > 0 && t != null && t.grupo <= 2) {
+                dur.append(dur.length() == 0 ? "" : " · ").append("/").append(s.signo).append("/ ").append(s.ms).append(" ms");
+            }
+        }
+        if (dur.length() > 0) sb.append("\n").append(a.getString(R.string.az_det_duracion, dur.toString()));
+        Azure.Sonido[] inv = p.vocalInvertida();
+        if (inv != null) sb.append("\n").append(a.getString(R.string.az_det_invertida, inv[1].signo, inv[0].signo));
         if (bajo == null || bajo.nota >= Azure.BIEN) {
             sb.append("\n").append(a.getString(bajo == null ? R.string.az_det_sin_sonidos : R.string.az_det_bien));
         } else {
-            sb.append("\n").append(bajo.oido != null && bajo.nota < Azure.FLOJO
+            sb.append("\n").append(bajo.oido != null
                     ? a.getString(R.string.az_det_oido, bajo.signo, bajo.oido)
                     : a.getString(R.string.az_det_pulir, bajo.signo));
             String[] g = Sonidos.guia(a, bajo.signo);

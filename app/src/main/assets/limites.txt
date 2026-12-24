@@ -3,7 +3,7 @@
 ID: evaluar
 TITULO: Evaluar (con Azure)
 SIRVE: Saber qué sonidos no salieron bien al hablar o leer, palabra por palabra.
-LIMITE: La nota es aproximada. Se equivoca con ruido, voz muy baja o un sonido suelto; una sola nota baja no prueba un error. Acepta hasta 30 segundos.
+LIMITE: La nota es aproximada. Se equivoca con ruido, voz muy baja o un sonido suelto; una sola nota baja no prueba un error. Es indulgente: mide el parecido con lo esperado, así que otra palabra puede sacar 50. Por eso en Palabra también se comprueba qué se entendió (gasta el doble: unos segundos). No mide bien el acento. Acepta hasta 30 segundos.
 NO: Evaluar canto. Está hecho para el habla.
 COMPLEMENTO: Comparar, para oír la diferencia, y cuando pueda una persona nativa.
 

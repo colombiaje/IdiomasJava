@@ -144,9 +144,13 @@ final class Azure {
 
     // ---------- Evaluación ----------
 
+    /** ¿Se entendió la palabra sin decirle a Azure cuál era? */
+    static final int SIN_COMPROBAR = 0, IGUAL = 1, DUDOSA = 2, OTRA = 3;
+
     static final class Sonido {
         String signo;   // en la notación de la tabla Sonidos
         int nota;
+        int ms;         // duración; 0 si Azure no la dio
         String oido;    // el que más se pareció, si no es el esperado; null si coincide o no se sabe
     }
 
@@ -154,10 +158,33 @@ final class Azure {
         String texto, error; // None, Omission, Insertion, Mispronunciation
         int nota;
         final List<Sonido> sonidos = new ArrayList<>();
+
+        /** Nota del sonido más bajo (la de la palabra si no hay detalle). */
+        int minima() {
+            int m = nota;
+            for (Sonido s : sonidos) m = Math.min(m, s.nota);
+            return m;
+        }
+
+        /** {vocal plena más larga, schwa más larga que ella}, si la débil duró claramente más; o null. */
+        Sonido[] vocalInvertida() {
+            Sonido plena = null, debil = null;
+            for (Sonido s : sonidos) {
+                Sonidos.Sonido t = Sonidos.buscar(s.signo);
+                if (s.ms <= 0 || t == null) continue;
+                if (s.signo.equals("ə")) {
+                    if (debil == null || s.ms > debil.ms) debil = s;
+                } else if (t.grupo <= 2 && !s.signo.equals("ɚ") && (plena == null || s.ms > plena.ms)) plena = s;
+            }
+            return plena != null && debil != null && debil.ms >= 110 && debil.ms > plena.ms * 1.3
+                    ? new Sonido[]{plena, debil} : null;
+        }
     }
 
     static final class Evaluacion {
         int total, exactitud, fluidez, completo;
+        int comprobacion = SIN_COMPROBAR; // solo en Palabra
+        String entendido;                 // lo que Azure reconoció sin saber la palabra; "" = nada
         boolean repetida; // ya estaba evaluada: no gastó cuota
         final List<Palabra> palabras = new ArrayList<>();
     }
@@ -174,15 +201,20 @@ final class Azure {
         }
     }
 
-    /** Evalúa la grabación contra el texto. Llamar fuera del hilo principal. */
-    static Evaluacion evaluar(Context c, File audio, String texto) throws Fallo {
+    /**
+     * Evalúa la grabación contra el texto. Llamar fuera del hilo principal.
+     * esPalabra: además la reconoce sin decirle a Azure qué palabra se esperaba, porque la nota
+     * solo mide parecido con lo esperado (decir kitchen por common dio 53).
+     */
+    static Evaluacion evaluar(Context c, File audio, String texto, boolean esPalabra) throws Fallo {
         File guardada = new File(audio.getPath() + ".eval");
-        String marca = audio.lastModified() + "·" + audio.length();
+        String marca = "v2·" + audio.lastModified() + "·" + audio.length();
         try {
             JSONObject g = new JSONObject(new String(Files.readAllBytes(guardada.toPath()), StandardCharsets.UTF_8));
             if (marca.equals(g.optString("marca"))) {
                 Evaluacion e = leer(g.getJSONObject("r"));
-                if (e != null) {
+                if (e != null && (!esPalabra || g.has("libre"))) {
+                    if (esPalabra) comprobarPalabra(e, texto, g.getJSONObject("libre"));
                     e.repetida = true;
                     return e;
                 }
@@ -195,21 +227,53 @@ final class Azure {
         if (pcm == null || pcm.length == 0) throw new Fallo(R.string.az_audio, null);
         int seg = (pcm.length + Wav.HZ - 1) / Wav.HZ;
         if (seg > MAX_SEG) throw new Fallo(R.string.az_largo, null);
-        if (!ConsumoAzure.cabe(c, seg)) throw new Fallo(R.string.az_tope, null);
+        if (!ConsumoAzure.cabe(c, esPalabra ? 2 * seg : seg)) throw new Fallo(R.string.az_tope, null);
+        byte[] wav = Wav.conCabecera(pcm);
 
+        String parametros;
+        try {
+            parametros = new JSONObject().put("ReferenceText", texto)
+                    .put("GradingSystem", "HundredMark").put("Granularity", "Phoneme")
+                    .put("Dimension", "Comprehensive").put("EnableMiscue", "True")
+                    .put("PhonemeAlphabet", "IPA").put("NBestPhonemeCount", 5).toString();
+        } catch (Exception e) {
+            throw new Fallo(R.string.az_error, "texto");
+        }
+        JSONObject r = enviar(c, clave, wav, seg, parametros);
+        Evaluacion e = "Success".equals(r.optString("RecognitionStatus")) ? leer(r) : null;
+        if (e == null) {
+            throw new Fallo("Success".equals(r.optString("RecognitionStatus")) ? R.string.az_error
+                    : R.string.az_no_entendio, "sin evaluación");
+        }
+        JSONObject libre = null;
+        if (esPalabra) {
+            try {
+                libre = enviar(c, clave, wav, seg, null);
+                comprobarPalabra(e, texto, libre);
+            } catch (Fallo f) {
+                libre = null; // la nota ya se tiene; solo queda sin comprobar qué se entendió
+            }
+        }
+        try (FileOutputStream o = new FileOutputStream(guardada)) {
+            o.write(new JSONObject().put("marca", marca).put("r", r).put("libre", libre).toString()
+                    .getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+        // Si se dijo otra palabra, sus sonidos no dicen nada de los esperados
+        if (e.comprobacion != OTRA) anotarSonidos(c, e);
+        return e;
+    }
+
+    /** Una solicitud a Azure; parametros == null: reconocer sin texto de referencia. Suma el consumo. */
+    private static JSONObject enviar(Context c, String clave, byte[] wav, int seg, String parametros)
+            throws Fallo {
         HttpURLConnection h = null;
         String cuerpo;
         int codigo;
         boolean enviado = false;
         try {
-            JSONObject p = new JSONObject().put("ReferenceText", texto)
-                    .put("GradingSystem", "HundredMark").put("Granularity", "Phoneme")
-                    .put("Dimension", "Comprehensive").put("EnableMiscue", "True")
-                    .put("PhonemeAlphabet", "IPA").put("NBestPhonemeCount", 5);
-            byte[] wav = Wav.conCabecera(pcm);
             h = (HttpURLConnection) new URL("https://" + region(c) + ".stt.speech.microsoft.com"
-                    + "/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed")
-                    .openConnection();
+                    + "/speech/recognition/conversation/cognitiveservices/v1"
+                    + "?language=en-US&format=detailed&profanity=raw").openConnection();
             h.setRequestMethod("POST");
             h.setConnectTimeout(10000);
             h.setReadTimeout(45000);
@@ -218,8 +282,10 @@ final class Azure {
             h.setRequestProperty("Ocp-Apim-Subscription-Key", clave);
             h.setRequestProperty("Accept", "application/json");
             h.setRequestProperty("Content-Type", "audio/wav; codecs=audio/pcm; samplerate=16000");
-            h.setRequestProperty("Pronunciation-Assessment", Base64.encodeToString(
-                    p.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+            if (parametros != null) {
+                h.setRequestProperty("Pronunciation-Assessment", Base64.encodeToString(
+                        parametros.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+            }
             try (OutputStream o = h.getOutputStream()) {
                 o.write(wav);
             }
@@ -241,22 +307,33 @@ final class Azure {
         if (codigo != 200) throw new Fallo(R.string.az_error, String.valueOf(codigo));
         ConsumoAzure.sumarSegundos(c, seg);
         try {
-            JSONObject r = new JSONObject(cuerpo);
-            String estado = r.optString("RecognitionStatus");
-            if (!"Success".equals(estado)) throw new Fallo(R.string.az_no_entendio, null);
-            Evaluacion e = leer(r);
-            if (e == null) throw new Fallo(R.string.az_error, "respuesta sin evaluación");
-            try (FileOutputStream o = new FileOutputStream(guardada)) {
-                o.write(new JSONObject().put("marca", marca).put("r", r).toString()
-                        .getBytes(StandardCharsets.UTF_8));
-            } catch (Exception ignored) { }
-            anotarSonidos(c, e);
-            return e;
-        } catch (Fallo f) {
-            throw f;
+            return new JSONObject(cuerpo);
         } catch (Exception e) {
             throw new Fallo(R.string.az_error, "respuesta inesperada");
         }
+    }
+
+    /** Compara lo que Azure reconoció sin ayuda con la palabra esperada (vale también si suena igual). */
+    private static void comprobarPalabra(Evaluacion e, String esperada, JSONObject libre) {
+        String buscada = limpiar(esperada);
+        e.entendido = "";
+        e.comprobacion = OTRA;
+        JSONArray nb = "Success".equals(libre.optString("RecognitionStatus")) ? libre.optJSONArray("NBest") : null;
+        for (int i = 0; nb != null && i < nb.length(); i++) {
+            JSONObject o = nb.optJSONObject(i);
+            String t = o == null ? "" : limpiar(o.optString("Lexical"));
+            if (t.isEmpty()) continue;
+            if (e.entendido.isEmpty()) e.entendido = t;
+            if (t.equals(buscada) || !t.contains(" ") && Diccionario.suenanIgual(t, buscada)) {
+                e.comprobacion = t.equals(e.entendido) ? IGUAL : DUDOSA;
+                return;
+            }
+        }
+    }
+
+    private static String limpiar(String t) {
+        return t.toLowerCase(java.util.Locale.ROOT).replace('\u2019', '\'')
+                .replaceAll("[^\\p{L}\\p{N}' ]", " ").replaceAll("\\s+", " ").trim();
     }
 
     /** Las notas vienen en el propio objeto (REST) o dentro de "PronunciationAssessment" (SDK). */
@@ -294,6 +371,7 @@ final class Azure {
                 Sonido s = new Sonido();
                 s.signo = signo;
                 s.nota = nota(f, "AccuracyScore");
+                s.ms = (int) (f.optLong("Duration", 0) / 10000); // viene en unidades de 100 ns
                 JSONArray cand = notas(f).optJSONArray("NBestPhonemes");
                 JSONObject uno = cand == null ? null : cand.optJSONObject(0);
                 String oido = uno == null ? "" : signo(uno.optString("Phoneme"));

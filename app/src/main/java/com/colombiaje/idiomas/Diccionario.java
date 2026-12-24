@@ -259,6 +259,28 @@ public class Diccionario {
         return def != null && def.length() > 0 ? def.optString(0) : null;
     }
 
+    /** ¿Dos palabras se pronuncian igual (knight / night) según alguna de sus transcripciones? */
+    static synchronized boolean suenanIgual(String a, String b) {
+        Set<String> x = pronunciaciones(a);
+        x.retainAll(pronunciaciones(b));
+        return !x.isEmpty();
+    }
+
+    private static Set<String> pronunciaciones(String w) {
+        Set<String> r = new HashSet<>();
+        JSONArray entradas = buscar(w);
+        for (int k = 0; entradas != null && k < entradas.length(); k++) {
+            JSONArray ipa = entradas.optJSONObject(k) == null ? null : entradas.optJSONObject(k).optJSONArray("ipa");
+            for (int i = 0; ipa != null && i < ipa.length(); i++) {
+                JSONArray p = ipa.optJSONArray(i);
+                if (p == null || !p.optString(1).startsWith("/")) continue;
+                List<String> s = Sonidos.desglosar(p.optString(1));
+                if (!s.isEmpty()) r.add(String.join(" ", s));
+            }
+        }
+        return r;
+    }
+
     /** IPA principal (US si hay) o null. */
     public static synchronized String ipa(String palabra) {
         JSONArray entradas = buscar(palabra);

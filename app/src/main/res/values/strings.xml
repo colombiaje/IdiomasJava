@@ -400,6 +400,15 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
 Conteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % pasa a Sin Azure.</string>
     <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 % la app pasa a Sin Azure.</string>
     <string name="az_res_total">%1$d de 100 (aproximado)</string>
+    <string name="az_res_exactitud">Exactitud: %1$d de 100 (aproximado)</string>
+    <string name="az_res_no_vale">Esta nota no vale como acierto: Azure solo mide el parecido con la palabra esperada.</string>
+    <string name="az_ent_igual">✓ Se entendió «%1$s»</string>
+    <string name="az_ent_dudosa">Se entendió «%1$s»; «%2$s» quedó como segunda opción</string>
+    <string name="az_ent_otra">✗ Se entendió «%1$s», no «%2$s»</string>
+    <string name="az_ent_nada">✗ No se entendió ninguna palabra; se esperaba «%1$s»</string>
+    <string name="az_ent_sin">No se pudo comprobar qué se entendió</string>
+    <string name="az_det_duracion">Duración de las vocales: %1$s</string>
+    <string name="az_det_invertida">La /%1$s/ débil duró más que /%2$s/. Haz corta y suave la débil; el peso va en la otra.</string>
     <string name="az_res_partes">Exactitud %1$d · Fluidez %2$d · Completo %3$d</string>
     <string name="az_res_repetida">Esta grabación ya estaba evaluada: no gastó cuota.</string>
     <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó o sobró. Toca una palabra.</string>

@@ -851,11 +851,12 @@ public class LectorActivity extends AppCompatActivity {
         tvGuia.setText(R.string.az_evaluando);
         String texto = parrafos.get(selParrafo).substring(tramoIni, tramoFin)
                 .replaceAll("[\\s\u2014]+", " ").trim();
+        final boolean esPalabra = practicaPalabra();
         new Thread(() -> {
             Azure.Evaluacion e = null;
             Azure.Fallo fallo = null;
             try {
-                e = Azure.evaluar(getApplicationContext(), f, texto);
+                e = Azure.evaluar(getApplicationContext(), f, texto, esPalabra);
             } catch (Azure.Fallo x) {
                 fallo = x;
             }
@@ -879,7 +880,7 @@ public class LectorActivity extends AppCompatActivity {
                     if (mismo) tvGuia.setText(m);
                     else Toast.makeText(this, m, Toast.LENGTH_LONG).show();
                 } else if (mismo) {
-                    PanelAzure.resultado(this, ev);
+                    PanelAzure.resultado(this, ev, texto, esPalabra);
                 }
             });
         }).start();
