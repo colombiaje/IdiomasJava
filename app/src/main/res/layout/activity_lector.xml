@@ -582,6 +582,78 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
+            <!-- Azure: ④ Evaluar · modo · consumo · hasta dónde llega cada herramienta -->
+            <LinearLayout
+                android:id="@+id/filaAzure"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnEvaluar"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.1"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:text="@string/az_evaluar"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnModoAzure"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.1"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:text="@string/az_sin"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnConsumo"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:text="@string/az_consumo"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnLimites"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="44dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:text="@string/lim_boton"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

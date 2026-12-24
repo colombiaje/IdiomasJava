@@ -1,0 +1,36 @@
+# Hasta dónde llega cada herramienta. Formato: ID / TITULO / SIRVE / LIMITE / NO / COMPLEMENTO ("—" = no aplica).
+
+ID: evaluar
+TITULO: Evaluar (con Azure)
+SIRVE: Saber qué sonidos no salieron bien al hablar o leer, palabra por palabra.
+LIMITE: La nota es aproximada. Se equivoca con ruido, voz muy baja o un sonido suelto; una sola nota baja no prueba un error. Acepta hasta 30 segundos.
+NO: Evaluar canto. Está hecho para el habla.
+COMPLEMENTO: Comparar, para oír la diferencia, y cuando pueda una persona nativa.
+
+ID: comparar
+TITULO: Comparar (sin Azure)
+SIRVE: Notar el ritmo, las pausas y las diferencias claras entre las dos voces.
+LIMITE: Depende de su propio oído. Si todavía no distingue dos sonidos, no notará ese error.
+NO: Dar una nota o señalar el sonido exacto que falló.
+COMPLEMENTO: Sonidos, para entrenar el oído, y de vez en cuando Evaluar con Azure.
+
+ID: voz_android
+TITULO: Voz de Android (frases y párrafos)
+SIRVE: Oír cualquier texto, seguir la lectura y repetir sin gastar nada.
+LIMITE: Es sintética: la entonación es plana y, muy lenta, suena artificial.
+NO: Imitar su entonación o su emoción.
+COMPLEMENTO: Voz humana en Palabra, y canciones para el ritmo real.
+
+ID: voz_humana
+TITULO: Voz humana (palabras)
+SIRVE: Oír la palabra dicha por una persona. Es el mejor modelo de la app para una palabra.
+LIMITE: Son voluntarios: el acento y la calidad varían. Si no hay grabación, suena la voz de Android.
+NO: Oír cómo cambia la palabra dentro de una frase.
+COMPLEMENTO: Escuchar la frase completa.
+
+ID: cantar
+TITULO: Cantar
+SIRVE: Ritmo, memoria, fluidez y ánimo.
+LIMITE: Al cantar, los sonidos se alargan y cambian; cantar bien no demuestra pronunciar bien al hablar.
+NO: Evaluarse con Azure, que está hecho para el habla.
+COMPLEMENTO: Decir el verso hablado y compararlo; para medir la pronunciación, Practicar en una lectura.

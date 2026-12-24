@@ -992,6 +992,7 @@ public class CancionActivity extends AppCompatActivity {
         btnGuardarLinea.setOnClickListener(v -> guardarLinea());
 
         // Paso 5
+        findViewById(R.id.tvCantarLimite).setOnClickListener(v -> Limites.mostrar(this, "cantar"));
         findViewById(R.id.btnCEscuchar).setOnClickListener(v -> {
             int i = lineaCanto();
             if (i < 0) return;

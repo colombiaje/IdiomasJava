@@ -49,6 +49,7 @@ public class Sincronizador {
     private static final String CARPETA = "Crátilo";
     private static final String ESTADO = "estado.json";
     private static final String VOCABULARIO = "vocabulario.datos";
+    private static final String CONSUMO = "consumo_azure.datos";
     private static final String LEAME = "LÉAME — no borrar ni renombrar.txt";
     private static final String TEXTO_LEAME =
             "Esta carpeta la administra la app Crátilo (lector para aprender idiomas).\n\n"
@@ -242,6 +243,15 @@ public class Sincronizador {
                 if (remotos.containsKey(VOCABULARIO)) actualizar(token, remotos.get(VOCABULARIO), cuerpoVoc);
                 else subirNuevo(token, carpeta, VOCABULARIO, cuerpoVoc);
                 sp.edit().remove(K_BORRADOS).putLong(K_ULTIMA, System.currentTimeMillis()).apply();
+                // 8. Consumo de Azure (suma de los equipos). Aparte: si falla, lo demás ya quedó
+                try {
+                    String idCon = remotos.get(CONSUMO);
+                    JSONObject conRemoto = idCon == null ? null : new JSONObject(pedir("GET",
+                            API + "/" + idCon + "?alt=media", token, null, null));
+                    String cuerpoCon = ConsumoAzure.mezclar(c, conRemoto).toString();
+                    if (idCon != null) actualizar(token, idCon, cuerpoCon);
+                    else subirNuevo(token, carpeta, CONSUMO, cuerpoCon);
+                } catch (Exception ignored) { }
             } catch (Exception e) {
                 res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }

@@ -190,7 +190,8 @@ public class LectorActivity extends AppCompatActivity {
                         aplicarUnidadPractica();
                     }
                 });
-        findViewById(R.id.btnEscuchar).setOnClickListener(v -> escucharNativa());
+        findViewById(R.id.btnEscuchar).setOnClickListener(v ->
+                Limites.primeraVez(this, idVoz(), this::escucharNativa));
         findViewById(R.id.btnGrabarme).setOnClickListener(v -> {
             if (androidx.core.content.ContextCompat.checkSelfPermission(this,
                     android.Manifest.permission.RECORD_AUDIO)
@@ -198,7 +199,13 @@ public class LectorActivity extends AppCompatActivity {
             else permisoMic.launch(android.Manifest.permission.RECORD_AUDIO);
         });
         findViewById(R.id.btnTermine).setOnClickListener(v -> terminarGrabacion());
-        findViewById(R.id.btnCompararPaso).setOnClickListener(v -> comparar());
+        findViewById(R.id.btnCompararPaso).setOnClickListener(v ->
+                Limites.primeraVez(this, "comparar", this::comparar));
+        findViewById(R.id.btnEvaluar).setOnClickListener(v -> evaluar());
+        findViewById(R.id.btnModoAzure).setOnClickListener(v -> cambiarModoAzure());
+        findViewById(R.id.btnConsumo).setOnClickListener(v -> PanelAzure.consumo(this, this::pintarModoAzure));
+        findViewById(R.id.btnLimites).setOnClickListener(v -> Limites.mostrar(this, "evaluar", "comparar", idVoz()));
+        pintarModoAzure();
         findViewById(R.id.btnOirme).setOnClickListener(v -> oirme());
 
         cargarTexto();
@@ -627,6 +634,7 @@ public class LectorActivity extends AppCompatActivity {
         boolean hay = f.exists();
         findViewById(R.id.btnCompararPaso).setEnabled(hay);
         findViewById(R.id.btnOirme).setEnabled(hay);
+        findViewById(R.id.btnEvaluar).setEnabled(hay && !evaluando);
         tvGuia.setText(hay ? getString(R.string.guia_ya_grabada, Grabadora.segundos(f))
                 : getString(R.string.guia_inicio));
     }
@@ -661,7 +669,7 @@ public class LectorActivity extends AppCompatActivity {
 
     /** ② Detiene toda voz, cuenta 3·2·1 y entonces graba (para no perder el comienzo). */
     private void grabarme() {
-        if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null) return;
+        if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null || evaluando) return;
         detener();
         fijarBotonesPractica(false);
         // Palabra: evento corto, cuenta breve (1, cada 0,6 s); frase y párrafo: 3·2·1
@@ -753,6 +761,7 @@ public class LectorActivity extends AppCompatActivity {
         if (!activos) {
             findViewById(R.id.btnCompararPaso).setEnabled(false);
             findViewById(R.id.btnOirme).setEnabled(false);
+            findViewById(R.id.btnEvaluar).setEnabled(false);
         }
     }
 
@@ -775,6 +784,114 @@ public class LectorActivity extends AppCompatActivity {
         detener();
         tvGuia.setText(R.string.guia_tu_voz);
         grabadora.reproducir(f, this::actualizarPasos);
+    }
+
+    // ---- ④ Evaluar con Azure (adición: lo demás funciona igual sin él) ----
+
+    private boolean evaluando = false;
+
+    /** Voz modelo que suena en ① según lo elegido (para mostrar sus límites). */
+    private String idVoz() {
+        if (!practicaPalabra() || selParrafo < 0 || tramoIni < 0) return "voz_android";
+        return Diccionario.audioDe(parrafos.get(selParrafo).substring(tramoIni, tramoFin)) != null
+                ? "voz_humana" : "voz_android";
+    }
+
+    private void pintarModoAzure() {
+        boolean con = Azure.activado(this) && Azure.hayClave(this);
+        ((Button) findViewById(R.id.btnModoAzure)).setText(con ? R.string.az_con : R.string.az_sin);
+        findViewById(R.id.btnEvaluar).setAlpha(con ? 1f : 0.5f);
+    }
+
+    private void cambiarModoAzure() {
+        if (!Azure.hayClave(this)) {
+            PanelAzure.pedirClave(this, this::pintarModoAzure);
+            return;
+        }
+        if (!Azure.activado(this) && !ConsumoAzure.cabe(this, 1)) {
+            Toast.makeText(this, R.string.az_tope, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Azure.activar(this, !Azure.activado(this));
+        pintarModoAzure();
+        tvGuia.setText(Azure.activado(this) ? R.string.az_guia_con : R.string.az_guia_sin);
+    }
+
+    private void evaluar() {
+        if (evaluando || grabandoTexto || cuenta != null || tramoIni < 0) return;
+        if (!Azure.hayClave(this)) {
+            PanelAzure.pedirClave(this, this::pintarModoAzure);
+            return;
+        }
+        if (!Azure.activado(this)) {
+            tvGuia.setText(R.string.az_guia_sin_evaluar);
+            return;
+        }
+        SharedPreferences sp = getSharedPreferences("azure", MODE_PRIVATE);
+        if (!sp.getBoolean("acepta_envio", false)) {
+            new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_envio_titulo)
+                    .setMessage(R.string.az_envio)
+                    .setPositiveButton(R.string.az_envio_si, (d, w) -> {
+                        sp.edit().putBoolean("acepta_envio", true).apply();
+                        Limites.primeraVez(this, "evaluar", this::enviarAEvaluar);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            return;
+        }
+        Limites.primeraVez(this, "evaluar", this::enviarAEvaluar);
+    }
+
+    private void enviarAEvaluar() {
+        java.io.File f = archivoPractica();
+        if (evaluando || !f.exists()) return;
+        detener();
+        evaluando = true;
+        findViewById(R.id.btnEvaluar).setEnabled(false);
+        findViewById(R.id.btnGrabarme).setEnabled(false); // no reemplazar la grabación mientras se envía
+        tvGuia.setText(R.string.az_evaluando);
+        String texto = parrafos.get(selParrafo).substring(tramoIni, tramoFin)
+                .replaceAll("[\\s\u2014]+", " ").trim();
+        new Thread(() -> {
+            Azure.Evaluacion e = null;
+            Azure.Fallo fallo = null;
+            try {
+                e = Azure.evaluar(getApplicationContext(), f, texto);
+            } catch (Azure.Fallo x) {
+                fallo = x;
+            }
+            final Azure.Evaluacion ev = e;
+            final Azure.Fallo fa = fallo;
+            runOnUiThread(() -> {
+                evaluando = false;
+                if (isFinishing() || isDestroyed()) return;
+                findViewById(R.id.btnGrabarme).setEnabled(true);
+                avisarConsumo();
+                if (!practicando) return;
+                boolean mismo = f.equals(archivoPractica());
+                actualizarPasos();
+                if (fa != null) {
+                    // Cuota agotada: la app sigue sola en Sin Azure
+                    if (fa.texto == R.string.az_tope || fa.texto == R.string.az_cuota) {
+                        Azure.activar(this, false);
+                        pintarModoAzure();
+                    }
+                    String m = fa.detalle == null ? getString(fa.texto) : getString(fa.texto, fa.detalle);
+                    if (mismo) tvGuia.setText(m);
+                    else Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                } else if (mismo) {
+                    PanelAzure.resultado(this, ev);
+                }
+            });
+        }).start();
+    }
+
+    private void avisarConsumo() {
+        int n = ConsumoAzure.avisoNuevo(this);
+        if (n > 0) {
+            new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_con_titulo)
+                    .setMessage(getString(R.string.az_aviso, n))
+                    .setPositiveButton(R.string.lim_entendido, null).show();
+        }
     }
 
     private void limpiarLectura() {

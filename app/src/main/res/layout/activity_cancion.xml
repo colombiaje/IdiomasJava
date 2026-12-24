@@ -551,6 +551,16 @@
             android:textColor="@color/texto_lectura"
             android:textSize="13sp" />
 
+        <TextView
+            android:id="@+id/tvCantarLimite"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:text="@string/can_c_limite"
+            android:textColor="@color/dic_fuente"
+            android:textSize="11sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -348,4 +348,69 @@
     <string name="son_guia_oyes">Qué oyes:</string>
     <string name="son_guia_nota">Qué notar:</string>
     <string name="son_guia_error">Error típico:</string>
+    <!-- Azure y límites de cada herramienta -->
+    <string name="az_evaluar">④ Evaluar</string>
+    <string name="az_con">Con Azure</string>
+    <string name="az_sin">Sin Azure</string>
+    <string name="az_consumo">Consumo</string>
+    <string name="lim_boton">ⓘ</string>
+    <string name="lim_titulo">Hasta dónde llega</string>
+    <string name="lim_sirve">Sirve para:</string>
+    <string name="lim_limite">Limitado en:</string>
+    <string name="lim_no">No sirve para:</string>
+    <string name="lim_complemento">Complemente con:</string>
+    <string name="lim_entendido">Entendido</string>
+    <string name="can_c_limite">ⓘ Cantar ayuda al ritmo y la memoria; no mide la pronunciación. Azure no evalúa canto. Toca para saber más.</string>
+    <string name="az_guia_con">Con Azure: puedes evaluar. Gasta cuota solo al tocar ④.</string>
+    <string name="az_guia_sin">Sin Azure: no gasta cuota. Escuchar, Grabarme y Comparar siguen igual.</string>
+    <string name="az_guia_sin_evaluar">Evaluar necesita Azure. Toca «Sin Azure» para activarlo, o usa ③ Comparar.</string>
+    <string name="az_evaluando">Evaluando con Azure…</string>
+    <string name="az_envio_titulo">Tu grabación se envía a Microsoft</string>
+    <string name="az_envio">Para evaluar, la grabación de esta frase y su texto se envían a Azure, el servicio de Microsoft. Solo ocurre cuando tocas ④ Evaluar.
+
+Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
+    <string name="az_envio_si">Aceptar y evaluar</string>
+    <string name="az_sin_clave">Falta la clave de Azure en este equipo. Tócala en Consumo → Clave.</string>
+    <string name="az_audio">No se pudo leer la grabación. Vuelve a grabarte con ②.</string>
+    <string name="az_largo">Azure evalúa hasta 30 segundos. Elige Frase en lugar de Párrafo.</string>
+    <string name="az_tope" formatted="false">El consumo del mes llegó al 95 % del plan gratuito. La app sigue en Sin Azure hasta el próximo mes.</string>
+    <string name="az_cuota">Azure no aceptó más solicitudes (%1$s): puede ser la cuota del mes o demasiadas seguidas. La app pasó a Sin Azure; puedes volver a activarlo.</string>
+    <string name="az_sin_red">No hubo conexión con Azure. Revisa internet; ③ Comparar funciona igual.</string>
+    <string name="az_clave_mala">Azure rechazó la clave o la región. Revísalas.</string>
+    <string name="az_no_entendio">Azure no reconoció habla en la grabación. Grábate más cerca del micrófono y sin ruido.</string>
+    <string name="az_error">Azure no pudo evaluar (%1$s). Inténtalo de nuevo.</string>
+    <string name="az_clave_titulo">Clave de Azure Speech</string>
+    <string name="az_clave_nota">Pega la clave (Key 1) de tu recurso cratilo-speech. Se guarda cifrada solo en este equipo. Probarla no gasta cuota.</string>
+    <string name="az_clave_hay">Este equipo ya tiene una clave guardada. Pega otra solo si quieres reemplazarla.</string>
+    <string name="az_clave_pista">Clave (Key 1)</string>
+    <string name="az_region_pista">Región (eastus)</string>
+    <string name="az_clave_guardar">Probar y guardar</string>
+    <string name="az_clave_borrar">Borrar clave</string>
+    <string name="az_clave_incompleta">La clave o la región no están completas.</string>
+    <string name="az_clave_probando">Probando la conexión…</string>
+    <string name="az_clave_sin_red">No hubo conexión. Revisa internet y que la región esté bien escrita.</string>
+    <string name="az_clave_no_guardo">La clave sirve, pero no se pudo guardar en este equipo.</string>
+    <string name="az_clave_lista">Conexión correcta. Clave guardada en este equipo.</string>
+    <string name="az_con_titulo">Consumo de Azure este mes</string>
+    <string name="az_con_clave">Clave</string>
+    <string name="az_con_eval">Evaluación: %1$d h %2$d min %3$d s de 5 h (%4$s %%)</string>
+    <string name="az_con_voz">Voz: %1$s de 500.000 caracteres (%2$s %%)</string>
+    <string name="az_con_nota" formatted="false">La voz de Azure todavía no se usa en Crátilo.
+
+Conteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % pasa a Sin Azure.</string>
+    <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 % la app pasa a Sin Azure.</string>
+    <string name="az_res_total">%1$d de 100 (aproximado)</string>
+    <string name="az_res_partes">Exactitud %1$d · Fluidez %2$d · Completo %3$d</string>
+    <string name="az_res_repetida">Esta grabación ya estaba evaluada: no gastó cuota.</string>
+    <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó o sobró. Toca una palabra.</string>
+    <string name="az_res_sin_palabras">No se reconocieron palabras del texto.</string>
+    <string name="az_res_debiles">Sonidos débiles (fallaron en 3 de tus últimos 5 intentos): %1$s</string>
+    <string name="az_res_aviso">Una sola nota baja puede ser un error de Azure o ruido. Confírmala con ③ Comparar y otro intento.</string>
+    <string name="az_det_omitida">no se oyó en la grabación.</string>
+    <string name="az_det_sobra">no está en el texto; Azure la oyó de más.</string>
+    <string name="az_det_sin_sonidos">Azure no dio detalle por sonidos.</string>
+    <string name="az_det_bien">Todos los sonidos salieron bien.</string>
+    <string name="az_det_oido">Se esperaba /%1$s/ y sonó más cerca de /%2$s/.</string>
+    <string name="az_det_pulir">El sonido por trabajar: /%1$s/.</string>
+    <string name="az_det_ver">Oír /%1$s/ en Sonidos</string>
 </resources>
