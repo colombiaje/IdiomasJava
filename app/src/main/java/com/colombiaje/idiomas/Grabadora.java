@@ -52,14 +52,17 @@ final class Grabadora {
         return grabador != null;
     }
 
-    /** Empieza a grabar; alLimite se llama si se alcanza el máximo de duración. */
-    boolean empezar(File destino, Runnable alLimite) {
+    private MediaRecorder preparado; // listo para arrancar sin espera al terminar la cuenta
+
+    /** Deja el micrófono listo durante la cuenta regresiva; luego empezarPreparado() arranca de inmediato. */
+    boolean preparar(File destino, Runnable alLimite) {
         detenerReproduccion();
+        descartar();
+        MediaRecorder r = null;
         try {
             actual = destino;
             temporal = new File(destino.getPath() + ".tmp");
-            MediaRecorder r = android.os.Build.VERSION.SDK_INT >= 31
-                    ? new MediaRecorder(ctx) : new MediaRecorder();
+            r = android.os.Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(ctx) : new MediaRecorder();
             r.setAudioSource(MediaRecorder.AudioSource.MIC);
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
@@ -74,14 +77,53 @@ final class Grabadora {
                 }
             });
             r.prepare();
+            preparado = r;
+            return true;
+        } catch (Exception e) {
+            if (r != null) r.release();
+            //noinspection ResultOfMethodCallIgnored
+            if (temporal != null) temporal.delete();
+            return false;
+        }
+    }
+
+    boolean empezarPreparado() {
+        MediaRecorder r = preparado;
+        preparado = null;
+        if (r == null) return false;
+        try {
             r.start();
             grabador = r;
             return true;
         } catch (Exception e) {
+            r.release();
             grabador = null;
             //noinspection ResultOfMethodCallIgnored
-            if (temporal != null) temporal.delete();
+            temporal.delete();
             return false;
+        }
+    }
+
+    /** Suelta lo preparado si la cuenta se canceló. */
+    void descartar() {
+        if (preparado == null) return;
+        preparado.release();
+        preparado = null;
+        //noinspection ResultOfMethodCallIgnored
+        temporal.delete();
+    }
+
+    /** Empieza a grabar; alLimite se llama si se alcanza el máximo de duración. */
+    boolean empezar(File destino, Runnable alLimite) {
+        return preparar(destino, alLimite) && empezarPreparado();
+    }
+
+    /** Volumen máximo (0-32767) desde la última consulta. */
+    int nivel() {
+        try {
+            return grabador == null ? 0 : grabador.getMaxAmplitude();
+        } catch (Exception e) {
+            return 0;
         }
     }
 
@@ -161,6 +203,7 @@ final class Grabadora {
     }
 
     void liberar() {
+        descartar();
         if (grabando()) parar();
         detenerReproduccion();
     }

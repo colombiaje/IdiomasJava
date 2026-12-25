@@ -113,7 +113,16 @@ final class PanelAzure {
         TextView nota = texto(a, a.getString(R.string.az_con_nota), 12);
         nota.setTextColor(a.getColor(R.color.dic_fuente));
         v.addView(nota);
-        new AlertDialog.Builder(a).setTitle(R.string.az_con_titulo).setView(v)
+        String ult = ConsumoAzure.ultimos(a);
+        if (!ult.isEmpty()) {
+            TextView tu = texto(a, a.getString(R.string.az_con_ultimos), 13);
+            tu.setTypeface(null, Typeface.BOLD);
+            v.addView(tu, ancho(a, 10));
+            v.addView(texto(a, ult, 12));
+        }
+        androidx.core.widget.NestedScrollView desplaza = new androidx.core.widget.NestedScrollView(a);
+        desplaza.addView(v);
+        new AlertDialog.Builder(a).setTitle(R.string.az_con_titulo).setView(desplaza)
                 .setPositiveButton(R.string.dic_cerrar, null)
                 .setNeutralButton(R.string.az_con_clave, (d, w) -> pedirClave(a, alCambiar)).show();
     }
@@ -271,7 +280,7 @@ final class PanelAzure {
 
         Set<String> deb = Azure.debiles(a, e);
         if (!deb.isEmpty() && !otra) {
-            v.addView(texto(a, a.getString(R.string.az_res_debiles, "/" + String.join("/, /", deb) + "/"), 14),
+            v.addView(texto(a, a.getString(R.string.az_res_debiles, "/\u2060" + String.join("\u2060/, /\u2060", deb) + "\u2060/"), 14),
                     ancho(a, 8));
         }
         v.addView(gris(a, a.getString(R.string.az_res_aviso)), ancho(a, 8));
@@ -288,6 +297,7 @@ final class PanelAzure {
     private static String dudas(AppCompatActivity a, Azure.Evaluacion e, String texto, boolean esPalabra,
                                 Azure.Palabra p) {
         java.util.List<String> l = new java.util.ArrayList<>();
+        if (e.sinEvaluar > 0) l.add(a.getString(R.string.dud_incompleto, e.sinEvaluar));
         if (e.baja) l.add(a.getString(R.string.dud_baja));
         if (esPalabra && p != null) {
             int n = p.sonidos.size(), ok = p.logrados();
@@ -305,7 +315,7 @@ final class PanelAzure {
     }
 
     private static boolean falta(Azure.Palabra p) {
-        return "Omission".equals(p.error) || "Insertion".equals(p.error);
+        return !p.evaluada();
     }
 
     private static int fondo(int nota) {
@@ -345,8 +355,8 @@ final class PanelAzure {
         nombre.setTypeface(null, Typeface.BOLD);
         caja.addView(nombre);
         if (falta(p)) {
-            caja.addView(texto(a, a.getString("Omission".equals(p.error)
-                    ? R.string.az_det_omitida : R.string.az_det_sobra), 15));
+            caja.addView(texto(a, a.getString("SinEvaluar".equals(p.error) ? R.string.az_det_sin_evaluar
+                    : "Omission".equals(p.error) ? R.string.az_det_omitida : R.string.az_det_sobra), 15));
             return;
         }
         Azure.Sonido[] inv = p.vocalInvertida();

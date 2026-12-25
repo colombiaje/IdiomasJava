@@ -395,7 +395,7 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_con_clave">Clave</string>
     <string name="az_con_eval">Evaluación: %1$d h %2$d min %3$d s de 5 h (%4$s %%)</string>
     <string name="az_con_voz">Voz: %1$s de 500.000 caracteres (%2$s %%)</string>
-    <string name="az_con_nota" formatted="false">La voz se gasta una sola vez por frase, voz y velocidad: repetirla no gasta. Las palabras con voz humana no gastan.\n\nConteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio; puede atrasarse. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % la app deja de usar esa cuota.</string>
+    <string name="az_con_nota" formatted="false">La voz se gasta una sola vez por frase, voz y velocidad: repetirla no gasta. Si detienes un párrafo, lo que faltaba se gasta al oírlo. Evaluar gasta por cada grabación nueva, aunque el texto sea el mismo. Las palabras con voz humana no gastan.\n\nConteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio; puede atrasarse. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % la app deja de usar esa cuota.</string>
     <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 %% la evaluación queda en pausa.</string>
     <string name="az_ent_igual">✓ Azure entendió «%1$s»</string>
     <string name="az_ent_dudosa">Azure dudó: primero «%1$s», después «%2$s»</string>
@@ -405,7 +405,7 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_det_duracion">Duración de las vocales: %1$s</string>
     <string name="az_det_invertida">La /%1$s/ débil duró más que /%2$s/. Haz corta y suave la débil; el peso va en la otra.</string>
     <string name="az_res_repetida">Esta grabación ya estaba evaluada: no gastó cuota.</string>
-    <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó o sobró. Toca una palabra.</string>
+    <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó, sobró o no se evaluó. Toca una palabra.</string>
     <string name="az_res_sin_palabras">No se reconocieron palabras del texto.</string>
     <string name="az_res_debiles">Sonidos débiles (fallaron en 3 de tus últimos 5 intentos): %1$s</string>
     <string name="az_res_aviso">Los números son una guía, no una medida exacta: la misma palabra puede variar mucho entre un intento y otro. Fíjate en lo que se repite.</string>
@@ -419,6 +419,9 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_res_palabras">Palabras bien: %1$d de %2$d</string>
     <string name="az_det_cuenta">Sonidos bien: %1$d de %2$d</string>
     <string name="dud_titulo">⚠ Poco confiable en este intento:</string>
+    <string name="az_con_ultimos">Últimos gastos en este equipo</string>
+    <string name="az_det_sin_evaluar">Azure no la evaluó: dejó de escuchar antes. No significa que la hayas dicho mal.</string>
+    <string name="dud_incompleto">Resultado incompleto: Azure dejó sin evaluar las últimas %1$d palabras. Repite sin pausas largas.</string>
     <string name="dud_baja">La grabación tiene muy poco volumen. Repite más cerca del micrófono.</string>
     <string name="dud_corta">Es una palabra muy corta: Azure se equivoca con facilidad aunque la digas bien.</string>
     <string name="dud_contra_si">Azure entendió la palabra, pero dio notas bajas a sus sonidos. Se contradice: no te guíes por esos números; repite.</string>

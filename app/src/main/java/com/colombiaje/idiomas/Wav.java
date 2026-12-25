@@ -44,6 +44,43 @@ final class Wav {
         return out;
     }
 
+    /**
+     * Acorta a unos 0,3 s las pausas largas (también al comienzo y al final): Azure deja de escuchar
+     * en la primera pausa larga y el resto quedaría sin evaluar. Conserva 0,15 s a cada lado de la voz,
+     * para no cortar consonantes suaves. La grabación original no cambia.
+     */
+    static short[] acortarPausas(short[] in) {
+        final int v = HZ / 50; // ventanas de 20 ms
+        int n = in.length / v;
+        if (n < 25) return in;
+        double[] e = new double[n];
+        double max = 0;
+        for (int i = 0; i < n; i++) {
+            double s = 0;
+            for (int k = i * v; k < (i + 1) * v; k++) s += (double) in[k] * in[k];
+            e[i] = s / v;
+            max = Math.max(max, e[i]);
+        }
+        double umbral = max / 2500; // 34 dB por debajo de lo más fuerte
+        double[] orden = e.clone();
+        java.util.Arrays.sort(orden);
+        umbral = Math.max(umbral, Math.min(orden[n / 10] * 4, max / 100)); // ruido de fondo constante
+        final int margen = 7;
+        boolean[] queda = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            if (e[i] < umbral) continue;
+            for (int k = Math.max(0, i - margen); k <= Math.min(n - 1, i + margen); k++) queda[k] = true;
+        }
+        short[] out = new short[in.length];
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            if (!queda[i]) continue;
+            System.arraycopy(in, i * v, out, m, v);
+            m += v;
+        }
+        return m == 0 ? in : java.util.Arrays.copyOf(out, m);
+    }
+
     static byte[] conCabecera(short[] pcm) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(44 + pcm.length * 2);
         int datos = pcm.length * 2;

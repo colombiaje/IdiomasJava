@@ -214,6 +214,8 @@ final class Azure {
         HttpURLConnection h = null;
         File tmp = new File(f.getPath() + ".tmp");
         boolean cobrado = false;
+        String nota = "«" + (limpio.length() > 28 ? limpio.substring(0, 28) + "…" : limpio) + "» " + nombreVoz(voz)
+                + (velocidad == 0 ? "" : " " + velocidad + " %");
         try {
             h = (HttpURLConnection) new URL("https://" + region(c)
                     + ".tts.speech.microsoft.com/cognitiveservices/v1").openConnection();
@@ -233,7 +235,7 @@ final class Azure {
             if (codigo == 401) throw new Fallo(R.string.az_clave_mala, null);
             if (codigo == 429 || codigo == 403) throw new Fallo(R.string.voz_az_cuota, String.valueOf(codigo));
             if (codigo != 200) throw new Fallo(R.string.voz_az_error, String.valueOf(codigo));
-            ConsumoAzure.sumarCaracteres(c, cobro);
+            ConsumoAzure.sumarCaracteres(c, cobro, nota);
             cobrado = true;
             try (InputStream in = h.getInputStream(); FileOutputStream o = new FileOutputStream(tmp)) {
                 byte[] b = new byte[16384];
@@ -245,7 +247,7 @@ final class Azure {
             return f;
         } catch (java.net.SocketTimeoutException e) {
             // Sin respuesta a tiempo: Azure pudo cobrarlo; se cuenta para no quedarse corto
-            if (!cobrado) ConsumoAzure.sumarCaracteres(c, cobro);
+            if (!cobrado) ConsumoAzure.sumarCaracteres(c, cobro, nota + " · sin respuesta");
             throw new Fallo(R.string.voz_az_sin_red, null);
         } catch (IOException e) {
             throw new Fallo(R.string.voz_az_sin_red, null);
@@ -281,9 +283,13 @@ final class Azure {
     }
 
     static final class Palabra {
-        String texto, error; // None, Omission, Insertion, Mispronunciation
+        String texto, error; // None, Omission, Insertion, Mispronunciation; SinEvaluar (de la app)
         int nota;
         final List<Sonido> sonidos = new ArrayList<>();
+
+        boolean evaluada() {
+            return !"Omission".equals(error) && !"Insertion".equals(error) && !"SinEvaluar".equals(error);
+        }
 
         /** Sonidos logrados; una vocal débil alargada no cuenta. */
         int logrados() {
@@ -319,6 +325,7 @@ final class Azure {
         int total, exactitud, fluidez, completo;
         int comprobacion = SIN_COMPROBAR; // solo en Palabra
         String entendido;                 // lo que Azure reconoció sin saber la palabra; "" = nada
+        int sinEvaluar;   // palabras del final que Azure no alcanzó a evaluar
         boolean baja;     // la grabación tiene muy poco volumen
         boolean repetida; // ya estaba evaluada: no gastó cuota
         final List<Palabra> palabras = new ArrayList<>();
@@ -343,12 +350,13 @@ final class Azure {
      */
     static Evaluacion evaluar(Context c, File audio, String texto, boolean esPalabra) throws Fallo {
         File guardada = new File(audio.getPath() + ".eval");
-        String marca = "v2·" + audio.lastModified() + "·" + audio.length();
+        String marca = "v3·" + audio.lastModified() + "·" + audio.length();
         try {
             JSONObject g = new JSONObject(new String(Files.readAllBytes(guardada.toPath()), StandardCharsets.UTF_8));
             if (marca.equals(g.optString("marca"))) {
                 Evaluacion e = leer(g.getJSONObject("r"));
                 if (e != null && (!esPalabra || g.has("libre"))) {
+                    completar(e, texto);
                     if (esPalabra) comprobarPalabra(e, texto, g.getJSONObject("libre"));
                     e.repetida = true;
                     e.baja = g.optBoolean("baja");
@@ -361,6 +369,7 @@ final class Azure {
         if (clave == null) throw new Fallo(R.string.az_sin_clave, null);
         short[] pcm = decodificar(audio);
         if (pcm == null || pcm.length == 0) throw new Fallo(R.string.az_audio, null);
+        pcm = Wav.acortarPausas(pcm);
         int seg = (pcm.length + Wav.HZ - 1) / Wav.HZ;
         if (seg > MAX_SEG) throw new Fallo(R.string.az_largo, null);
         if (!ConsumoAzure.cabe(c, esPalabra ? 2 * seg : seg)) throw new Fallo(R.string.az_tope, null);
@@ -375,19 +384,21 @@ final class Azure {
         } catch (Exception e) {
             throw new Fallo(R.string.az_error, "texto");
         }
-        JSONObject r = enviar(c, clave, wav, seg, parametros);
+        String nota = "«" + (texto.length() > 28 ? texto.substring(0, 28) + "…" : texto) + "»";
+        JSONObject r = enviar(c, clave, wav, seg, parametros, nota);
         Evaluacion e = "Success".equals(r.optString("RecognitionStatus")) ? leer(r) : null;
         if (e == null) {
             throw new Fallo("Success".equals(r.optString("RecognitionStatus")) ? R.string.az_error
                     : R.string.az_no_entendio, "sin evaluación");
         }
+        completar(e, texto);
         int pico = 0;
         for (short s : pcm) pico = Math.max(pico, Math.abs(s));
         e.baja = pico < 1600; // unos -26 dBFS en el punto más fuerte
         JSONObject libre = null;
         if (esPalabra) {
             try {
-                libre = enviar(c, clave, wav, seg, null);
+                libre = enviar(c, clave, wav, seg, null, nota + " · qué se entendió");
                 comprobarPalabra(e, texto, libre);
             } catch (Fallo f) {
                 libre = null; // la nota ya se tiene; solo queda sin comprobar qué se entendió
@@ -404,8 +415,8 @@ final class Azure {
     }
 
     /** Una solicitud a Azure; parametros == null: reconocer sin texto de referencia. Suma el consumo. */
-    private static JSONObject enviar(Context c, String clave, byte[] wav, int seg, String parametros)
-            throws Fallo {
+    private static JSONObject enviar(Context c, String clave, byte[] wav, int seg, String parametros,
+                                     String nota) throws Fallo {
         HttpURLConnection h = null;
         String cuerpo;
         int codigo;
@@ -435,7 +446,7 @@ final class Azure {
             cuerpo = in == null ? "" : leerTodo(in);
         } catch (IOException e) {
             // Si el audio alcanzó a salir, Azure pudo cobrarlo: se cuenta, para no quedarse corto
-            if (enviado) ConsumoAzure.sumarSegundos(c, seg);
+            if (enviado) ConsumoAzure.sumarSegundos(c, seg, nota + " · sin respuesta");
             throw new Fallo(R.string.az_sin_red, null);
         } catch (Exception e) {
             throw new Fallo(R.string.az_error, e.getClass().getSimpleName());
@@ -445,11 +456,41 @@ final class Azure {
         if (codigo == 401) throw new Fallo(R.string.az_clave_mala, null);
         if (codigo == 429 || codigo == 403) throw new Fallo(R.string.az_cuota, String.valueOf(codigo));
         if (codigo != 200) throw new Fallo(R.string.az_error, String.valueOf(codigo));
-        ConsumoAzure.sumarSegundos(c, seg);
+        ConsumoAzure.sumarSegundos(c, seg, nota);
         try {
             return new JSONObject(cuerpo);
         } catch (Exception e) {
             throw new Fallo(R.string.az_error, "respuesta inesperada");
+        }
+    }
+
+    /**
+     * Azure puede dejar de escuchar en una pausa y devolver solo el comienzo. Las palabras del texto
+     * que no aparecen al final se agregan como "SinEvaluar", para no dar un resultado incompleto por completo.
+     */
+    private static void completar(Evaluacion e, String texto) {
+        String[] ref = limpiar(texto).split(" ");
+        int leidas = 0;
+        String ultima = null;
+        for (Palabra p : e.palabras) {
+            if ("Insertion".equals(p.error)) continue;
+            leidas += limpiar(p.texto).split(" ").length;
+            String[] w = limpiar(p.texto).split(" ");
+            ultima = w[w.length - 1];
+        }
+        if (ultima == null || leidas >= ref.length) return;
+        int hasta = -1; // posición de la última palabra evaluada, cerca de donde debería estar
+        for (int d = 0; d <= 3 && hasta < 0; d++) {
+            if (leidas - 1 + d < ref.length && ref[leidas - 1 + d].equals(ultima)) hasta = leidas - 1 + d;
+            else if (leidas - 1 - d >= 0 && ref[leidas - 1 - d].equals(ultima)) hasta = leidas - 1 - d;
+        }
+        if (hasta < 0) hasta = leidas - 1;
+        for (int i = hasta + 1; i < ref.length; i++) {
+            Palabra p = new Palabra();
+            p.texto = ref[i];
+            p.error = "SinEvaluar";
+            e.palabras.add(p);
+            e.sinEvaluar++;
         }
     }
 
@@ -544,7 +585,7 @@ final class Azure {
     private static void anotarSonidos(Context c, Evaluacion e) {
         Map<String, Boolean> bien = new HashMap<>();
         for (Palabra p : e.palabras) {
-            if ("Omission".equals(p.error) || "Insertion".equals(p.error)) continue;
+            if (!p.evaluada()) continue;
             for (Sonido s : p.sonidos) {
                 Boolean antes = bien.get(s.signo);
                 bien.put(s.signo, (antes == null || antes) && s.nota >= FLOJO);

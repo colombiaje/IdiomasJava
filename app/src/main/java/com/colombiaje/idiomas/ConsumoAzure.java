@@ -67,7 +67,7 @@ final class ConsumoAzure {
         tmp.renameTo(archivo(c));
     }
 
-    private static synchronized void sumar(Context c, String campo, int n) {
+    private static synchronized void sumar(Context c, String campo, int n, String nota) {
         try {
             JSONObject d = datos(c), meses = d.getJSONObject("meses");
             JSONObject m = meses.optJSONObject(mes());
@@ -75,16 +75,37 @@ final class ConsumoAzure {
             JSONObject e = m.optJSONObject(d.getString("equipo"));
             if (e == null) m.put(d.getString("equipo"), e = new JSONObject());
             e.put(campo, e.optInt(campo) + n);
+            // Últimos gastos de este equipo, para saber en qué se fue la cuota (no se sincroniza)
+            org.json.JSONArray antes = d.optJSONArray("ultimos"), l = new org.json.JSONArray();
+            l.put(new JSONObject().put("t", System.currentTimeMillis()).put("c", campo).put("n", n).put("d", nota));
+            for (int i = 0; antes != null && i < antes.length() && i < 7; i++) l.put(antes.get(i));
+            d.put("ultimos", l);
             guardar(c);
         } catch (Exception ignored) { }
     }
 
-    static void sumarSegundos(Context c, int s) {
-        sumar(c, "seg", s);
+    static void sumarSegundos(Context c, int s, String nota) {
+        sumar(c, "seg", s, nota);
     }
 
-    static void sumarCaracteres(Context c, int n) {
-        sumar(c, "car", n);
+    static void sumarCaracteres(Context c, int n, String nota) {
+        sumar(c, "car", n, nota);
+    }
+
+    /** "7:21 · Voz 124 · «And being…» Ava", del más reciente al más antiguo; "" si no hay. */
+    static synchronized String ultimos(Context c) {
+        org.json.JSONArray l = datos(c).optJSONArray("ultimos");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; l != null && i < l.length(); i++) {
+            JSONObject o = l.optJSONObject(i);
+            if (o == null) continue;
+            boolean voz = "car".equals(o.optString("c"));
+            b.append(b.length() == 0 ? "" : "\n")
+                    .append(new SimpleDateFormat("d MMM H:mm", new Locale("es")).format(new Date(o.optLong("t"))))
+                    .append(" · ").append(voz ? "Voz " : "Evaluar ").append(o.optInt("n")).append(voz ? " car." : " s")
+                    .append(" · ").append(o.optString("d"));
+        }
+        return b.toString();
     }
 
     /** ¿Caben estos caracteres de voz sin pasar del tope? */

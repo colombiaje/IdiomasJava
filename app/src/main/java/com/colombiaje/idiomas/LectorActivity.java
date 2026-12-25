@@ -206,7 +206,9 @@ public class LectorActivity extends AppCompatActivity {
                     == android.content.pm.PackageManager.PERMISSION_GRANTED) grabarme();
             else permisoMic.launch(android.Manifest.permission.RECORD_AUDIO);
         });
-        findViewById(R.id.btnTermine).setOnClickListener(v -> terminarGrabacion());
+        // Un margen al final: si no, se pierde la última consonante
+        findViewById(R.id.btnTermine).setOnClickListener(v ->
+                manejador.postDelayed(this::terminarGrabacion, 300));
         findViewById(R.id.btnCompararPaso).setOnClickListener(v ->
                 Limites.primeraVez(this, "comparar", this::comparar));
         findViewById(R.id.btnEvaluar).setOnClickListener(v -> evaluar());
@@ -682,7 +684,8 @@ public class LectorActivity extends AppCompatActivity {
         if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null || evaluando) return;
         detener();
         fijarBotonesPractica(false);
-        // Palabra: evento corto, cuenta breve (1, cada 0,6 s); frase y párrafo: 3·2·1
+        grabadora.preparar(archivoPractica(), () -> runOnUiThread(this::terminarGrabacion));
+        // Palabra: evento corto, cuenta breve (1, 0,5 s); frase y párrafo: 3·2·1 cada 0,6 s
         final boolean palabra = practicaPalabra();
         final int[] n = {palabra ? 1 : 3};
         cuenta = new Runnable() {
@@ -691,7 +694,7 @@ public class LectorActivity extends AppCompatActivity {
                 if (n[0] > 0) {
                     tvGuia.setText(getString(R.string.guia_cuenta, n[0]));
                     n[0]--;
-                    manejador.postDelayed(this, palabra ? 600 : 1000);
+                    manejador.postDelayed(this, palabra ? 500 : 600);
                     return;
                 }
                 cuenta = null;
@@ -704,6 +707,7 @@ public class LectorActivity extends AppCompatActivity {
     private void cancelarCuenta() {
         if (cuenta != null) {
             manejador.removeCallbacks(cuenta);
+            grabadora.descartar();
             cuenta = null;
             fijarBotonesPractica(true);
             if (practicando) actualizarPasos();
@@ -711,7 +715,7 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void empezarGrabacionPractica() {
-        if (!grabadora.empezar(archivoPractica(), () -> runOnUiThread(this::terminarGrabacion))) {
+        if (!grabadora.empezarPreparado()) {
             fijarBotonesPractica(true);
             Toast.makeText(this, R.string.grab_error, Toast.LENGTH_SHORT).show();
             actualizarPasos();
@@ -725,11 +729,41 @@ public class LectorActivity extends AppCompatActivity {
         adapter.notifyItemChanged(selParrafo);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         cronometro.run();
-        // Palabra: se detiene sola a los 2,5 s (también se puede tocar ■ Terminé antes)
-        if (practicaPalabra()) manejador.postDelayed(paradaPalabra, 2500);
+        // Palabra: se detiene sola cuando la voz termina (también se puede tocar ■ Terminé antes)
+        if (practicaPalabra()) {
+            nivelMin = Integer.MAX_VALUE;
+            nivelMax = 0;
+            ultimaVoz = 0;
+            grabadora.nivel(); // la primera lectura solo inicia la medida
+            manejador.postDelayed(paradaPalabra, 100);
+        }
     }
 
-    private final Runnable paradaPalabra = this::terminarGrabacion;
+    private static final int SILENCIO_FINAL_MS = 1000, SIN_VOZ_MS = 5000, MAX_PALABRA_MS = 8000;
+    private int nivelMin, nivelMax;
+    private long ultimaVoz; // última vez que se oyó voz (0 = todavía no)
+
+    /**
+     * Antes se cortaba siempre a los 2,5 s, aunque la palabra no hubiera terminado. Ahora: 1 s de
+     * silencio después de la voz; 5 s si no se oye nada; 8 s como máximo (ruido constante).
+     */
+    private final Runnable paradaPalabra = new Runnable() {
+        @Override
+        public void run() {
+            if (!grabandoTexto) return;
+            long ahora = System.currentTimeMillis(), va = ahora - inicioGrabacion;
+            int n = grabadora.nivel();
+            if (n > 0) nivelMin = Math.min(nivelMin, n);
+            nivelMax = Math.max(nivelMax, n);
+            int fondo = nivelMin == Integer.MAX_VALUE ? 0 : Math.min(nivelMin, 2000);
+            if (n > Math.max(500, Math.max(fondo * 3, nivelMax / 12))) ultimaVoz = ahora;
+            if (va >= MAX_PALABRA_MS || (ultimaVoz > 0 ? ahora - ultimaVoz >= SILENCIO_FINAL_MS : va >= SIN_VOZ_MS)) {
+                terminarGrabacion();
+                return;
+            }
+            manejador.postDelayed(this, 100);
+        }
+    };
 
     private final Runnable cronometro = new Runnable() {
         @Override
