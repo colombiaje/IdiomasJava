@@ -133,122 +133,148 @@ final class PanelAzure {
         return p;
     }
 
+    // ---------- Voz ----------
+
+    static void elegirVoz(AppCompatActivity a, Runnable alCambiar) {
+        if (!Azure.hayClave(a)) {
+            pedirClave(a, () -> {
+                alCambiar.run();
+                if (Azure.hayClave(a)) elegirVoz(a, alCambiar);
+            });
+            return;
+        }
+        Toast espera = Toast.makeText(a, R.string.voz_consultando, Toast.LENGTH_SHORT);
+        espera.show();
+        new Thread(() -> {
+            Set<String> hay = Azure.vocesDisponibles(a.getApplicationContext());
+            a.runOnUiThread(() -> {
+                espera.cancel();
+                if (!a.isFinishing() && !a.isDestroyed()) listaVoces(a, hay, alCambiar);
+            });
+        }).start();
+    }
+
+    private static void listaVoces(AppCompatActivity a, Set<String> hay, Runnable alCambiar) {
+        java.util.List<String> ids = new java.util.ArrayList<>(), nombres = new java.util.ArrayList<>();
+        for (String[] v : Azure.VOCES) {
+            if (hay != null && !hay.contains(v[0])) continue;
+            ids.add(v[0]);
+            nombres.add(a.getString("m".equals(v[2]) ? R.string.voz_mujer : R.string.voz_hombre, v[1]));
+        }
+        ids.add(Azure.ANDROID);
+        nombres.add(a.getString(R.string.voz_android));
+        String actual = Azure.hablaAzure(a) ? Azure.voz(a) : Azure.ANDROID;
+        new AlertDialog.Builder(a).setTitle(hay == null ? R.string.voz_titulo_sin_red : R.string.voz_titulo)
+                .setSingleChoiceItems(nombres.toArray(new String[0]), ids.indexOf(actual), (d, i) -> {
+                    Azure.elegirVoz(a, ids.get(i));
+                    // Elegir una voz de Azure activa el modo; elegir Android no apaga Evaluar
+                    if (!Azure.ANDROID.equals(ids.get(i))) Azure.activar(a, true);
+                    d.dismiss();
+                    alCambiar.run();
+                })
+                .setPositiveButton(R.string.dic_cerrar, null)
+                .setNegativeButton(R.string.az_consumo, (d, w) -> consumo(a, alCambiar))
+                .setNeutralButton(R.string.voz_limites, (d, w) -> Limites.mostrar(a, "voz_azure", "voz_android"))
+                .show();
+    }
+
     // ---------- Resultado ----------
 
+    /** Sin nota global: qué se entendió, colores por palabra y sonido, y cuándo no fiarse. */
     static void resultado(AppCompatActivity a, Azure.Evaluacion e, String texto, boolean esPalabra) {
         BottomSheetDialog d = new BottomSheetDialog(a);
         LinearLayout v = columna(a);
         v.setBackgroundColor(a.getColor(R.color.practica_lectura));
         v.setPadding(dp(a, 18), dp(a, 16), dp(a, 18), dp(a, 22));
 
-        // En Palabra: primero qué se entendió, luego la exactitud (fluidez y completo no dicen nada de una palabra)
         boolean otra = e.comprobacion == Azure.OTRA;
-        if (esPalabra) {
-            String t;
-            int color = R.color.grabar_rojo;
-            switch (e.comprobacion) {
-                case Azure.IGUAL:
-                    t = a.getString(R.string.az_ent_igual, texto);
-                    color = R.color.rep_hoy;
-                    break;
-                case Azure.DUDOSA:
-                    t = a.getString(R.string.az_ent_dudosa, e.entendido, texto);
-                    color = R.color.dic_etimologia;
-                    break;
-                case Azure.OTRA:
-                    t = e.entendido.isEmpty() ? a.getString(R.string.az_ent_nada, texto)
-                            : a.getString(R.string.az_ent_otra, e.entendido, texto);
-                    break;
-                default:
-                    t = a.getString(R.string.az_ent_sin);
-                    color = R.color.dic_fuente;
-            }
-            TextView ent = texto(a, t, 18);
-            ent.setTypeface(null, Typeface.BOLD);
-            ent.setTextColor(a.getColor(color));
-            v.addView(ent);
+        int color = R.color.encabezado_fondo;
+        String titulo;
+        Azure.Palabra peor = null;
+        int bien = 0, contadas = 0;
+        for (Azure.Palabra p : e.palabras) {
+            if (!"Insertion".equals(p.error)) contadas++;
+            if (falta(p)) continue;
+            if (p.nota >= Azure.BIEN) bien++;
+            if (peor == null || p.nota < peor.nota) peor = p;
         }
-        TextView total = texto(a, a.getString(esPalabra ? R.string.az_res_exactitud : R.string.az_res_total,
-                esPalabra ? e.exactitud : e.total), esPalabra ? 16 : 22);
-        total.setTypeface(null, Typeface.BOLD);
-        total.setTextColor(a.getColor(R.color.encabezado_fondo));
-        v.addView(total);
-        String linea = !esPalabra ? a.getString(R.string.az_res_partes, e.exactitud, e.fluidez, e.completo)
-                : otra ? a.getString(R.string.az_res_no_vale) : "";
-        if (e.repetida) linea += (linea.isEmpty() ? "" : "\n") + a.getString(R.string.az_res_repetida);
-        if (!linea.isEmpty()) {
-            TextView partes = texto(a, linea, 13);
-            partes.setTextColor(a.getColor(R.color.dic_fuente));
-            v.addView(partes);
+        if (!esPalabra) {
+            titulo = a.getString(R.string.az_res_palabras, bien, contadas);
+        } else if (e.comprobacion == Azure.IGUAL) {
+            titulo = a.getString(R.string.az_ent_igual, texto);
+            color = R.color.rep_hoy;
+        } else if (e.comprobacion == Azure.DUDOSA) {
+            titulo = a.getString(R.string.az_ent_dudosa, e.entendido, texto);
+            color = R.color.dic_etimologia;
+        } else if (otra) {
+            titulo = e.entendido.isEmpty() ? a.getString(R.string.az_ent_nada, texto)
+                    : a.getString(R.string.az_ent_otra, e.entendido);
+            color = R.color.grabar_rojo;
+        } else {
+            titulo = a.getString(R.string.az_ent_sin);
+            color = R.color.dic_fuente;
+        }
+        TextView t = texto(a, titulo, 19);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(a.getColor(color));
+        v.addView(t);
+        if (e.repetida) v.addView(gris(a, a.getString(R.string.az_res_repetida)));
+
+        String dudas = dudas(a, e, texto, esPalabra, peor);
+        if (!dudas.isEmpty()) {
+            TextView w = texto(a, dudas, 13);
+            GradientDrawable f = new GradientDrawable();
+            f.setColor(a.getColor(R.color.son_amarillo));
+            f.setCornerRadius(dp(a, 8));
+            f.setStroke(dp(a, 1), a.getColor(R.color.son_amarillo_borde));
+            w.setBackground(f);
+            w.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+            v.addView(w, ancho(a, 8));
         }
 
-        TextView detalle = texto(a, "", 15);
-        Button verSonido = new com.google.android.material.button.MaterialButton(a, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        verSonido.setAllCaps(false);
-        ChipGroup g = new ChipGroup(a);
-        g.setChipSpacingHorizontal(dp(a, 6));
-        g.setChipSpacingVertical(0);
-        g.setPadding(0, dp(a, 8), 0, dp(a, 4));
-        Azure.Palabra peor = null;
-        for (Azure.Palabra p : e.palabras) {
-            com.google.android.material.button.MaterialButton b =
-                    new com.google.android.material.button.MaterialButton(a, null,
-                            com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            b.setText(p.texto);
-            b.setAllCaps(false);
-            b.setTextSize(17);
-            b.setTypeface(Typeface.SERIF);
-            b.setTextColor(a.getColor(R.color.texto_lectura));
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            b.setPadding(dp(a, 12), 0, dp(a, 12), 0);
-            boolean falta = "Omission".equals(p.error) || "Insertion".equals(p.error);
-            // Palabra: manda el sonido más bajo, y rojo si se entendió otra cosa
-            int n = !esPalabra ? p.nota : otra ? 0 : p.vocalInvertida() != null || e.comprobacion == Azure.DUDOSA
-                    ? Math.min(p.minima(), Azure.BIEN - 1) : p.minima();
-            int fondo = falta ? R.color.son_gris : n >= Azure.BIEN ? R.color.son_verde
-                    : n >= Azure.FLOJO ? R.color.son_amarillo : R.color.son_rojo;
-            int borde = falta ? R.color.dic_fuente : n >= Azure.BIEN ? R.color.son_verde_borde
-                    : n >= Azure.FLOJO ? R.color.son_amarillo_borde : R.color.grabar_rojo;
-            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(a.getColor(fondo)));
-            b.setStrokeColor(android.content.res.ColorStateList.valueOf(a.getColor(borde)));
-            b.setOnClickListener(x -> detallar(a, p, detalle, verSonido));
-            g.addView(b);
-            if (!falta && (peor == null || p.nota < peor.nota)) peor = p;
-        }
-        v.addView(g);
-        TextView ayuda = texto(a, a.getString(R.string.az_res_ayuda), 12);
-        ayuda.setTextColor(a.getColor(R.color.dic_fuente));
-        v.addView(ayuda);
+        LinearLayout detalle = new LinearLayout(a);
+        detalle.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable caja = new GradientDrawable();
         caja.setColor(0xFFFFFFFF);
         caja.setCornerRadius(dp(a, 8));
         caja.setStroke(dp(a, 1), a.getColor(R.color.practica_borde));
         detalle.setBackground(caja);
         detalle.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(a, 8);
-        v.addView(detalle, lp);
-        v.addView(verSonido, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        if (peor != null) detallar(a, peor, detalle, verSonido);
-        else {
-            detalle.setText(R.string.az_res_sin_palabras);
-            verSonido.setVisibility(View.GONE);
+
+        if (!esPalabra) {
+            ChipGroup g = grupo(a);
+            for (Azure.Palabra p : e.palabras) {
+                com.google.android.material.button.MaterialButton b =
+                        new com.google.android.material.button.MaterialButton(a, null,
+                                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                b.setText(p.texto);
+                b.setAllCaps(false);
+                b.setTextSize(17);
+                b.setTypeface(Typeface.SERIF);
+                b.setTextColor(a.getColor(R.color.texto_lectura));
+                b.setMinWidth(0);
+                b.setMinimumWidth(0);
+                b.setPadding(dp(a, 12), 0, dp(a, 12), 0);
+                b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        a.getColor(falta(p) ? R.color.son_gris : fondo(p.nota))));
+                b.setStrokeColor(android.content.res.ColorStateList.valueOf(
+                        a.getColor(falta(p) ? R.color.dic_fuente : borde(p.nota))));
+                b.setOnClickListener(x -> detallar(a, p, detalle));
+                g.addView(b);
+            }
+            v.addView(g);
+            v.addView(gris(a, a.getString(R.string.az_res_ayuda)));
         }
+        v.addView(detalle, ancho(a, 8));
+        if (peor != null) detallar(a, peor, detalle);
+        else detalle.addView(texto(a, a.getString(R.string.az_res_sin_palabras), 15));
 
         Set<String> deb = Azure.debiles(a, e);
         if (!deb.isEmpty() && !otra) {
-            TextView t = texto(a, a.getString(R.string.az_res_debiles, "/" + String.join("/, /", deb) + "/"), 14);
-            t.setPadding(0, dp(a, 8), 0, 0);
-            v.addView(t);
+            v.addView(texto(a, a.getString(R.string.az_res_debiles, "/" + String.join("/, /", deb) + "/"), 14),
+                    ancho(a, 8));
         }
-        TextView aviso = texto(a, a.getString(R.string.az_res_aviso), 12);
-        aviso.setTextColor(a.getColor(R.color.dic_fuente));
-        aviso.setPadding(0, dp(a, 8), 0, 0);
-        v.addView(aviso);
+        v.addView(gris(a, a.getString(R.string.az_res_aviso)), ancho(a, 8));
 
         androidx.core.widget.NestedScrollView s = new androidx.core.widget.NestedScrollView(a);
         s.addView(v);
@@ -258,54 +284,128 @@ final class PanelAzure {
         d.show();
     }
 
-    /** Sonidos de la palabra con su nota y, para el más bajo, qué se oyó y qué notar. */
-    private static void detallar(AppCompatActivity a, Azure.Palabra p, TextView tv, Button verSonido) {
-        verSonido.setVisibility(View.GONE);
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(p.texto);
-        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if ("Omission".equals(p.error) || "Insertion".equals(p.error)) {
-            sb.append(": ").append(a.getString("Omission".equals(p.error)
-                    ? R.string.az_det_omitida : R.string.az_det_sobra));
-            tv.setText(sb);
+    /** Motivos concretos para desconfiar de este intento ("" si no hay ninguno). */
+    private static String dudas(AppCompatActivity a, Azure.Evaluacion e, String texto, boolean esPalabra,
+                                Azure.Palabra p) {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        if (e.baja) l.add(a.getString(R.string.dud_baja));
+        if (esPalabra && p != null) {
+            int n = p.sonidos.size(), ok = p.logrados();
+            if (n > 0 && n <= 3) l.add(a.getString(R.string.dud_corta));
+            if (e.comprobacion == Azure.IGUAL && ok * 2 < n) l.add(a.getString(R.string.dud_contra_si));
+            if (e.comprobacion == Azure.OTRA) {
+                l.add(ok * 2 >= n && n > 0 ? a.getString(R.string.dud_contra_no, texto)
+                        : a.getString(R.string.dud_otra, texto));
+            }
+            if (e.comprobacion == Azure.DUDOSA) l.add(a.getString(R.string.dud_dudosa));
+            if (e.comprobacion == Azure.SIN_COMPROBAR) l.add(a.getString(R.string.dud_sin_comprobar));
+        }
+        if (!esPalabra) l.add(a.getString(R.string.dud_frase));
+        return l.isEmpty() ? "" : a.getString(R.string.dud_titulo) + "\n• " + String.join("\n• ", l);
+    }
+
+    private static boolean falta(Azure.Palabra p) {
+        return "Omission".equals(p.error) || "Insertion".equals(p.error);
+    }
+
+    private static int fondo(int nota) {
+        return nota >= Azure.BIEN ? R.color.son_verde : nota >= Azure.FLOJO ? R.color.son_amarillo : R.color.son_rojo;
+    }
+
+    private static int borde(int nota) {
+        return nota >= Azure.BIEN ? R.color.son_verde_borde
+                : nota >= Azure.FLOJO ? R.color.son_amarillo_borde : R.color.grabar_rojo;
+    }
+
+    private static ChipGroup grupo(AppCompatActivity a) {
+        ChipGroup g = new ChipGroup(a);
+        g.setChipSpacingHorizontal(dp(a, 6));
+        g.setChipSpacingVertical(dp(a, 4));
+        g.setPadding(0, dp(a, 6), 0, dp(a, 6));
+        return g;
+    }
+
+    private static TextView gris(AppCompatActivity a, String t) {
+        TextView v = texto(a, t, 12);
+        v.setTextColor(a.getColor(R.color.dic_fuente));
+        return v;
+    }
+
+    private static LinearLayout.LayoutParams ancho(AppCompatActivity a, int arriba) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(a, arriba);
+        return lp;
+    }
+
+    /** Los sonidos de la palabra (color y número de guía) y, para el más bajo, qué se oyó y qué notar. */
+    private static void detallar(AppCompatActivity a, Azure.Palabra p, LinearLayout caja) {
+        caja.removeAllViews();
+        TextView nombre = texto(a, p.texto, 16);
+        nombre.setTypeface(null, Typeface.BOLD);
+        caja.addView(nombre);
+        if (falta(p)) {
+            caja.addView(texto(a, a.getString("Omission".equals(p.error)
+                    ? R.string.az_det_omitida : R.string.az_det_sobra), 15));
             return;
         }
-        sb.append(" · ").append(String.valueOf(p.nota)).append("\n");
+        Azure.Sonido[] inv = p.vocalInvertida();
         Azure.Sonido bajo = null;
-        for (Azure.Sonido s : p.sonidos) {
-            sb.append("/").append(s.signo).append("/ ").append(String.valueOf(s.nota)).append("   ");
-            if (bajo == null || s.nota < bajo.nota) bajo = s;
-        }
-        // Duración de las vocales: la débil (ə) no debe durar más que la plena
+        ChipGroup g = grupo(a);
         StringBuilder dur = new StringBuilder();
         for (Azure.Sonido s : p.sonidos) {
-            Sonidos.Sonido t = Sonidos.buscar(s.signo);
-            if (s.ms > 0 && t != null && t.grupo <= 2) {
+            int n = inv != null && inv[1] == s ? Math.min(s.nota, Azure.BIEN - 1) : s.nota;
+            SpannableStringBuilder sb = new SpannableStringBuilder("/" + s.signo + "/\n" + s.nota);
+            int c = sb.toString().indexOf('\n');
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.6f), c, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            TextView t = texto(a, "", 19);
+            t.setText(sb);
+            t.setTypeface(Typeface.SERIF);
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setPadding(dp(a, 10), dp(a, 4), dp(a, 10), dp(a, 4));
+            GradientDrawable f = new GradientDrawable();
+            f.setColor(a.getColor(fondo(n)));
+            f.setCornerRadius(dp(a, 8));
+            f.setStroke(dp(a, 1), a.getColor(borde(n)));
+            t.setBackground(f);
+            g.addView(t);
+            if (bajo == null || s.nota < bajo.nota) bajo = s;
+            Sonidos.Sonido x = Sonidos.buscar(s.signo);
+            if (s.ms > 0 && x != null && x.grupo <= 2) {
                 dur.append(dur.length() == 0 ? "" : " · ").append("/").append(s.signo).append("/ ").append(s.ms).append(" ms");
             }
         }
+        if (bajo == null) {
+            caja.addView(texto(a, a.getString(R.string.az_det_sin_sonidos), 15));
+            return;
+        }
+        caja.addView(g);
+        SpannableStringBuilder sb = new SpannableStringBuilder(
+                a.getString(R.string.az_det_cuenta, p.logrados(), p.sonidos.size()));
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (dur.length() > 0) sb.append("\n").append(a.getString(R.string.az_det_duracion, dur.toString()));
-        Azure.Sonido[] inv = p.vocalInvertida();
         if (inv != null) sb.append("\n").append(a.getString(R.string.az_det_invertida, inv[1].signo, inv[0].signo));
-        if (bajo == null || bajo.nota >= Azure.BIEN) {
-            sb.append("\n").append(a.getString(bajo == null ? R.string.az_det_sin_sonidos : R.string.az_det_bien));
-        } else {
+        if (bajo.nota < Azure.BIEN) {
             sb.append("\n").append(bajo.oido != null
                     ? a.getString(R.string.az_det_oido, bajo.signo, bajo.oido)
                     : a.getString(R.string.az_det_pulir, bajo.signo));
-            String[] g = Sonidos.guia(a, bajo.signo);
-            if (g != null && g[1] != null && !g[1].equals("—")) {
-                sb.append("\n").append(a.getString(R.string.son_guia_nota)).append(" ").append(g[1]);
-            }
-            final String signo = bajo.signo;
-            if (!Sonidos.desglosar(signo).isEmpty()) {
-                verSonido.setText(a.getString(R.string.az_det_ver, signo));
-                verSonido.setVisibility(View.VISIBLE);
-                verSonido.setOnClickListener(x -> a.startActivity(new Intent(a, SonidosActivity.class)
-                        .putExtra(SonidosActivity.EXTRA_IPA, "/" + signo + "/")));
+            String[] guia = Sonidos.guia(a, bajo.signo);
+            if (guia != null && guia[1] != null && !guia[1].equals("—")) {
+                sb.append("\n").append(a.getString(R.string.son_guia_nota)).append(" ").append(guia[1]);
             }
         }
-        tv.setText(sb);
+        caja.addView(texto(a, "", 14));
+        ((TextView) caja.getChildAt(caja.getChildCount() - 1)).setText(sb);
+        final String signo = bajo.signo;
+        if (bajo.nota < Azure.BIEN && !Sonidos.desglosar(signo).isEmpty()) {
+            Button b = new com.google.android.material.button.MaterialButton(a, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            b.setAllCaps(false);
+            b.setText(a.getString(R.string.az_det_ver, signo));
+            b.setOnClickListener(x -> a.startActivity(new Intent(a, SonidosActivity.class)
+                    .putExtra(SonidosActivity.EXTRA_IPA, "/" + signo + "/")));
+            caja.addView(b, ancho(a, 4));
+        }
     }
 
     // ---------- Utilidades ----------

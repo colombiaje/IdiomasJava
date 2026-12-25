@@ -2,10 +2,10 @@
 
 ID: evaluar
 TITULO: Evaluar (con Azure)
-SIRVE: Saber qué sonidos no salieron bien al hablar o leer, palabra por palabra.
-LIMITE: La nota es aproximada. Se equivoca con ruido, voz muy baja o un sonido suelto; una sola nota baja no prueba un error. Es indulgente: mide el parecido con lo esperado, así que otra palabra puede sacar 50. Por eso en Palabra también se comprueba qué se entendió (gasta el doble: unos segundos). No mide bien el acento. Acepta hasta 30 segundos.
-NO: Evaluar canto. Está hecho para el habla.
-COMPLEMENTO: Comparar, para oír la diferencia, y cuando pueda una persona nativa.
+SIRVE: Saber si se entendió la palabra y ver qué sonidos revisar.
+LIMITE: No es una medida exacta. La misma palabra bien dicha puede dar números altos una vez y bajos otra. Falla más con palabras muy cortas, ruido o poco volumen, y no mide bien el acento. Cuando un intento es poco confiable, la app lo avisa. Acepta hasta 30 segundos. En Palabra gasta el doble (unos segundos).
+NO: Calificar tu nivel, ni evaluar canto.
+COMPLEMENTO: Repetir varios intentos y fijarte en lo que se repite; Comparar; y cuando puedas, una persona nativa.
 
 ID: comparar
 TITULO: Comparar (sin Azure)
@@ -34,3 +34,10 @@ SIRVE: Ritmo, memoria, fluidez y ánimo.
 LIMITE: Al cantar, los sonidos se alargan y cambian; cantar bien no demuestra pronunciar bien al hablar.
 NO: Evaluarse con Azure, que está hecho para el habla.
 COMPLEMENTO: Decir el verso hablado y compararlo; para medir la pronunciación, Practicar en una lectura.
+
+ID: voz_azure
+TITULO: Voz de Azure (frases y párrafos)
+SIRVE: Oír cualquier texto con una voz bastante natural, también en lento.
+LIMITE: Es sintética: puede fallar en nombres propios, palabras antiguas o en el énfasis. Necesita internet la primera vez y gasta cuota; repetir lo ya oído no gasta. El texto que suena se envía a Microsoft.
+NO: Tomarla como modelo perfecto de emoción o de habla espontánea. En lento, las uniones entre palabras cambian frente al habla real.
+COMPLEMENTO: Voz humana en Palabra, y canciones o personas para el habla real.

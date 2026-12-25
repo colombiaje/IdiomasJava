@@ -87,12 +87,12 @@
     <string name="btn_termine">■ Terminé</string>
     <string name="btn_oirme">▶ Oírme</string>
     <string name="guia_inicio">Escucha con ① o toca ② Grabarme cuando estés listo.</string>
-    <string name="guia_escuchando">Escuchando la voz nativa…</string>
+    <string name="guia_escuchando">Escuchando la voz modelo…</string>
     <string name="guia_cuenta">Prepárate… %1$d</string>
     <string name="guia_grabando">Lee en voz alta el texto en rojo y toca ■ Terminé.</string>
     <string name="guia_grabando_palabra">¡Ya! Di la palabra (se detiene sola).</string>
-    <string name="guia_comparar">Listo. Toca ③ Comparar: suena la voz nativa y luego la tuya.</string>
-    <string name="guia_comparando">Voz nativa… después, tu voz.</string>
+    <string name="guia_comparar">Listo. Toca ③ Comparar: suena la voz modelo y luego la tuya.</string>
+    <string name="guia_comparando">Voz modelo… después, tu voz.</string>
     <string name="guia_tu_voz">Tu voz.</string>
     <string name="guia_ya_grabada">Ya tienes una grabación de este texto (%1$d s). Compárala con ③ o vuelve a grabarte con ②.</string>
     <string name="grab_error">No se pudo grabar.</string>
@@ -361,8 +361,8 @@
     <string name="lim_complemento">Complemente con:</string>
     <string name="lim_entendido">Entendido</string>
     <string name="can_c_limite">ⓘ Cantar ayuda al ritmo y la memoria; no mide la pronunciación. Azure no evalúa canto. Toca para saber más.</string>
-    <string name="az_guia_con">Con Azure: puedes evaluar. Gasta cuota solo al tocar ④.</string>
-    <string name="az_guia_sin">Sin Azure: no gasta cuota. Escuchar, Grabarme y Comparar siguen igual.</string>
+    <string name="az_guia_con">Con Azure: puedes evaluar, y las frases suenan con la voz elegida en 🔈.</string>
+    <string name="az_guia_sin">Sin Azure: no gasta cuota. Frases con la voz de Android; Grabarme y Comparar siguen igual.</string>
     <string name="az_guia_sin_evaluar">Evaluar necesita Azure. Toca «Sin Azure» para activarlo, o usa ③ Comparar.</string>
     <string name="az_evaluando">Evaluando con Azure…</string>
     <string name="az_envio_titulo">Tu grabación se envía a Microsoft</string>
@@ -373,8 +373,8 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_sin_clave">Falta la clave de Azure en este equipo. Tócala en Consumo → Clave.</string>
     <string name="az_audio">No se pudo leer la grabación. Vuelve a grabarte con ②.</string>
     <string name="az_largo">Azure evalúa hasta 30 segundos. Elige Frase en lugar de Párrafo.</string>
-    <string name="az_tope" formatted="false">El consumo del mes llegó al 95 % del plan gratuito. La app sigue en Sin Azure hasta el próximo mes.</string>
-    <string name="az_cuota">Azure no aceptó más solicitudes (%1$s): puede ser la cuota del mes o demasiadas seguidas. La app pasó a Sin Azure; puedes volver a activarlo.</string>
+    <string name="az_tope" formatted="false">La evaluación llegó al 95 % del plan gratuito y queda en pausa hasta el próximo mes. ③ Comparar y la voz siguen funcionando.</string>
+    <string name="az_cuota">Azure no aceptó la evaluación (%1$s): puede ser la cuota del mes o demasiadas seguidas. Espera un minuto; ③ Comparar sigue igual.</string>
     <string name="az_sin_red">No hubo conexión con Azure. Revisa internet; ③ Comparar funciona igual.</string>
     <string name="az_clave_mala">Azure rechazó la clave o la región. Revísalas.</string>
     <string name="az_no_entendio">Azure no reconoció habla en la grabación. Grábate más cerca del micrófono y sin ruido.</string>
@@ -395,31 +395,53 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_con_clave">Clave</string>
     <string name="az_con_eval">Evaluación: %1$d h %2$d min %3$d s de 5 h (%4$s %%)</string>
     <string name="az_con_voz">Voz: %1$s de 500.000 caracteres (%2$s %%)</string>
-    <string name="az_con_nota" formatted="false">La voz de Azure todavía no se usa en Crátilo.
-
-Conteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % pasa a Sin Azure.</string>
-    <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 % la app pasa a Sin Azure.</string>
-    <string name="az_res_total">%1$d de 100 (aproximado)</string>
-    <string name="az_res_exactitud">Exactitud: %1$d de 100 (aproximado)</string>
-    <string name="az_res_no_vale">Esta nota no vale como acierto: Azure solo mide el parecido con la palabra esperada.</string>
-    <string name="az_ent_igual">✓ Se entendió «%1$s»</string>
-    <string name="az_ent_dudosa">Se entendió «%1$s»; «%2$s» quedó como segunda opción</string>
-    <string name="az_ent_otra">✗ Se entendió «%1$s», no «%2$s»</string>
-    <string name="az_ent_nada">✗ No se entendió ninguna palabra; se esperaba «%1$s»</string>
+    <string name="az_con_nota" formatted="false">La voz se gasta una sola vez por frase, voz y velocidad: repetirla no gasta. Las palabras con voz humana no gastan.\n\nConteo de la app: suma tus equipos cada vez que se sincronizan con Drive al abrir el inicio; puede atrasarse. La cifra oficial está en el portal de Azure (Metrics). Avisa al 70 % y al 90 %; al 95 % la app deja de usar esa cuota.</string>
+    <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 %% la evaluación queda en pausa.</string>
+    <string name="az_ent_igual">✓ Azure entendió «%1$s»</string>
+    <string name="az_ent_dudosa">Azure dudó: primero «%1$s», después «%2$s»</string>
+    <string name="az_ent_otra">✗ Azure lo tomó por «%1$s»</string>
+    <string name="az_ent_nada">✗ Azure no reconoció ninguna palabra; se esperaba «%1$s»</string>
     <string name="az_ent_sin">No se pudo comprobar qué se entendió</string>
     <string name="az_det_duracion">Duración de las vocales: %1$s</string>
     <string name="az_det_invertida">La /%1$s/ débil duró más que /%2$s/. Haz corta y suave la débil; el peso va en la otra.</string>
-    <string name="az_res_partes">Exactitud %1$d · Fluidez %2$d · Completo %3$d</string>
     <string name="az_res_repetida">Esta grabación ya estaba evaluada: no gastó cuota.</string>
     <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó o sobró. Toca una palabra.</string>
     <string name="az_res_sin_palabras">No se reconocieron palabras del texto.</string>
     <string name="az_res_debiles">Sonidos débiles (fallaron en 3 de tus últimos 5 intentos): %1$s</string>
-    <string name="az_res_aviso">Una sola nota baja puede ser un error de Azure o ruido. Confírmala con ③ Comparar y otro intento.</string>
+    <string name="az_res_aviso">Los números son una guía, no una medida exacta: la misma palabra puede variar mucho entre un intento y otro. Fíjate en lo que se repite.</string>
     <string name="az_det_omitida">no se oyó en la grabación.</string>
     <string name="az_det_sobra">no está en el texto; Azure la oyó de más.</string>
     <string name="az_det_sin_sonidos">Azure no dio detalle por sonidos.</string>
-    <string name="az_det_bien">Todos los sonidos salieron bien.</string>
     <string name="az_det_oido">Se esperaba /%1$s/ y sonó más cerca de /%2$s/.</string>
     <string name="az_det_pulir">El sonido por trabajar: /%1$s/.</string>
     <string name="az_det_ver">Oír /%1$s/ en Sonidos</string>
+    <string name="az_aviso_voz">Ya se usó más del %1$d %% de los 500.000 caracteres gratuitos de voz de este mes. Al 95 %% las frases pasan a la voz de Android.</string>
+    <string name="az_res_palabras">Palabras bien: %1$d de %2$d</string>
+    <string name="az_det_cuenta">Sonidos bien: %1$d de %2$d</string>
+    <string name="dud_titulo">⚠ Poco confiable en este intento:</string>
+    <string name="dud_baja">La grabación tiene muy poco volumen. Repite más cerca del micrófono.</string>
+    <string name="dud_corta">Es una palabra muy corta: Azure se equivoca con facilidad aunque la digas bien.</string>
+    <string name="dud_contra_si">Azure entendió la palabra, pero dio notas bajas a sus sonidos. Se contradice: no te guíes por esos números; repite.</string>
+    <string name="dud_contra_no">Se oyó otra palabra, pero varios sonidos se parecen a los de «%1$s». Mira la duración de las vocales y ③ Comparar.</string>
+    <string name="dud_otra">Los sonidos se compararon con «%1$s», aunque se oyó otra palabra. No indican cómo pronuncias esa otra.</string>
+    <string name="dud_dudosa">Azure no estaba seguro de la palabra. Repite para confirmar.</string>
+    <string name="dud_sin_comprobar">No se pudo comprobar qué palabra se entendió; los sonidos solos no bastan para saber si acertaste.</string>
+    <string name="dud_frase">En frases, Azure sabe de antemano el texto: puede dar por buena una palabra mal dicha. Para comprobar una, practícala en Palabra.</string>
+    <string name="audio_android_frase">🔈 Voz de Android · sintética, entonación poco natural</string>
+    <string name="voz_boton">🔈 %1$s</string>
+    <string name="voz_titulo_corto">🔈 Voz</string>
+    <string name="voz_titulo">Voz para frases y párrafos</string>
+    <string name="voz_titulo_sin_red">Voz para frases y párrafos (sin confirmar con Azure)</string>
+    <string name="voz_mujer">%1$s · mujer · Azure</string>
+    <string name="voz_hombre">%1$s · hombre · Azure</string>
+    <string name="voz_android">Android · no gasta cuota</string>
+    <string name="voz_limites">ⓘ Límites</string>
+    <string name="voz_consultando">Consultando las voces de Azure…</string>
+    <string name="voz_az_pidiendo">🔈 Pidiendo la voz a Azure…</string>
+    <string name="voz_az_suena">🔈 %1$s (Azure) · voz sintética</string>
+    <string name="voz_az_respaldo">%1$s Sigue la voz de Android.</string>
+    <string name="voz_az_tope" formatted="false">La voz de Azure llegó al 95 % del plan gratuito de este mes.</string>
+    <string name="voz_az_cuota">Azure no aceptó más voz por ahora (%1$s).</string>
+    <string name="voz_az_sin_red">Sin conexión con la voz de Azure.</string>
+    <string name="voz_az_error">La voz de Azure falló (%1$s).</string>
 </resources>

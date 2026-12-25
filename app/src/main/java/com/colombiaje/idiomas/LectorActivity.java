@@ -90,6 +90,8 @@ public class LectorActivity extends AppCompatActivity {
             });
     private android.widget.Button btnVerEspanol;
     private VozHumana vozHumana;
+    private VozAzure vozAzure;
+    private long azureVozDesde = 0; // tras un fallo, no se reintenta antes de esta hora
     private android.widget.ScrollView scrollExplicacion;
     private MaterialButtonToggleGroup grupoVelocidad;
 
@@ -149,6 +151,12 @@ public class LectorActivity extends AppCompatActivity {
             btnVerEspanol.setVisibility(View.GONE);
         });
         vozHumana = new VozHumana(this);
+        vozAzure = new VozAzure(this);
+        findViewById(R.id.btnVoz).setOnClickListener(v -> PanelAzure.elegirVoz(this, () -> {
+            azureVozDesde = 0;
+            detener();
+            pintarModoAzure();
+        }));
         scrollExplicacion = findViewById(R.id.scrollExplicacion);
         // El diccionario se carga en segundo plano (varios MB)
         new Thread(() -> {
@@ -430,6 +438,7 @@ public class LectorActivity extends AppCompatActivity {
             return;
         }
         if (tts != null) tts.stop();
+        vozAzure.detener();
         tvFuenteAudio.setText(getString(R.string.audio_cargando, audio[0]));
         vozHumana.reproducir(audio[1], velocidadHumana(), ok -> {
             if (ok) {
@@ -477,6 +486,7 @@ public class LectorActivity extends AppCompatActivity {
     private void detener() {
         trasNativa = null;
         if (tts != null) tts.stop();
+        if (vozAzure != null) vozAzure.detener();
         if (vozHumana != null) vozHumana.detener();
         if (grabadora != null) grabadora.detenerReproduccion();
         limpiarLectura();
@@ -489,7 +499,7 @@ public class LectorActivity extends AppCompatActivity {
         detener();
         practicando = true;
         aplicarColoresModo(swModoIngles);
-        findViewById(R.id.btnPracticar).setVisibility(View.GONE);
+        findViewById(R.id.filaPracticar).setVisibility(View.GONE);
         findViewById(R.id.filaLectura).setVisibility(View.GONE);
         findViewById(R.id.contPractica).setVisibility(View.VISIBLE);
         aplicarUnidadPractica();
@@ -594,7 +604,7 @@ public class LectorActivity extends AppCompatActivity {
         mostrarExplicacion();
         findViewById(R.id.contPractica).setVisibility(View.GONE);
         findViewById(R.id.filaLectura).setVisibility(View.VISIBLE);
-        findViewById(R.id.btnPracticar).setVisibility(View.VISIBLE);
+        findViewById(R.id.filaPracticar).setVisibility(View.VISIBLE);
         tramoIni = tramoFin = -1;
         if (selParrafo >= 0) adapter.notifyItemChanged(selParrafo);
     }
@@ -792,7 +802,8 @@ public class LectorActivity extends AppCompatActivity {
 
     /** Voz modelo que suena en ① según lo elegido (para mostrar sus límites). */
     private String idVoz() {
-        if (!practicaPalabra() || selParrafo < 0 || tramoIni < 0) return "voz_android";
+        if (!practicaPalabra()) return Azure.hablaAzure(this) ? "voz_azure" : "voz_android";
+        if (selParrafo < 0 || tramoIni < 0) return "voz_android";
         return Diccionario.audioDe(parrafos.get(selParrafo).substring(tramoIni, tramoFin)) != null
                 ? "voz_humana" : "voz_android";
     }
@@ -801,6 +812,8 @@ public class LectorActivity extends AppCompatActivity {
         boolean con = Azure.activado(this) && Azure.hayClave(this);
         ((Button) findViewById(R.id.btnModoAzure)).setText(con ? R.string.az_con : R.string.az_sin);
         findViewById(R.id.btnEvaluar).setAlpha(con ? 1f : 0.5f);
+        ((Button) findViewById(R.id.btnVoz)).setText(getString(R.string.voz_boton,
+                Azure.hablaAzure(this) ? Azure.nombreVoz(Azure.voz(this)) : "Android"));
     }
 
     private void cambiarModoAzure() {
@@ -808,11 +821,9 @@ public class LectorActivity extends AppCompatActivity {
             PanelAzure.pedirClave(this, this::pintarModoAzure);
             return;
         }
-        if (!Azure.activado(this) && !ConsumoAzure.cabe(this, 1)) {
-            Toast.makeText(this, R.string.az_tope, Toast.LENGTH_LONG).show();
-            return;
-        }
         Azure.activar(this, !Azure.activado(this));
+        azureVozDesde = 0;
+        detener();
         pintarModoAzure();
         tvGuia.setText(Azure.activado(this) ? R.string.az_guia_con : R.string.az_guia_sin);
     }
@@ -866,16 +877,12 @@ public class LectorActivity extends AppCompatActivity {
                 evaluando = false;
                 if (isFinishing() || isDestroyed()) return;
                 findViewById(R.id.btnGrabarme).setEnabled(true);
-                avisarConsumo();
+                avisarConsumo(false);
                 if (!practicando) return;
                 boolean mismo = f.equals(archivoPractica());
                 actualizarPasos();
                 if (fa != null) {
-                    // Cuota agotada: la app sigue sola en Sin Azure
-                    if (fa.texto == R.string.az_tope || fa.texto == R.string.az_cuota) {
-                        Azure.activar(this, false);
-                        pintarModoAzure();
-                    }
+                    // Cuota de evaluar agotada: solo se detiene la evaluación; la voz tiene su propia cuota
                     String m = fa.detalle == null ? getString(fa.texto) : getString(fa.texto, fa.detalle);
                     if (mismo) tvGuia.setText(m);
                     else Toast.makeText(this, m, Toast.LENGTH_LONG).show();
@@ -886,11 +893,11 @@ public class LectorActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void avisarConsumo() {
-        int n = ConsumoAzure.avisoNuevo(this);
+    private void avisarConsumo(boolean voz) {
+        int n = ConsumoAzure.avisoNuevo(this, voz);
         if (n > 0) {
             new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_con_titulo)
-                    .setMessage(getString(R.string.az_aviso, n))
+                    .setMessage(getString(voz ? R.string.az_aviso_voz : R.string.az_aviso, n))
                     .setPositiveButton(R.string.lim_entendido, null).show();
         }
     }
@@ -1153,6 +1160,90 @@ public class LectorActivity extends AppCompatActivity {
      * también la palabra (onRangeStart).
      */
     private void hablar(int parrafo, int ini, int fin) {
+        boolean esPalabra = ini == palIni && fin == palFin;
+        if (!esPalabra && Azure.hablaAzure(this) && System.currentTimeMillis() >= azureVozDesde) {
+            hablarAzure(parrafo, ini, fin);
+        } else {
+            hablarAndroid(parrafo, ini, fin);
+            if (!esPalabra && ttsListo) tvFuenteAudio.setText(R.string.audio_android_frase);
+        }
+    }
+
+    /** Frases y párrafos con la voz neuronal de Azure; si falla, sigue la de Android desde ese punto. */
+    private void hablarAzure(int parrafo, int ini, int fin) {
+        trasNativa = null;
+        if (tts != null) tts.stop();
+        vozHumana.detener();
+        vozAzure.detener();
+        leyIni = leyFin = -1;
+        clIni = clFin = -1;
+        final String texto = parrafos.get(parrafo);
+        final List<int[]> trozos = trozosAzure(texto, ini, fin);
+        final List<String> textos = new ArrayList<>();
+        for (int[] t : trozos) textos.add(texto.substring(t[0], t[1]));
+        if (textos.isEmpty()) return;
+        final String voz = Azure.voz(this);
+        final int nivel = nivelVelocidad();
+        Limites.primeraVez(this, "voz_azure", () -> {
+            tvFuenteAudio.setText(R.string.voz_az_pidiendo);
+            vozAzure.leer(textos, voz, nivel == 0 ? -40 : nivel == 1 ? -20 : 0, pausaMs(), new VozAzure.Oyente() {
+                @Override
+                public void trozo(int i) {
+                    tvFuenteAudio.setText(getString(R.string.voz_az_suena, Azure.nombreVoz(voz)));
+                    if (i == 0) avisarConsumo(true);
+                    if (parrafo != selParrafo) return;
+                    clIni = trozos.get(i)[0];
+                    clFin = trozos.get(i)[1];
+                    adapter.notifyItemChanged(parrafo);
+                }
+
+                @Override
+                public void fin() {
+                    limpiarLectura();
+                    Runnable r = trasNativa;
+                    trasNativa = null;
+                    if (r != null) r.run();
+                }
+
+                @Override
+                public void fallo(int i, Azure.Fallo x) {
+                    // No insistir en cada frase: sin red, 1 minuto; cuota, clave u otro, 10 minutos
+                    azureVozDesde = System.currentTimeMillis()
+                            + (x.texto == R.string.voz_az_sin_red ? 60_000 : 600_000);
+                    Runnable r = trasNativa;
+                    hablarAndroid(parrafo, trozos.get(i)[0], fin);
+                    trasNativa = r;
+                    String causa = x.detalle == null ? getString(x.texto) : getString(x.texto, x.detalle);
+                    tvFuenteAudio.setText(R.string.audio_android_frase);
+                    Toast.makeText(LectorActivity.this, getString(R.string.voz_az_respaldo, causa),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    /** Frases completas (mejor entonación); las muy cortas se unen a la siguiente y las enormes se parten. */
+    private static List<int[]> trozosAzure(String t, int ini, int fin) {
+        List<int[]> r = new ArrayList<>();
+        int a = ini;
+        while (a < fin) {
+            while (a < fin && Character.isWhitespace(t.charAt(a))) a++;
+            if (a >= fin) break;
+            int b = Math.min(fin, Math.max(rangoFrase(t, a)[1], a + 1));
+            if (b - a > 1200) {
+                int corte = t.lastIndexOf(' ', a + 1200);
+                b = corte > a ? corte : a + 1200;
+            }
+            int[] u = r.isEmpty() ? null : r.get(r.size() - 1);
+            if (u != null && (u[1] - u[0] < 80 || b - a < 30) && b - u[0] <= 300) u[1] = b;
+            else r.add(new int[]{a, b});
+            a = b;
+        }
+        return r;
+    }
+
+    private void hablarAndroid(int parrafo, int ini, int fin) {
+        vozAzure.detener();
         if (!ttsListo) {
             Toast.makeText(this, R.string.voz_no_lista, Toast.LENGTH_SHORT).show();
             return;
@@ -1419,6 +1510,7 @@ public class LectorActivity extends AppCompatActivity {
             grabadora.detenerReproduccion();
         }
         if (tts != null) tts.stop();
+        if (vozAzure != null) vozAzure.detener();
         if (vozHumana != null) vozHumana.detener();
         leyIni = leyFin = -1;
         clIni = clFin = -1;
@@ -1432,6 +1524,7 @@ public class LectorActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (vozAzure != null) vozAzure.liberar();
         if (tts != null) {
             tts.stop();
             tts.shutdown();

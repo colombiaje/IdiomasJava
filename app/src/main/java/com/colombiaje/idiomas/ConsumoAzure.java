@@ -83,6 +83,15 @@ final class ConsumoAzure {
         sumar(c, "seg", s);
     }
 
+    static void sumarCaracteres(Context c, int n) {
+        sumar(c, "car", n);
+    }
+
+    /** ¿Caben estos caracteres de voz sin pasar del tope? */
+    static boolean cabeVoz(Context c, int n) {
+        return (caracteres(c) + (long) n) * 100 <= (long) LIMITE_CAR * TOPE;
+    }
+
     private static synchronized int total(Context c, String campo) {
         int t = 0;
         JSONObject meses = datos(c).optJSONObject("meses");
@@ -109,12 +118,12 @@ final class ConsumoAzure {
     }
 
     /** 90 o 70 si se acaba de pasar ese nivel y no se había avisado este mes; 0 si no hay aviso. */
-    static synchronized int avisoNuevo(Context c) {
-        int p = (int) (segundos(c) * 100L / LIMITE_SEG);
+    static synchronized int avisoNuevo(Context c, boolean voz) {
+        int p = (int) (voz ? caracteres(c) * 100L / LIMITE_CAR : segundos(c) * 100L / LIMITE_SEG);
         int nivel = p >= 90 ? 90 : p >= 70 ? 70 : 0;
         if (nivel == 0) return 0;
         android.content.SharedPreferences sp = c.getSharedPreferences("azure", Context.MODE_PRIVATE);
-        String clave = "aviso_" + mes();
+        String clave = (voz ? "aviso_voz_" : "aviso_") + mes();
         if (sp.getInt(clave, 0) >= nivel) return 0;
         sp.edit().putInt(clave, nivel).apply();
         return nivel;

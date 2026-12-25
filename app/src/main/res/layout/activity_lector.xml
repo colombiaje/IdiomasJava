@@ -415,18 +415,44 @@
         </LinearLayout>
 
         <!-- Practicar pronunciación (método §7.2): elegir → escuchar → grabarme → comparar -->
-        <Button
-            android:id="@+id/btnPracticar"
-            style="?attr/materialButtonOutlinedStyle"
+        <LinearLayout
+            android:id="@+id/filaPracticar"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="@string/btn_practicar"
-            android:textColor="@color/grabar_rojo"
-            android:textSize="14sp"
-            app:strokeColor="@color/grabar_rojo" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPracticar"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/btn_practicar"
+                android:textColor="@color/grabar_rojo"
+                android:textSize="13sp"
+                app:strokeColor="@color/grabar_rojo" />
+
+            <Button
+                android:id="@+id/btnVoz"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/voz_titulo_corto"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/contPractica"

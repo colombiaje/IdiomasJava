@@ -142,6 +142,132 @@ final class Azure {
         }
     }
 
+    // ---------- Voz para frases y párrafos ----------
+
+    static final String ANDROID = "android";
+    /** Voces que se ofrecen: {nombre técnico, nombre, m(ujer)/h(ombre)}. */
+    static final String[][] VOCES = {{"en-US-AvaNeural", "Ava", "m"}, {"en-US-AndrewNeural", "Andrew", "h"},
+            {"en-US-EmmaNeural", "Emma", "m"}, {"en-US-BrianNeural", "Brian", "h"},
+            {"en-US-JennyNeural", "Jenny", "m"}, {"en-US-GuyNeural", "Guy", "h"}};
+
+    static String voz(Context c) {
+        return sp(c).getString("voz", VOCES[0][0]);
+    }
+
+    static void elegirVoz(Context c, String v) {
+        sp(c).edit().putString("voz", v).apply();
+    }
+
+    static String nombreVoz(String v) {
+        for (String[] x : VOCES) if (x[0].equals(v)) return x[1];
+        return v;
+    }
+
+    /** ¿Frases y párrafos con Azure? (modo activo, clave puesta y una voz de Azure elegida) */
+    static boolean hablaAzure(Context c) {
+        return activado(c) && !ANDROID.equals(voz(c)) && hayClave(c);
+    }
+
+    /** Voces de VOCES que existen en la región, según Azure (no gasta cuota); null si no se pudo consultar. */
+    static Set<String> vocesDisponibles(Context c) {
+        String clave = clave(c);
+        if (clave == null) return null;
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL("https://" + region(c)
+                    + ".tts.speech.microsoft.com/cognitiveservices/voices/list").openConnection();
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(15000);
+            h.setRequestProperty("Ocp-Apim-Subscription-Key", clave);
+            if (h.getResponseCode() != 200) return null;
+            JSONArray l = new JSONArray(leerTodo(h.getInputStream()));
+            Set<String> r = new HashSet<>();
+            for (int i = 0; i < l.length(); i++) {
+                String n = l.getJSONObject(i).optString("ShortName");
+                for (String[] v : VOCES) if (v[0].equals(n)) r.add(n);
+            }
+            return r;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    /**
+     * MP3 del texto con esa voz; velocidad en % (0 = normal, -40 = lento). Si ya se pidió antes,
+     * devuelve el guardado sin gastar. Llamar fuera del hilo principal.
+     */
+    static File sintetizar(Context c, String texto, String voz, int velocidad) throws Fallo {
+        String limpio = texto.replaceAll("\\s+", " ").trim();
+        File f = new File(VozAzure.carpeta(c), huella(voz + "|" + velocidad + "|" + limpio) + ".mp3");
+        if (f.length() > 0) return f;
+        String clave = clave(c);
+        if (clave == null) throw new Fallo(R.string.az_sin_clave, null);
+        String dentro = limpio.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        if (velocidad != 0) dentro = "<prosody rate='" + velocidad + "%'>" + dentro + "</prosody>";
+        // Azure cobra el texto y las marcas, salvo <speak> y <voice>
+        int cobro = dentro.codePointCount(0, dentro.length());
+        if (!ConsumoAzure.cabeVoz(c, cobro)) throw new Fallo(R.string.voz_az_tope, null);
+        byte[] ssml = ("<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='"
+                + voz + "'>" + dentro + "</voice></speak>").getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection h = null;
+        File tmp = new File(f.getPath() + ".tmp");
+        boolean cobrado = false;
+        try {
+            h = (HttpURLConnection) new URL("https://" + region(c)
+                    + ".tts.speech.microsoft.com/cognitiveservices/v1").openConnection();
+            h.setRequestMethod("POST");
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(30000);
+            h.setDoOutput(true);
+            h.setFixedLengthStreamingMode(ssml.length);
+            h.setRequestProperty("Ocp-Apim-Subscription-Key", clave);
+            h.setRequestProperty("Content-Type", "application/ssml+xml");
+            h.setRequestProperty("X-Microsoft-OutputFormat", "audio-24khz-48kbitrate-mono-mp3");
+            h.setRequestProperty("User-Agent", "Cratilo");
+            try (OutputStream o = h.getOutputStream()) {
+                o.write(ssml);
+            }
+            int codigo = h.getResponseCode();
+            if (codigo == 401) throw new Fallo(R.string.az_clave_mala, null);
+            if (codigo == 429 || codigo == 403) throw new Fallo(R.string.voz_az_cuota, String.valueOf(codigo));
+            if (codigo != 200) throw new Fallo(R.string.voz_az_error, String.valueOf(codigo));
+            ConsumoAzure.sumarCaracteres(c, cobro);
+            cobrado = true;
+            try (InputStream in = h.getInputStream(); FileOutputStream o = new FileOutputStream(tmp)) {
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) != -1) o.write(b, 0, n);
+            }
+            if (tmp.length() == 0 || !tmp.renameTo(f)) throw new Fallo(R.string.voz_az_error, "audio");
+            VozAzure.recortar(c);
+            return f;
+        } catch (java.net.SocketTimeoutException e) {
+            // Sin respuesta a tiempo: Azure pudo cobrarlo; se cuenta para no quedarse corto
+            if (!cobrado) ConsumoAzure.sumarCaracteres(c, cobro);
+            throw new Fallo(R.string.voz_az_sin_red, null);
+        } catch (IOException e) {
+            throw new Fallo(R.string.voz_az_sin_red, null);
+        } finally {
+            if (h != null) h.disconnect();
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+        }
+    }
+
+    private static String huella(String s) {
+        try {
+            StringBuilder b = new StringBuilder();
+            for (byte x : java.security.MessageDigest.getInstance("SHA-1").digest(s.getBytes(StandardCharsets.UTF_8))) {
+                b.append(String.format("%02x", x));
+            }
+            return b.toString();
+        } catch (Exception e) {
+            return Integer.toHexString(s.hashCode()) + s.length();
+        }
+    }
+
     // ---------- Evaluación ----------
 
     /** ¿Se entendió la palabra sin decirle a Azure cuál era? */
@@ -158,6 +284,14 @@ final class Azure {
         String texto, error; // None, Omission, Insertion, Mispronunciation
         int nota;
         final List<Sonido> sonidos = new ArrayList<>();
+
+        /** Sonidos logrados; una vocal débil alargada no cuenta. */
+        int logrados() {
+            Sonido[] inv = vocalInvertida();
+            int n = 0;
+            for (Sonido s : sonidos) if (s.nota >= BIEN && (inv == null || inv[1] != s)) n++;
+            return n;
+        }
 
         /** Nota del sonido más bajo (la de la palabra si no hay detalle). */
         int minima() {
@@ -185,6 +319,7 @@ final class Azure {
         int total, exactitud, fluidez, completo;
         int comprobacion = SIN_COMPROBAR; // solo en Palabra
         String entendido;                 // lo que Azure reconoció sin saber la palabra; "" = nada
+        boolean baja;     // la grabación tiene muy poco volumen
         boolean repetida; // ya estaba evaluada: no gastó cuota
         final List<Palabra> palabras = new ArrayList<>();
     }
@@ -216,6 +351,7 @@ final class Azure {
                 if (e != null && (!esPalabra || g.has("libre"))) {
                     if (esPalabra) comprobarPalabra(e, texto, g.getJSONObject("libre"));
                     e.repetida = true;
+                    e.baja = g.optBoolean("baja");
                     return e;
                 }
             }
@@ -245,6 +381,9 @@ final class Azure {
             throw new Fallo("Success".equals(r.optString("RecognitionStatus")) ? R.string.az_error
                     : R.string.az_no_entendio, "sin evaluación");
         }
+        int pico = 0;
+        for (short s : pcm) pico = Math.max(pico, Math.abs(s));
+        e.baja = pico < 1600; // unos -26 dBFS en el punto más fuerte
         JSONObject libre = null;
         if (esPalabra) {
             try {
@@ -255,7 +394,8 @@ final class Azure {
             }
         }
         try (FileOutputStream o = new FileOutputStream(guardada)) {
-            o.write(new JSONObject().put("marca", marca).put("r", r).put("libre", libre).toString()
+            o.write(new JSONObject().put("marca", marca).put("r", r).put("libre", libre)
+                    .put("baja", e.baja).toString()
                     .getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) { }
         // Si se dijo otra palabra, sus sonidos no dicen nada de los esperados
