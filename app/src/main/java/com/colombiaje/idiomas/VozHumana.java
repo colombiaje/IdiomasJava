@@ -75,6 +75,11 @@ public class VozHumana {
         }).start();
     }
 
+    /** Descarga la grabación si falta, sin reproducirla. */
+    void precargar(String url) {
+        new Thread(() -> descargar(url, archivoLocal(url))).start();
+    }
+
     private boolean sonar(File f, float velocidad, int gananciaMb, Runnable alTerminar) {
         try {
             MediaPlayer mp = new MediaPlayer();
@@ -285,6 +290,12 @@ public class VozHumana {
     }
 
     private static boolean descargar(String url, File destino) {
+        synchronized (destino.getPath().intern()) { // dos pedidos del mismo audio: el segundo espera
+            return destino.length() > 0 || bajar(url, destino);
+        }
+    }
+
+    private static boolean bajar(String url, File destino) {
         HttpURLConnection c = null;
         File tmp = new File(destino.getPath() + ".tmp");
         try {

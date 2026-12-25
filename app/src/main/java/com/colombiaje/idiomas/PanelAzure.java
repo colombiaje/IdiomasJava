@@ -420,6 +420,16 @@ final class PanelAzure {
             b.setOnClickListener(x -> a.startActivity(new Intent(a, SonidosActivity.class)
                     .putExtra(SonidosActivity.EXTRA_IPA, "/" + signo + "/")));
             caja.addView(b, ancho(a, 4));
+            Oido.Contraste x = Oido.con(a, signo);
+            if (x != null) {
+                Button o = new com.google.android.material.button.MaterialButton(a, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                o.setAllCaps(false);
+                o.setText(a.getString(R.string.oi_entrenar, x.signoA, x.signoB));
+                o.setOnClickListener(y -> a.startActivity(new Intent(a, OidoActivity.class)
+                        .putExtra(OidoActivity.EXTRA_CONTRASTE, x.clave)));
+                caja.addView(o, ancho(a, 2));
+            }
         }
     }
 

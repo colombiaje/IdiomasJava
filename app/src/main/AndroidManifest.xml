@@ -39,6 +39,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".OidoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:parentActivityName=".SonidosActivity" />
+
+        <activity
             android:name=".SonidosActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />

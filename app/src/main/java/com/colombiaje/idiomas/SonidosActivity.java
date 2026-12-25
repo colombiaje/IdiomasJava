@@ -35,6 +35,14 @@ import java.util.Locale;
 public class SonidosActivity extends AppCompatActivity {
 
     static final String EXTRA_IPA = "ipa";
+    private android.widget.Button btnOido;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        int n = Oido.paraHoy(this);
+        btnOido.setText(n > 0 ? getString(R.string.oi_boton_hoy, n) : getString(R.string.oi_boton));
+    }
 
     private VozHumana voz;
     private TextToSpeech tts;
@@ -70,6 +78,14 @@ public class SonidosActivity extends AppCompatActivity {
             }
         });
         new Thread(() -> Diccionario.cargar(getApplicationContext())).start();
+
+        btnOido = new com.google.android.material.button.MaterialButton(this);
+        btnOido.setAllCaps(false);
+        btnOido.setOnClickListener(v -> startActivity(new android.content.Intent(this, OidoActivity.class)));
+        LinearLayout.LayoutParams lpOido = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpOido.setMargins(dp(14), dp(6), dp(14), 0);
+        contenido.addView(btnOido, lpOido);
 
         TextView ayuda = new TextView(this);
         ayuda.setText(R.string.son_ayuda);

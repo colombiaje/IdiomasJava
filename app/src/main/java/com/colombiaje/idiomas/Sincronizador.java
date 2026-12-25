@@ -50,6 +50,7 @@ public class Sincronizador {
     private static final String ESTADO = "estado.json";
     private static final String VOCABULARIO = "vocabulario.datos";
     private static final String CONSUMO = "consumo_azure.datos";
+    private static final String OIDO = "oido.datos";
     private static final String LEAME = "LÉAME — no borrar ni renombrar.txt";
     private static final String TEXTO_LEAME =
             "Esta carpeta la administra la app Crátilo (lector para aprender idiomas).\n\n"
@@ -251,6 +252,15 @@ public class Sincronizador {
                     String cuerpoCon = ConsumoAzure.mezclar(c, conRemoto).toString();
                     if (idCon != null) actualizar(token, idCon, cuerpoCon);
                     else subirNuevo(token, carpeta, CONSUMO, cuerpoCon);
+                } catch (Exception ignored) { }
+                // 9. Avance del ejercicio Oído
+                try {
+                    String idOi = remotos.get(OIDO);
+                    JSONObject oiRemoto = idOi == null ? null : new JSONObject(pedir("GET",
+                            API + "/" + idOi + "?alt=media", token, null, null));
+                    String cuerpoOi = Oido.mezclar(c, oiRemoto).toString();
+                    if (idOi != null) actualizar(token, idOi, cuerpoOi);
+                    else subirNuevo(token, carpeta, OIDO, cuerpoOi);
                 } catch (Exception ignored) { }
             } catch (Exception e) {
                 res.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

@@ -12,7 +12,7 @@ TITULO: Comparar (sin Azure)
 SIRVE: Notar el ritmo, las pausas y las diferencias claras entre las dos voces.
 LIMITE: Depende de su propio oído. Si todavía no distingue dos sonidos, no notará ese error.
 NO: Dar una nota o señalar el sonido exacto que falló.
-COMPLEMENTO: Sonidos, para entrenar el oído, y de vez en cuando Evaluar con Azure.
+COMPLEMENTO: Oído, para aprender a distinguir, y de vez en cuando Evaluar con Azure.
 
 ID: voz_android
 TITULO: Voz de Android (frases y párrafos)
@@ -41,3 +41,10 @@ SIRVE: Oír cualquier texto con una voz bastante natural, también en lento.
 LIMITE: Es sintética: puede fallar en nombres propios, palabras antiguas o en el énfasis. Necesita internet la primera vez y gasta cuota; repetir lo ya oído no gasta. El texto que suena se envía a Microsoft.
 NO: Tomarla como modelo perfecto de emoción o de habla espontánea. En lento, las uniones entre palabras cambian frente al habla real.
 COMPLEMENTO: Voz humana en Palabra, y canciones o personas para el habla real.
+
+ID: oido
+TITULO: Oído (distinguir sonidos)
+SIRVE: Aprender a distinguir dos sonidos parecidos. El resultado es un conteo real: acertaste o no.
+LIMITE: Son palabras sueltas; dentro de una frase rápida es más difícil. Las voces de Azure son sintéticas y alguna palabra puede salir mal: si un par no suena bien, descártalo. Con menos de 9 de 12 puede haber sido suerte.
+NO: Medir cómo pronuncias. Distinguir ayuda a pronunciar, pero no lo reemplaza.
+COMPLEMENTO: Grabarte y comparar con las mismas palabras, y escuchar frases completas.
