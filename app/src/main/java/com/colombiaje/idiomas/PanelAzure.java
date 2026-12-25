@@ -285,6 +285,12 @@ final class PanelAzure {
         }
         v.addView(gris(a, a.getString(R.string.az_res_aviso)), ancho(a, 8));
 
+        Button cerrar = new com.google.android.material.button.MaterialButton(a);
+        cerrar.setAllCaps(false);
+        cerrar.setText(R.string.az_res_seguir);
+        cerrar.setOnClickListener(x -> d.dismiss());
+        v.addView(cerrar, ancho(a, 8));
+
         androidx.core.widget.NestedScrollView s = new androidx.core.widget.NestedScrollView(a);
         s.addView(v);
         d.setContentView(s);
@@ -380,8 +386,7 @@ final class PanelAzure {
             t.setBackground(f);
             g.addView(t);
             if (bajo == null || s.nota < bajo.nota) bajo = s;
-            Sonidos.Sonido x = Sonidos.buscar(s.signo);
-            if (s.ms > 0 && x != null && x.grupo <= 2) {
+            if (s.ms > 0 && Azure.esVocal(s.signo)) {
                 dur.append(dur.length() == 0 ? "" : " · ").append("/").append(s.signo).append("/ ").append(s.ms).append(" ms");
             }
         }

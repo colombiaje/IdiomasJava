@@ -421,6 +421,8 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="dud_titulo">⚠ Poco confiable en este intento:</string>
     <string name="az_con_ultimos">Últimos gastos en este equipo</string>
     <string name="az_det_sin_evaluar">Azure no la evaluó: dejó de escuchar antes. No significa que la hayas dicho mal.</string>
+    <string name="az_res_seguir">Seguir practicando</string>
+    <string name="guia_sin_texto">Sal de Practicar, toca una palabra del texto y vuelve a entrar.</string>
     <string name="dud_incompleto">Resultado incompleto: Azure dejó sin evaluar las últimas %1$d palabras. Repite sin pausas largas.</string>
     <string name="dud_baja">La grabación tiene muy poco volumen. Repite más cerca del micrófono.</string>
     <string name="dud_corta">Es una palabra muy corta: Azure se equivoca con facilidad aunque la digas bien.</string>

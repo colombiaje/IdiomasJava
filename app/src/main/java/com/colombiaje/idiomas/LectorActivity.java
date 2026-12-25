@@ -651,8 +651,15 @@ public class LectorActivity extends AppCompatActivity {
                 : getString(R.string.guia_inicio));
     }
 
+    /** Si el texto elegido se perdió, lo vuelve a elegir; false (con aviso) si no hay palabra tocada. */
+    private boolean hayTramo() {
+        if (tramoIni < 0) aplicarUnidadPractica();
+        if (tramoIni < 0) tvGuia.setText(R.string.guia_sin_texto);
+        return tramoIni >= 0;
+    }
+
     private void escucharNativa() {
-        if (tramoIni < 0) return;
+        if (!hayTramo()) return;
         detener();
         tvGuia.setText(R.string.guia_escuchando);
         sonarNativa(this::actualizarPasos);
@@ -681,7 +688,7 @@ public class LectorActivity extends AppCompatActivity {
 
     /** ② Detiene toda voz, cuenta 3·2·1 y entonces graba (para no perder el comienzo). */
     private void grabarme() {
-        if (!practicando || tramoIni < 0 || grabandoTexto || cuenta != null || evaluando) return;
+        if (!practicando || grabandoTexto || cuenta != null || evaluando || !hayTramo()) return;
         detener();
         fijarBotonesPractica(false);
         grabadora.preparar(archivoPractica(), () -> runOnUiThread(this::terminarGrabacion));
@@ -811,12 +818,13 @@ public class LectorActivity extends AppCompatActivity {
 
     /** ③ Voz nativa, pausa breve y luego mi voz. */
     private void comparar() {
+        if (grabandoTexto || !hayTramo()) return;
         java.io.File f = archivoPractica();
-        if (!f.exists() || grabandoTexto) return;
+        if (!f.exists()) return;
         detener();
         tvGuia.setText(R.string.guia_comparando);
         sonarNativa(() -> manejador.postDelayed(() -> {
-            if (!practicando) return;
+            if (!practicando || cuenta != null || grabandoTexto) return; // ya empezó a grabar otra vez
             tvGuia.setText(R.string.guia_tu_voz);
             grabadora.reproducir(f, this::actualizarPasos);
         }, 700));
@@ -863,7 +871,7 @@ public class LectorActivity extends AppCompatActivity {
     }
 
     private void evaluar() {
-        if (evaluando || grabandoTexto || cuenta != null || tramoIni < 0) return;
+        if (evaluando || grabandoTexto || cuenta != null || !hayTramo()) return;
         if (!Azure.hayClave(this)) {
             PanelAzure.pedirClave(this, this::pintarModoAzure);
             return;
@@ -1433,7 +1441,10 @@ public class LectorActivity extends AppCompatActivity {
             long despues = sp.getLong(docId + "_t", 0);
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                if (r.error == null && despues > antes && posicionAplicada && !posicionCambiada) {
+                // despues == ultimoGuardado: la hora cambió porque guardó este mismo equipo.
+                // En Practicar no se mueve el texto: borraba lo elegido y los botones dejaban de responder
+                if (r.error == null && despues > antes && despues != ultimoGuardado
+                        && posicionAplicada && !posicionCambiada && !practicando) {
                     aplicarPosicionRemota();
                 } else if (alTerminarSinCambio != null) {
                     alTerminarSinCambio.run();
@@ -1471,14 +1482,17 @@ public class LectorActivity extends AppCompatActivity {
         }
     };
 
+    private long ultimoGuardado = 0; // hora de la última posición guardada por este equipo
+
     private void guardarPosicionLocal() {
+        ultimoGuardado = System.currentTimeMillis();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(K_PARRAFO, selParrafo)
                 .putInt(K_PALABRA_INI, palIni)
                 .putInt(K_PALABRA_FIN, palFin)
                 .putInt(K_INICIO, tramoIni)
                 .putInt(K_FIN, tramoFin)
-                .putLong(docId + "_t", System.currentTimeMillis())
+                .putLong(docId + "_t", ultimoGuardado)
                 .commit();
         posicionCambiada = false;
     }

@@ -310,11 +310,10 @@ final class Azure {
         Sonido[] vocalInvertida() {
             Sonido plena = null, debil = null;
             for (Sonido s : sonidos) {
-                Sonidos.Sonido t = Sonidos.buscar(s.signo);
-                if (s.ms <= 0 || t == null) continue;
+                if (s.ms <= 0 || !esVocal(s.signo)) continue;
                 if (s.signo.equals("ə")) {
                     if (debil == null || s.ms > debil.ms) debil = s;
-                } else if (t.grupo <= 2 && !s.signo.equals("ɚ") && (plena == null || s.ms > plena.ms)) plena = s;
+                } else if (!s.signo.equals("ɚ") && (plena == null || s.ms > plena.ms)) plena = s;
             }
             return plena != null && debil != null && debil.ms >= 110 && debil.ms > plena.ms * 1.3
                     ? new Sonido[]{plena, debil} : null;
@@ -427,7 +426,7 @@ final class Azure {
                     + "?language=en-US&format=detailed&profanity=raw").openConnection();
             h.setRequestMethod("POST");
             h.setConnectTimeout(10000);
-            h.setReadTimeout(45000);
+            h.setReadTimeout(parametros == null ? 12000 : 25000);
             h.setDoOutput(true);
             h.setFixedLengthStreamingMode(wav.length);
             h.setRequestProperty("Ocp-Apim-Subscription-Key", clave);
@@ -573,6 +572,15 @@ final class Azure {
         for (int i = 0; i < t.length; i += 2) SAPI.put(t[i], t[i + 1]);
     }
 
+    /** Vocal sola o combinada con otro sonido (/ɑɹ/, /ɔɹ/). */
+    static boolean esVocal(String signo) {
+        for (String x : Sonidos.desglosar(signo)) {
+            Sonidos.Sonido t = Sonidos.buscar(x);
+            if (t != null && t.grupo <= 2) return true;
+        }
+        return false;
+    }
+
     private static String signo(String f) {
         String s = SAPI.get(f);
         if (s != null) return s;
@@ -583,31 +591,34 @@ final class Azure {
     // ---------- Sonidos débiles: fallan en 3 de los últimos 5 intentos ----------
 
     private static void anotarSonidos(Context c, Evaluacion e) {
-        Map<String, Boolean> bien = new HashMap<>();
+        // Historial nuevo (h2): el anterior incluía grabaciones cortadas y contaba un solo fallo por párrafo
+        Map<String, int[]> bien = new HashMap<>();
         for (Palabra p : e.palabras) {
             if (!p.evaluada()) continue;
             for (Sonido s : p.sonidos) {
-                Boolean antes = bien.get(s.signo);
-                bien.put(s.signo, (antes == null || antes) && s.nota >= FLOJO);
+                int[] n = bien.get(s.signo);
+                if (n == null) bien.put(s.signo, n = new int[2]);
+                n[s.nota >= FLOJO ? 0 : 1]++;
             }
         }
         SharedPreferences.Editor ed = sp(c).edit();
-        for (Map.Entry<String, Boolean> x : bien.entrySet()) {
-            String h = sp(c).getString("h:" + x.getKey(), "") + (x.getValue() ? "1" : "0");
-            ed.putString("h:" + x.getKey(), h.length() > 5 ? h.substring(h.length() - 5) : h);
+        for (Map.Entry<String, int[]> x : bien.entrySet()) {
+            String h = sp(c).getString("h2:" + x.getKey(), "")
+                    + (x.getValue()[1] <= x.getValue()[0] ? "1" : "0");
+            ed.putString("h2:" + x.getKey(), h.length() > 5 ? h.substring(h.length() - 5) : h);
         }
         ed.commit();
     }
 
     static boolean debil(Context c, String signo) {
-        String h = sp(c).getString("h:" + signo, "");
+        String h = sp(c).getString("h2:" + signo, "");
         return h.length() - h.replace("0", "").length() >= 3;
     }
 
     /** Sonidos débiles que aparecen en esta evaluación. */
     static Set<String> debiles(Context c, Evaluacion e) {
         Set<String> r = new HashSet<>();
-        for (Palabra p : e.palabras) for (Sonido s : p.sonidos) if (debil(c, s.signo)) r.add(s.signo);
+        for (Palabra p : e.palabras) for (Sonido s : p.sonidos) if (s.nota < BIEN && debil(c, s.signo)) r.add(s.signo);
         return r;
     }
 
