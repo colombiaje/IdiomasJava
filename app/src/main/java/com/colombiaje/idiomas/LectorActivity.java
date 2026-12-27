@@ -845,9 +845,10 @@ public class LectorActivity extends AppCompatActivity {
     /** Voz modelo que suena en ① según lo elegido (para mostrar sus límites). */
     private String idVoz() {
         if (!practicaPalabra()) return Azure.hablaAzure(this) ? "voz_azure" : "voz_android";
-        if (selParrafo < 0 || tramoIni < 0) return "voz_android";
+        String sintetica = Azure.hablaAzure(this) ? "voz_azure" : "voz_android";
+        if (selParrafo < 0 || tramoIni < 0) return sintetica;
         return Diccionario.audioDe(parrafos.get(selParrafo).substring(tramoIni, tramoFin)) != null
-                ? "voz_humana" : "voz_android";
+                ? "voz_humana" : sintetica;
     }
 
     private void pintarModoAzure() {
@@ -1203,7 +1204,7 @@ public class LectorActivity extends AppCompatActivity {
      */
     private void hablar(int parrafo, int ini, int fin) {
         boolean esPalabra = ini == palIni && fin == palFin;
-        if (!esPalabra && Azure.hablaAzure(this) && System.currentTimeMillis() >= azureVozDesde) {
+        if (Azure.hablaAzure(this) && System.currentTimeMillis() >= azureVozDesde) {
             hablarAzure(parrafo, ini, fin);
         } else {
             hablarAndroid(parrafo, ini, fin);
@@ -1211,7 +1212,7 @@ public class LectorActivity extends AppCompatActivity {
         }
     }
 
-    /** Frases y párrafos con la voz neuronal de Azure; si falla, sigue la de Android desde ese punto. */
+    /** Voz neuronal de Azure (frases, párrafos y palabras sin voz humana); si falla, sigue la de Android desde ese punto. */
     private void hablarAzure(int parrafo, int ini, int fin) {
         trasNativa = null;
         if (tts != null) tts.stop();
@@ -1226,9 +1227,13 @@ public class LectorActivity extends AppCompatActivity {
         if (textos.isEmpty()) return;
         final String voz = Azure.voz(this);
         final int nivel = nivelVelocidad();
+        // Palabra: un solo audio para las tres velocidades (la versión lenta de Azure cobraría 31 caracteres más)
+        final boolean esPalabra = ini == palIni && fin == palFin;
+        final int cambio = esPalabra || nivel == 2 ? 0 : nivel == 0 ? -40 : -20;
+        final float ritmo = esPalabra ? velocidadHumana() : 1f;
         Limites.primeraVez(this, "voz_azure", () -> {
             tvFuenteAudio.setText(R.string.voz_az_pidiendo);
-            vozAzure.leer(textos, voz, nivel == 0 ? -40 : nivel == 1 ? -20 : 0, pausaMs(), new VozAzure.Oyente() {
+            vozAzure.leer(textos, voz, cambio, pausaMs(), ritmo, new VozAzure.Oyente() {
                 @Override
                 public void trozo(int i) {
                     tvFuenteAudio.setText(getString(R.string.voz_az_suena, Azure.nombreVoz(voz)));

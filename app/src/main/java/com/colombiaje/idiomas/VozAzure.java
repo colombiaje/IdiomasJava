@@ -39,6 +39,7 @@ final class VozAzure {
     private final Map<Integer, Future<File>> pedidos = new HashMap<>();
     private MediaPlayer mp;
     private int turno = 0;
+    private float ritmo = 1f; // velocidad del reproductor (no cambia el audio pedido a Azure)
 
     VozAzure(Context c) {
         ctx = c.getApplicationContext();
@@ -52,7 +53,13 @@ final class VozAzure {
     }
 
     void leer(List<String> textos, String voz, int velocidad, int pausaMs, Oyente o) {
+        leer(textos, voz, velocidad, pausaMs, 1f, o);
+    }
+
+    /** ritmo < 1: suena más lento sin cambiar el tono y sin gastar otra versión del audio. */
+    void leer(List<String> textos, String voz, int velocidad, int pausaMs, float ritmo, Oyente o) {
         detener();
+        this.ritmo = ritmo;
         paso(textos, voz, velocidad, pausaMs, o, 0, turno);
     }
 
@@ -107,6 +114,7 @@ final class VozAzure {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             m.setDataSource(f.getAbsolutePath());
             m.prepare();
+            if (ritmo != 1f) m.setPlaybackParams(new android.media.PlaybackParams().setSpeed(ritmo).setPitch(1f));
             m.setOnCompletionListener(x -> {
                 x.release();
                 if (mp == x) {
@@ -116,6 +124,14 @@ final class VozAzure {
             });
             mp = m;
             m.start();
+            if (ritmo != 1f) { // algunos equipos no avisan el final con la velocidad cambiada (como en VozHumana)
+                principal.postDelayed(() -> {
+                    if (mp != m) return;
+                    mp = null;
+                    m.release();
+                    alTerminar.run();
+                }, (long) (Math.max(300, m.getDuration()) / ritmo) + 1200);
+            }
             //noinspection ResultOfMethodCallIgnored
             f.setLastModified(System.currentTimeMillis());
             return true;

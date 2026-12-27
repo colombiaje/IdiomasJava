@@ -24,7 +24,7 @@ COMPLEMENTO: Voz humana en Palabra, y canciones para el ritmo real.
 ID: voz_humana
 TITULO: Voz humana (palabras)
 SIRVE: Oír la palabra dicha por una persona. Es el mejor modelo de la app para una palabra.
-LIMITE: Son voluntarios: el acento y la calidad varían. Si no hay grabación, suena una voz sintética: la de Android o, en Sonidos, la de Azure si está activada.
+LIMITE: Son voluntarios: el acento y la calidad varían. Si no hay grabación, suena una voz sintética: la de Azure si está activada (en Lectura, Practicar y Sonidos) o la de Android.
 NO: Oír cómo cambia la palabra dentro de una frase.
 COMPLEMENTO: Escuchar la frase completa.
 
@@ -36,7 +36,7 @@ NO: Evaluarse con Azure, que está hecho para el habla.
 COMPLEMENTO: Decir el verso hablado y compararlo; para medir la pronunciación, Practicar en una lectura.
 
 ID: voz_azure
-TITULO: Voz de Azure (frases, párrafos y, en Sonidos, palabras sin voz humana)
+TITULO: Voz de Azure (frases, párrafos y palabras sin voz humana)
 SIRVE: Oír cualquier texto con una voz bastante natural, también en lento.
 LIMITE: Es sintética: puede fallar en nombres propios, palabras antiguas o en el énfasis. Necesita internet la primera vez y gasta cuota; repetir lo ya oído no gasta. El texto que suena se envía a Microsoft.
 NO: Tomarla como modelo perfecto de emoción o de habla espontánea. En lento, las uniones entre palabras cambian frente al habla real.

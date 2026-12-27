@@ -435,8 +435,8 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="audio_android_frase">🔈 Voz de Android · sintética, entonación poco natural</string>
     <string name="voz_boton">🔈 %1$s</string>
     <string name="voz_titulo_corto">🔈 Voz</string>
-    <string name="voz_titulo">Voz para frases y párrafos</string>
-    <string name="voz_titulo_sin_red">Voz para frases y párrafos (sin confirmar con Azure)</string>
+    <string name="voz_titulo">Voz para frases, párrafos y palabras sin voz humana</string>
+    <string name="voz_titulo_sin_red">Voz para frases, párrafos y palabras sin voz humana (sin confirmar con Azure)</string>
     <string name="voz_mujer">%1$s · mujer · Azure</string>
     <string name="voz_hombre">%1$s · hombre · Azure</string>
     <string name="voz_android">Android · no gasta cuota</string>
