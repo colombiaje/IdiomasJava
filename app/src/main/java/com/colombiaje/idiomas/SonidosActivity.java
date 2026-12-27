@@ -44,6 +44,8 @@ public class SonidosActivity extends AppCompatActivity {
     }
 
     private VozHumana voz;
+    private VozAzure azure;
+    private long azureDesde = 0; // tras un fallo de Azure no se insiste en cada toque
     private TextToSpeech tts;
     private boolean ttsListo = false;
     private boolean modoIngles;
@@ -69,6 +71,7 @@ public class SonidosActivity extends AppCompatActivity {
         modoIngles = getSharedPreferences("lector_modo", MODE_PRIVATE).getBoolean("modo_ingles", false);
         estados = getSharedPreferences("sonidos_estado", MODE_PRIVATE);
         voz = new VozHumana(this);
+        azure = new VozAzure(this);
         tts = new TextToSpeech(this, s -> {
             if (s == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
@@ -112,8 +115,7 @@ public class SonidosActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        voz.detener();
-        if (tts != null) tts.stop();
+        callar();
     }
 
     @Override
@@ -123,6 +125,7 @@ public class SonidosActivity extends AppCompatActivity {
             tts.shutdown();
         }
         voz.detener();
+        azure.liberar();
         super.onDestroy();
     }
 
@@ -249,7 +252,7 @@ public class SonidosActivity extends AppCompatActivity {
         // Si la ficha ya está abierta (‹ Anterior / Siguiente ›), se reemplaza el contenido sin cerrarla
         boolean reusar = fichaAbierta != null && fichaAbierta.isShowing();
         BottomSheetDialog d = reusar ? fichaAbierta : new BottomSheetDialog(this);
-        if (reusar) voz.detener();
+        if (reusar) callar();
         fichaAbierta = d;
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
@@ -388,7 +391,7 @@ public class SonidosActivity extends AppCompatActivity {
         };
         alCambiarEstado.run();
         d.setOnDismissListener(x -> {
-            voz.detener();
+            callar();
             alCambiarEstado = null;
             if (fichaAbierta == d) fichaAbierta = null;
         });
@@ -471,6 +474,7 @@ public class SonidosActivity extends AppCompatActivity {
             oirPalabra(Sonidos.sinMarcas(s.ejemplos[0]));
             return;
         }
+        callar();
         voz.reproducir(url, 1f, ok -> {
             if (ok) {
                 guardarEstado("s:" + s.ipa, "ok", s.ipa);
@@ -491,11 +495,12 @@ public class SonidosActivity extends AppCompatActivity {
         return "ok".equals(e) ? VERDE : "falta".equals(e) ? AMARILLO : GRIS;
     }
 
-    /** Verde: voz humana (Wiktionary) · Rojo claro: voz sintética · Gris: diccionario sin cargar. */
+    /** Verde: voz humana (Wiktionary) · Rojo claro: voz sintética (Azure o Android) · Gris: diccionario sin cargar. */
     private int estadoPalabra(String w) {
         if ("falta".equals(estadoGuardado("p:" + w.toLowerCase(Locale.ROOT)))) return ROJO;
         if (!Diccionario.listo()) return GRIS;
-        return Diccionario.audioDe(w) != null ? VERDE : ROJO;
+        String[] audio = Diccionario.audioDe(w);
+        return audio != null && !prefiereAzure(audio) ? VERDE : ROJO;
     }
 
     private String valoracion(Sonidos.Sonido s) {
@@ -608,22 +613,69 @@ public class SonidosActivity extends AppCompatActivity {
                 : e == ROJO ? R.color.son_rojo_borde : R.color.son_gris_borde);
     }
 
-    /** Palabra con voz humana (Wiktionary) si existe; si no, la voz de Android. */
+    private void callar() {
+        voz.detener();
+        azure.detener();
+        if (tts != null) tts.stop();
+    }
+
+    /** Esta tabla es de inglés americano: sin grabación humana de EE. UU., mejor Azure (si está en uso). */
+    private boolean prefiereAzure(String[] audio) {
+        return (audio == null || !"US".equals(audio[0])) && Azure.hablaAzure(this);
+    }
+
+    /** Palabra: voz humana de EE. UU.; si no hay, Azure; si no se puede, la humana británica o la voz de Android. */
     private void oirPalabra(String w) {
+        callar();
         String[] audio = Diccionario.listo() ? Diccionario.audioDe(w) : null;
-        if (audio == null) {
+        if (Diccionario.listo() && prefiereAzure(audio)) {
+            hablarAzure(w, () -> {
+                if (audio != null) oirHumana(w, audio, () -> hablar(w));
+                else hablar(w);
+            });
+        } else if (audio != null) {
+            oirHumana(w, audio, () -> hablarAzure(w, () -> hablar(w)));
+        } else {
             hablar(w);
-            return;
         }
+    }
+
+    private void oirHumana(String w, String[] audio, Runnable siFalla) {
         voz.reproducir(audio[1], 1f, ok -> {
             if (ok) {
                 String k = "p:" + w.toLowerCase(Locale.ROOT);
                 if (estados.contains(k)) guardarEstado(k, "ok", null); // mejoró: vuelve a verde
                 return;
             }
-            hablar(w);
+            siFalla.run();
             clasificarFallo(audio[1], "p:" + w.toLowerCase(Locale.ROOT), null);
         });
+    }
+
+    /** Palabra con la voz de Azure elegida: gasta sus letras una sola vez, luego queda en el equipo. */
+    private void hablarAzure(String w, Runnable siFalla) {
+        if (!Azure.hablaAzure(this) || System.currentTimeMillis() < azureDesde) {
+            siFalla.run();
+            return;
+        }
+        Limites.primeraVez(this, "voz_azure", () -> azure.leer(java.util.Collections.singletonList(w),
+                Azure.voz(this), 0, 0, new VozAzure.Oyente() {
+                    @Override
+                    public void trozo(int i) { }
+
+                    @Override
+                    public void fin() { }
+
+                    @Override
+                    public void fallo(int i, Azure.Fallo x) {
+                        // Como en el lector: sin red, 1 minuto; cuota, clave u otro, 10 minutos
+                        azureDesde = System.currentTimeMillis()
+                                + (x.texto == R.string.voz_az_sin_red ? 60_000 : 600_000);
+                        Toast.makeText(SonidosActivity.this, x.detalle == null ? getString(x.texto)
+                                : getString(x.texto, x.detalle), Toast.LENGTH_SHORT).show();
+                        siFalla.run();
+                    }
+                }));
     }
 
     private void hablar(String w) {

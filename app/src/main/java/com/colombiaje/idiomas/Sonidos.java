@@ -73,7 +73,7 @@ final class Sonidos {
                 "cat|cut|ʌ", "Jaw low, tongue front and flat; between a and e.",
                 "Mandíbula baja, lengua adelante y plana; entre la a y la e."));
         TODOS.add(s(0, "ʌ", "strut", "Open-mid back unrounded vowel.ogg", "c[u]p b[u]t l[o]ve",
-                "cup|cop|ɑ", "Short, relaxed, mouth half open; lips neutral.",
+                "nut|not|ɑ", "Short, relaxed, mouth half open; lips neutral.",
                 "Corta y relajada, boca medio abierta; como una a breve y apagada."));
         TODOS.add(s(0, "ʊ", "short u", "Near-close near-back rounded vowel.ogg", "b[oo]k p[u]t g[oo]d",
                 "full|fool|uː", "Tongue high and back, relaxed; lips slightly rounded; short.",
@@ -86,7 +86,7 @@ final class Sonidos {
                 "sheep|ship|ɪ", "Tongue high and front, tense; lips spread; long.",
                 "Lengua alta y adelante, tensa; labios estirados; larga, como una i sostenida."));
         TODOS.add(s(1, "ɑ", "father a", "Open back unrounded vowel.ogg", "f[a]ther h[o]t c[a]r",
-                "cop|cup|ʌ", "Mouth wide open, tongue low and back.",
+                "not|nut|ʌ", "Mouth wide open, tongue low and back.",
                 "Boca muy abierta, lengua baja y atrás; una a profunda."));
         TODOS.add(s(1, "ɔ", "thought", "Open-mid back rounded vowel.ogg", "l[aw] s[aw] c[au]ght",
                 "caught|coat|oʊ", "Lips rounded, tongue back; between o and a.",
@@ -114,7 +114,7 @@ final class Sonidos {
                 "Empieza en o y se desliza hacia u; los labios se redondean más: ou."));
         // Consonantes
         TODOS.add(s(3, "p", "p", "Voiceless bilabial plosive.ogg", "[p]en ha[pp]y sto[p]",
-                "pen|ben|b", "Lips closed, then release with a puff of air.",
+                "pig|big|b", "Lips closed, then release with a puff of air.",
                 "Labios cerrados y se sueltan con un soplo de aire (más fuerte que en español)."));
         TODOS.add(s(3, "b", "b", "Voiced bilabial plosive.ogg", "[b]ad [b]a[b]y jo[b]",
                 "bat|pat|p", "Like p, but with voice.", "Como p, pero con voz; labios bien cerrados."));
@@ -129,9 +129,9 @@ final class Sonidos {
         TODOS.add(s(3, "g", "g", "Voiced velar plosive.ogg", "[g]o ba[g] bi[g]",
                 "goat|coat|k", "Like k, but with voice.", "Como k, pero con voz (g de gato)."));
         TODOS.add(s(3, "f", "f", "Voiceless labiodental fricative.ogg", "[f]ish co[ff]ee lau[gh]",
-                "fan|van|v", "Top teeth on lower lip; blow air.", "Dientes de arriba sobre el labio inferior; soplar."));
+                "fast|vast|v", "Top teeth on lower lip; blow air.", "Dientes de arriba sobre el labio inferior; soplar."));
         TODOS.add(s(3, "v", "v", "Voiced labiodental fricative.ogg", "[v]ery lo[v]e ha[v]e",
-                "van|fan|f", "Like f, but with voice; teeth on lip.",
+                "vast|fast|f", "Like f, but with voice; teeth on lip.",
                 "Como f, pero con voz; dientes sobre el labio (no es b)."));
         TODOS.add(s(3, "θ", "voiceless th", "Voiceless dental fricative.ogg", "[th]ink [th]ree ba[th]",
                 "think|sink|s", "Tongue tip between the teeth; blow air, no voice.",
@@ -140,11 +140,11 @@ final class Sonidos {
                 "then|den|d", "Tongue between the teeth, with voice.",
                 "Lengua entre los dientes, con voz (como la d suave de 'nada')."));
         TODOS.add(s(3, "s", "s", "Voiceless alveolar sibilant.ogg", "[s]ee [c]ity bu[s]",
-                "sip|zip|z", "Hissing sound, no voice.", "Siseo sin voz."));
+                "sue|zoo|z", "Hissing sound, no voice.", "Siseo sin voz."));
         TODOS.add(s(3, "z", "z", "Voiced alveolar sibilant.ogg", "[z]oo ro[s]e i[s]",
-                "zip|sip|s", "Like s, with voice: buzzing.", "Como s, con voz: un zumbido de abeja."));
+                "zoo|sue|s", "Like s, with voice: buzzing.", "Como s, con voz: un zumbido de abeja."));
         TODOS.add(s(3, "ʃ", "sh", "Voiceless palato-alveolar sibilant.ogg", "[sh]e wi[sh] na[t]ion",
-                "ship|sip|s", "Lips rounded forward; tongue further back than s.",
+                "she|see|s", "Lips rounded forward; tongue further back than s.",
                 "Labios hacia adelante; lengua más atrás que en s: el sonido de pedir silencio."));
         TODOS.add(s(3, "ʒ", "zh", "Voiced palato-alveolar sibilant.ogg", "vi[s]ion mea[s]ure bei[g]e",
                 null, "Like sh, with voice.", "Como sh, con voz (la ll/y rioplatense)."));
@@ -153,7 +153,7 @@ final class Sonidos {
         TODOS.add(s(3, "tʃ", "ch", "Voiceless palato-alveolar affricate.ogg", "[ch]air wa[tch] mu[ch]",
                 "chip|ship|ʃ", "t + sh together.", "t + sh juntas (ch española, más fuerte)."));
         TODOS.add(s(3, "dʒ", "j", "Voiced palato-alveolar affricate.ogg", "[j]ob a[g]e [j]u[dg]e",
-                "jeep|cheap|tʃ", "d + zh together, with voice.", "d + zh juntas, con voz (la y fuerte de 'yo')."));
+                "gin|chin|tʃ", "d + zh together, with voice.", "d + zh juntas, con voz (la y fuerte de 'yo')."));
         TODOS.add(s(3, "m", "m", "Bilabial nasal.ogg", "[m]an su[mm]er ho[m]e",
                 null, "Lips closed, sound through the nose.", "Labios cerrados, el sonido sale por la nariz."));
         TODOS.add(s(3, "n", "n", "Alveolar nasal.ogg", "[n]o su[n] fu[nn]y",
@@ -169,7 +169,7 @@ final class Sonidos {
                 "right|light|l", "Tongue curled back, not touching; lips a little rounded. Never rolled.",
                 "Lengua recogida hacia atrás sin tocar nada; labios un poco redondos. Nunca vibra."));
         TODOS.add(s(3, "j", "y", "Palatal approximant.ogg", "[y]es [y]ou [y]ellow",
-                "yet|jet|dʒ", "Like a quick ee before the vowel.", "Como una i rápida antes de la vocal (no es la j)."));
+                "yam|jam|dʒ", "Like a quick ee before the vowel.", "Como una i rápida antes de la vocal (no es la j)."));
         TODOS.add(s(3, "w", "w", "Voiced labio-velar approximant.ogg", "[w]e [w]ater a[w]ay",
                 "west|vest|v", "Lips round, like a quick oo before the vowel.",
                 "Labios redondos, como una u rápida antes de la vocal."));
