@@ -632,4 +632,32 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="rep_significado_en">Meaning:</string>
     <string name="rep_ocultar">Toca la oración para ocultar la respuesta.</string>
     <string name="rep_ocultar_en">Tap the sentence to hide the answer.</string>
+    <!-- Repaso: velocidad y práctica de pronunciación -->
+    <string name="vel_lento_en">Slow</string>
+    <string name="vel_medio_en">Medium</string>
+    <string name="rep_practicar">🎙 Practicar</string>
+    <string name="rep_practicar_en">🎙 Practise</string>
+    <string name="rep_practicar_cerrar">✕ Cerrar práctica</string>
+    <string name="rep_practicar_cerrar_en">✕ Close practice</string>
+    <string name="btn_paso_grabarme_en">② Record</string>
+    <string name="btn_paso_comparar_en">③ Compare</string>
+    <string name="az_evaluar_en">④ Assess</string>
+    <string name="btn_termine_en">■ Done</string>
+    <string name="rep_guia_inicio">Oye el modelo con 🔊 y toca ② Grabarme.</string>
+    <string name="rep_guia_inicio_en">Listen to the model with 🔊, then tap ② Record.</string>
+    <string name="rep_guia_grabada">Tu grabación: %1$d s. Compárala con ③, evalúala con ④ o grábate otra vez.</string>
+    <string name="rep_guia_grabada_en">Your recording: %1$d s. Compare it with ③, assess it with ④ or record again.</string>
+    <string name="rep_guia_grabando">Di la frase en voz alta y toca ■ Terminé.</string>
+    <string name="rep_guia_grabando_en">Say the phrase aloud and tap ■ Done.</string>
+    <string name="rep_evaluar_sin">Evaluar necesita Azure. Actívalo en una lectura: Practicar → «Sin Azure».</string>
+    <string name="rep_evaluar_sin_en">Assess needs Azure. Turn it on in a reading: Practicar → “Sin Azure”.</string>
+    <string name="guia_cuenta_en">Get ready… %1$d</string>
+    <string name="guia_grabando_palabra_en">Now! Say the word (it stops by itself).</string>
+    <string name="guia_comparar_en">Done. Tap ③ Compare: first the model voice, then yours.</string>
+    <string name="guia_comparando_en">Model voice… then your voice.</string>
+    <string name="guia_tu_voz_en">Your voice.</string>
+    <string name="grab_error_en">Could not record.</string>
+    <string name="grab_muy_corta_en">The recording was too short. Try again.</string>
+    <string name="grab_sin_permiso_en">Recording needs microphone permission.</string>
+    <string name="az_evaluando_en">Assessing with Azure…</string>
 </resources>
