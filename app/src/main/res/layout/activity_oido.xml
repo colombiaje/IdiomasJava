@@ -60,6 +60,22 @@
         android:text="@string/modo_ingles"
         android:textSize="13sp" />
 
+    <!-- Contexto fijo durante las preguntas y el resultado: qué dos sonidos se están distinguiendo -->
+    <TextView
+        android:id="@+id/tvContexto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:lineSpacingMultiplier="1.1"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/texto_lectura"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <ScrollView
         android:id="@+id/desplaza"
         android:layout_width="match_parent"

@@ -145,8 +145,34 @@ public class OidoActivity extends AppCompatActivity {
         return p.a + " · " + p.b;
     }
 
+    /** Contexto fijo de Conocer (significado y qué notar en cada sonido); null lo oculta. */
+    private void contexto(Oido.Contraste x) {
+        TextView v = findViewById(R.id.tvContexto);
+        v.setVisibility(x == null ? View.GONE : View.VISIBLE);
+        if (x == null) return;
+        Oido.Par p = x.principal();
+        android.text.SpannableStringBuilder t = new android.text.SpannableStringBuilder(en ? x.en : x.es);
+        String[][] l = {{p.a, x.signoA}, {p.b, x.signoB}};
+        for (String[] w : l) {
+            t.append("\n");
+            int a = t.length();
+            t.append(w[0]).append(" /").append(w[1]).append("/");
+            t.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), a, t.length(), 0);
+            String[] g = Sonidos.guia(this, w[1]);
+            String nota = g == null ? null : en ? g[4] : g[1];
+            if (nota != null && !nota.equals("—")) t.append("  ").append(nota);
+        }
+        v.setText(t);
+        android.graphics.drawable.GradientDrawable caja = new android.graphics.drawable.GradientDrawable();
+        caja.setColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+        caja.setCornerRadius(dp(10));
+        caja.setStroke(dp(1), getColor(en ? R.color.modo_ingles_borde : R.color.modo_es_borde));
+        v.setBackground(caja);
+    }
+
     private void lista() {
         contraste = null;
+        contexto(null);
         pantalla = this::lista;
         titulo.setText(tr(R.string.oi_titulo, R.string.oi_titulo_en));
         contenido.removeAllViews();
@@ -227,6 +253,7 @@ public class OidoActivity extends AppCompatActivity {
     private void conocer(Oido.Contraste x) {
         callar();
         contraste = x;
+        contexto(null); // aquí se ve completo
         pantalla = () -> conocer(x);
         actual = -1; // estos audios no pertenecen a ninguna pregunta
         respondida = true;
@@ -355,7 +382,8 @@ public class OidoActivity extends AppCompatActivity {
             pintarPregunta(p);
             if (respondida) mostrarRespuesta(p);
         };
-        titulo.setText(nombre(contraste));
+        titulo.setText(tr(R.string.oi_t_distinguir, R.string.oi_t_distinguir_en, nombre(contraste)));
+        contexto(contraste);
         contenido.removeAllViews();
         texto(tr(R.string.oi_cuenta, R.string.oi_cuenta_en, actual + 1, Oido.PREGUNTAS, aciertos), 13, R.color.dic_fuente);
         TextView lema = texto(tr(R.string.oi_lema, R.string.oi_lema_en), 15, R.color.modo_ingles_acento);
@@ -472,9 +500,6 @@ public class OidoActivity extends AppCompatActivity {
                 p.bien ? R.color.rep_hoy : R.color.grabar_rojo);
         t.setTypeface(null, Typeface.BOLD);
         texto(tr(R.string.oi_compara, R.string.oi_compara_en), 13, R.color.dic_fuente);
-        if (!p.bien) {
-            for (String s : Arrays.asList(contraste.signoA, contraste.signoB)) notar(s);
-        }
         Button sig = boton(actual + 1 < preguntas.size() ? tr(R.string.oi_siguiente, R.string.oi_siguiente_en)
                 : tr(R.string.oi_ver, R.string.oi_ver_en), true);
         sig.setOnClickListener(v -> {
@@ -510,6 +535,8 @@ public class OidoActivity extends AppCompatActivity {
         pantalla = this::pintarResultado;
         final Oido.Contraste este = contraste;
         int logros = Oido.logros(this, este.clave);
+        titulo.setText(tr(R.string.oi_t_resultado, R.string.oi_t_resultado_en, nombre(este)));
+        contexto(este);
         contenido.removeAllViews();
         TextView n = texto(tr(R.string.oi_de, R.string.oi_de_en, aciertos, Oido.PREGUNTAS), 30, R.color.encabezado_fondo);
         n.setTypeface(null, Typeface.BOLD);
