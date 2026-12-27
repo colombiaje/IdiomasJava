@@ -452,16 +452,18 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <!-- Ejercicio Oído -->
     <string name="oi_entrenar">👂 Entrenar /%1$s/ y /%2$s/ en Oído</string>
     <string name="oi_boton">👂 Oído: distinguir sonidos · %1$d de %2$d dominadas</string>
-    <string name="oi_t_distinguir">Distinguir · %1$s</string>
-    <string name="oi_t_distinguir_en">Tell apart · %1$s</string>
     <string name="oi_t_resultado">Resultado · %1$s</string>
     <string name="oi_t_resultado_en">Result · %1$s</string>
+    <string name="oi_pasos">Conocer|Distinguir|Repasar|Dominada</string>
+    <string name="oi_pasos_en">Meet|Tell apart|Review|Mastered</string>
+    <string name="oi_regla">Una pareja se domina con 5 sesiones logradas (11 o 12 aciertos de 12). Hazlas al ritmo que quieras.</string>
+    <string name="oi_regla_en">A pair is mastered after 5 good sessions (11 or 12 right out of 12). Go at your own pace.</string>
+    <string name="oi_llevas">Llevas %1$d de %2$d.</string>
+    <string name="oi_llevas_en">You have %1$d of %2$d.</string>
     <string name="oi_titulo">Oído</string>
     <string name="oi_titulo_en">Listening</string>
     <string name="oi_objetivo">Para qué sirve: distinguir sonidos que en español parecen iguales, pero en inglés cambian la palabra.</string>
     <string name="oi_objetivo_en">Why: to hear the difference between sounds that seem the same, but change the word.</string>
-    <string name="oi_camino">Conocer → Distinguir → Repasar → Dominada\nUna pareja se domina con 5 sesiones logradas (11 o 12 aciertos de 12). Hazlas al ritmo que quieras.</string>
-    <string name="oi_camino_en">Meet → Tell apart → Review → Mastered\nA pair is mastered after 5 good sessions (11 or 12 right out of 12). Go at your own pace.</string>
     <string name="oi_dominadas">Dominadas: %1$d de %2$d parejas</string>
     <string name="oi_dominadas_en">Mastered: %1$d of %2$d pairs</string>
     <string name="oi_ahora">Practicar ahora: %1$s</string>

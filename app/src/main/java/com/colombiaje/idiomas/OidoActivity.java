@@ -145,6 +145,40 @@ public class OidoActivity extends AppCompatActivity {
         return p.a + " · " + p.b;
     }
 
+    private int pasoSesion; // paso de la pareja al empezar la sesión: 1 Distinguir, 2 Repasar, 3 Dominada (control)
+
+    private int paso(Oido.Contraste x) {
+        return Oido.logros(this, x.clave) >= Oido.LOGROS ? 3 : Oido.sesiones(this, x.clave) > 0 ? 2 : 1;
+    }
+
+    private String nombrePaso(int i) {
+        return tr(R.string.oi_pasos, R.string.oi_pasos_en).split("\\|")[i];
+    }
+
+    /** Para qué sirve y Conocer → Distinguir → Repasar → Dominada, siempre a la vista; paso -1 = ninguno marcado. */
+    private void camino(Oido.Contraste x, int paso) {
+        android.text.SpannableStringBuilder t = new android.text.SpannableStringBuilder(
+                tr(R.string.oi_objetivo, R.string.oi_objetivo_en)).append("\n");
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) t.append(" → ");
+            int a = t.length();
+            t.append(i == paso ? "● " : "").append(nombrePaso(i));
+            if (i == paso) {
+                t.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), a, t.length(), 0);
+                t.setSpan(new android.text.style.ForegroundColorSpan(getColor(
+                        en ? R.color.modo_ingles_acento : R.color.modo_es_acento)), a, t.length(), 0);
+            }
+        }
+        t.append("\n").append(tr(R.string.oi_regla, R.string.oi_regla_en));
+        if (x != null) {
+            int a = t.length();
+            t.append(" ").append(tr(R.string.oi_llevas, R.string.oi_llevas_en,
+                    Oido.logros(this, x.clave), Oido.LOGROS));
+            t.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), a, t.length(), 0);
+        }
+        ((TextView) findViewById(R.id.tvCamino)).setText(t);
+    }
+
     /** Contexto fijo de Conocer (significado y qué notar en cada sonido); null lo oculta. */
     private void contexto(Oido.Contraste x) {
         TextView v = findViewById(R.id.tvContexto);
@@ -173,11 +207,10 @@ public class OidoActivity extends AppCompatActivity {
     private void lista() {
         contraste = null;
         contexto(null);
+        camino(null, -1);
         pantalla = this::lista;
         titulo.setText(tr(R.string.oi_titulo, R.string.oi_titulo_en));
         contenido.removeAllViews();
-        texto(tr(R.string.oi_objetivo, R.string.oi_objetivo_en), 15, R.color.texto_lectura);
-        texto(tr(R.string.oi_camino, R.string.oi_camino_en), 13, R.color.dic_fuente);
         List<Oido.Contraste> todos = Oido.contrastes(this);
         TextView d = texto(tr(R.string.oi_dominadas, R.string.oi_dominadas_en, Oido.dominadas(this), todos.size()),
                 15, R.color.encabezado_fondo);
@@ -254,6 +287,7 @@ public class OidoActivity extends AppCompatActivity {
         callar();
         contraste = x;
         contexto(null); // aquí se ve completo
+        camino(x, 0);
         pantalla = () -> conocer(x);
         actual = -1; // estos audios no pertenecen a ninguna pregunta
         respondida = true;
@@ -329,6 +363,7 @@ public class OidoActivity extends AppCompatActivity {
         callar();
         Limites.primeraVez(this, idLimites(), () -> {
             contraste = x;
+            pasoSesion = paso(x);
             actual = aciertos = fallosAudio = 0;
             preguntas = armar(x);
             preguntar();
@@ -382,7 +417,8 @@ public class OidoActivity extends AppCompatActivity {
             pintarPregunta(p);
             if (respondida) mostrarRespuesta(p);
         };
-        titulo.setText(tr(R.string.oi_t_distinguir, R.string.oi_t_distinguir_en, nombre(contraste)));
+        titulo.setText(nombrePaso(pasoSesion) + " · " + nombre(contraste));
+        camino(contraste, pasoSesion);
         contexto(contraste);
         contenido.removeAllViews();
         texto(tr(R.string.oi_cuenta, R.string.oi_cuenta_en, actual + 1, Oido.PREGUNTAS, aciertos), 13, R.color.dic_fuente);
@@ -536,6 +572,7 @@ public class OidoActivity extends AppCompatActivity {
         final Oido.Contraste este = contraste;
         int logros = Oido.logros(this, este.clave);
         titulo.setText(tr(R.string.oi_t_resultado, R.string.oi_t_resultado_en, nombre(este)));
+        camino(este, pasoSesion);
         contexto(este);
         contenido.removeAllViews();
         TextView n = texto(tr(R.string.oi_de, R.string.oi_de_en, aciertos, Oido.PREGUNTAS), 30, R.color.encabezado_fondo);
