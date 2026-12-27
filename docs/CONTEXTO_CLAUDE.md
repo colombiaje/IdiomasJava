@@ -1,9 +1,10 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 27 dic 2026, build 73. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
+Actualizado: 27 dic 2026, build 74. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
 
 ## 0. Siguiente paso (para el chat nuevo)
-- **Build 73, por probar (pedido por Jorge, 27 dic):**
+- **Build 74, por probar (pedido por Jorge, 27 dic):** (1) el interruptor de capas dice el nombre de la capa activa ("Modo español" / "English mode") en Lector, Canciones, Sonidos, Oído y Repaso; antes siempre decía "Modo inglés". (2) En Repaso el botón Mostrar está en el hueco de la oración; tocar la oración muestra y vuelve a ocultar la respuesta (al ocultar se van también las notas). El botón grande de abajo solo queda si la palabra no aparece en su oración. (3) "Significado (en inglés):" en la capa español.
+- **Build 73, capas vistas por Jorge; lo demás por probar (pedido por Jorge, 27 dic):**
   1. *Buscador del lector.* Fallaba desde la segunda búsqueda: 🔍 dejaba el texto anterior y lo nuevo se le sumaba (0 resultados); además saltaba al inicio del párrafo y no a la palabra (los del Timeo son más largos que la pantalla), la tecla de buscar se saltaba el primer resultado, y ’ no coincidía con '. Ahora 🔍 o tocar el campo selecciona todo, se baja hasta el renglón (`mostrarLetra`) y se busca desde donde se estaba leyendo (`origenBusqueda`).
   2. *Repaso con capas* (interruptor Modo inglés como en Oído, prefs `lector_modo`): inglés = botones y avisos en inglés, sin español; español = además los equivalentes (`Diccionario.espanol`) solo después de Mostrar.
   3. *▶ Verso / ▶ Oración en Repaso:* solo suena al tocar el botón (decisión de Jorge: para concentrarse), después de Mostrar; canción = grabación original (si no se puede, Azure o Android); lectura = Azure. El mismo botón detiene.

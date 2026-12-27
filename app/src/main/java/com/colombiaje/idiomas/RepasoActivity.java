@@ -93,6 +93,7 @@ public class RepasoActivity extends AppCompatActivity {
         int acento = getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento);
         findViewById(R.id.raiz).setBackgroundColor(fondo);
         findViewById(R.id.barraPos).setBackgroundColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+        sw.setText(en ? R.string.modo_ingles : R.string.modo_espanol);
         sw.setTextColor(acento);
         tvPista.setTextColor(acento);
         tvPregunta.setTextColor(acento);
@@ -195,6 +196,11 @@ public class RepasoActivity extends AppCompatActivity {
             }
         });
         btnMostrar.setOnClickListener(v -> mostrar());
+        // El hueco de la oración es el botón: un toque muestra la palabra y otro la oculta
+        tvContexto.setOnClickListener(v -> {
+            if (mostrada) mostrarTarjeta();
+            else mostrar();
+        });
         btnOir.setOnClickListener(v -> oir());
         btnOtraVez.setOnClickListener(v -> calificar(Vocabulario.OTRA_VEZ));
         btnBien.setOnClickListener(v -> calificar(Vocabulario.BIEN));
@@ -479,13 +485,17 @@ public class RepasoActivity extends AppCompatActivity {
 
         boolean frase = "f".equals(a.optString("tipo"));
         boolean versoCancion = frase && esCancion(a);
-        tvContexto.setText(conHueco(a.optString("ctx"), a.optString("t"), frase));
+        CharSequence hueco = conHueco(a.optString("ctx"), a.optString("t"), frase);
+        tvContexto.setText(hueco == null ? a.optString("ctx") : hueco);
         String def = a.optString("def", "");
         if (def.isEmpty()) {
             tvDefinicion.setText("");
         } else {
-            SpannableStringBuilder sb = new SpannableStringBuilder("Meaning: ").append(def);
-            sb.setSpan(new StyleSpan(Typeface.BOLD), 0, 8, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            SpannableStringBuilder sb = new SpannableStringBuilder(
+                    tr(R.string.rep_significado, R.string.rep_significado_en));
+            int fin = sb.length();
+            sb.append(" ").append(def);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), 0, fin, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             tvDefinicion.setText(sb);
         }
         tvFuente.setText(a.optString("docT", ""));
@@ -501,27 +511,31 @@ public class RepasoActivity extends AppCompatActivity {
         tvRespuesta.setVisibility(View.GONE);
         // El verso de una canción se puede oír antes de mostrar (es la pista)
         btnOir.setVisibility(versoCancion ? View.VISIBLE : View.GONE);
-        btnMostrar.setVisibility(View.VISIBLE);
+        btnMostrar.setVisibility(hueco == null ? View.VISIBLE : View.GONE); // solo si no hay hueco que tocar
         filaNotas.setVisibility(View.GONE);
         tvPregunta.setVisibility(View.GONE);
         findViewById(R.id.btnAbrirTexto).setVisibility(View.VISIBLE);
         findViewById(R.id.btnQuitarRep).setVisibility(View.VISIBLE);
     }
 
-    /** Oración con la palabra o frase oculta (en frases queda la primera palabra como pista). */
-    private static CharSequence conHueco(String ctx, String texto, boolean frase) {
+    /** Oración con el botón Mostrar en el lugar de lo oculto (en frases queda la primera palabra como pista); null si no está. */
+    private CharSequence conHueco(String ctx, String texto, boolean frase) {
         Matcher m = Pattern.compile(Pattern.quote(texto), Pattern.CASE_INSENSITIVE).matcher(ctx);
-        if (!m.find()) return ctx;
-        String hueco;
-        if (frase) {
-            String[] p = texto.trim().split("\\s+", 2);
-            hueco = p[0] + " ______";
-        } else {
-            hueco = "______";
-        }
+        if (!m.find()) return null;
         SpannableStringBuilder sb = new SpannableStringBuilder(ctx.substring(0, m.start()));
+        if (frase) {
+            int p = sb.length();
+            sb.append(texto.trim().split("\\s+", 2)[0]);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), p, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(" ");
+        }
         int i = sb.length();
-        sb.append(hueco);
+        // Espacios de no separación: el botón no se parte entre dos renglones
+        sb.append("\u00A0\u00A0").append(tr(R.string.rep_mostrar, R.string.rep_mostrar_en)).append("\u00A0\u00A0");
+        sb.setSpan(new BackgroundColorSpan(getColor(R.color.encabezado_fondo)), i, sb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), i, sb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new StyleSpan(Typeface.BOLD), i, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.append(ctx.substring(m.end()));
         return sb;
@@ -553,7 +567,7 @@ public class RepasoActivity extends AppCompatActivity {
         String ipa = "f".equals(a.optString("tipo")) || !Diccionario.listo() ? null : Diccionario.ipa(t);
         tvRespuesta.setText(ipa == null ? t : TextUtils.concat(t, "   ", Sonidos.signos(this, ipa)));
         tvRespuesta.setVisibility(View.VISIBLE);
-        tvPista.setText("");
+        tvPista.setText(tr(R.string.rep_ocultar, R.string.rep_ocultar_en));
         btnMostrar.setVisibility(View.GONE);
         btnOtraVez.setText(nota(en ? R.string.rep_otra_vez_en : R.string.rep_otra_vez, tr(R.string.rep_cuando_otra, R.string.rep_cuando_otra_en)));
         btnBien.setText(nota(en ? R.string.rep_bien_en : R.string.rep_bien, cuando(a, Vocabulario.BIEN)));

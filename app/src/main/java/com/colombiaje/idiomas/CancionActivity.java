@@ -1635,6 +1635,7 @@ public class CancionActivity extends AppCompatActivity {
         int[][] estados = {{android.R.attr.state_checked}, {}};
         swModo.setThumbTintList(new android.content.res.ColorStateList(estados, new int[]{0xFFFFFFFF, acento}));
         swModo.setTrackTintList(new android.content.res.ColorStateList(estados, new int[]{acento, borde}));
+        swModo.setText(modoIngles ? R.string.modo_ingles : R.string.modo_espanol);
         swModo.setTextColor(acento);
     }
 

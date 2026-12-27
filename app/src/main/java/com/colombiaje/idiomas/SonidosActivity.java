@@ -343,7 +343,6 @@ public class SonidosActivity extends AppCompatActivity {
 
         // Interruptor de capa (el mismo modo del lector)
         androidx.appcompat.widget.SwitchCompat sw = new androidx.appcompat.widget.SwitchCompat(this);
-        sw.setText(R.string.modo_ingles);
         sw.setTextSize(13);
         sw.setChecked(modoIngles);
         sw.setPadding(0, dp(10), 0, 0);
@@ -371,6 +370,7 @@ public class SonidosActivity extends AppCompatActivity {
             int[][] est = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(est, new int[]{0xFFFFFFFF, acento}));
             sw.setTrackTintList(new android.content.res.ColorStateList(est, new int[]{acento, borde}));
+            sw.setText(en ? R.string.modo_ingles : R.string.modo_espanol);
             sw.setTextColor(acento);
         };
         repintar.add(aplicarCapa);

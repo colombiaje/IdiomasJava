@@ -31,7 +31,8 @@
     <string name="dic_forma_de">Forma de:</string>
     <string name="dic_etimologia">Etimología:</string>
     <string name="dic_fuente">Fuente: %1$s</string>
-    <string name="modo_ingles">Modo inglés</string>
+    <string name="modo_ingles">English mode</string>
+    <string name="modo_espanol">Modo español</string>
     <string name="voc_guardar">☆ Guardar</string>
     <string name="voc_guardada">★ Guardada</string>
     <string name="voc_guardado_palabra">Guardada para repasar: %1$s</string>
@@ -627,4 +628,8 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="audio_humano_en">🔊 Human voice (%1$s) · Wikimedia Commons</string>
     <string name="audio_android_frase_en">🔈 Android voice · synthetic, less natural intonation</string>
     <string name="voz_az_suena_en">🔈 %1$s (Azure) · synthetic voice</string>
+    <string name="rep_significado">Significado (en inglés):</string>
+    <string name="rep_significado_en">Meaning:</string>
+    <string name="rep_ocultar">Toca la oración para ocultar la respuesta.</string>
+    <string name="rep_ocultar_en">Tap the sentence to hide the answer.</string>
 </resources>

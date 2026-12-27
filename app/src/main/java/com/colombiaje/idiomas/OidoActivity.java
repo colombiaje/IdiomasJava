@@ -69,6 +69,7 @@ public class OidoActivity extends AppCompatActivity {
 
     private void pintarCapa(com.google.android.material.switchmaterial.SwitchMaterial sw) {
         findViewById(R.id.raiz).setBackgroundColor(getColor(en ? R.color.modo_ingles_lectura : R.color.modo_es_lectura));
+        sw.setText(en ? R.string.modo_ingles : R.string.modo_espanol);
         sw.setTextColor(getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento));
     }
 

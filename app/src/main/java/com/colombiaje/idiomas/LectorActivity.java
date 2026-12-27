@@ -410,6 +410,7 @@ public class LectorActivity extends AppCompatActivity {
         int[][] estados = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new android.content.res.ColorStateList(estados, new int[]{0xFFFFFFFF, acento}));
         sw.setTrackTintList(new android.content.res.ColorStateList(estados, new int[]{acento, borde}));
+        sw.setText(modoIngles ? R.string.modo_ingles : R.string.modo_espanol);
         sw.setTextColor(acento);
         btnVerEspanol.setTextColor(acento);
     }
