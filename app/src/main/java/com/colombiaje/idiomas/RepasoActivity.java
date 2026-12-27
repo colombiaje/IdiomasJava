@@ -69,6 +69,7 @@ public class RepasoActivity extends AppCompatActivity {
     private TextToSpeech tts;
     private boolean ttsListo = false;
     private VozHumana voz;
+    private VozAzure azure;
     private MediaPlayer mpVerso;
     private final Handler h = new Handler(Looper.getMainLooper());
 
@@ -101,6 +102,7 @@ public class RepasoActivity extends AppCompatActivity {
         tabs = findViewById(R.id.tabsRep);
 
         voz = new VozHumana(this);
+        azure = new VozAzure(this);
         tts = new TextToSpeech(this, s -> {
             if (s == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
@@ -177,6 +179,7 @@ public class RepasoActivity extends AppCompatActivity {
             tts.shutdown();
         }
         if (voz != null) voz.detener();
+        if (azure != null) azure.liberar();
         if (mpVerso != null) {
             mpVerso.release();
             mpVerso = null;
@@ -502,7 +505,7 @@ public class RepasoActivity extends AppCompatActivity {
 
     // ---------- Audio ----------
 
-    /** Palabra: grabación humana si existe. Verso de canción: el original. Si no, voz de Android. */
+    /** Palabra: grabación humana si existe. si no, Azure (si está en uso). Verso de canción: el original. Lo demás, voz de Android. */
     private void oir() {
         JSONObject a = actual();
         if (a == null) return;
@@ -513,8 +516,10 @@ public class RepasoActivity extends AppCompatActivity {
                 ? Diccionario.audioDe(t) : null;
         if (audio != null) {
             voz.reproducir(audio[1], 1.0f, ok -> {
-                if (!ok) hablar(t);
+                if (!ok) azure.palabra(this, t, 1f, () -> hablar(t));
             });
+        } else if ("p".equals(a.optString("tipo"))) {
+            azure.palabra(this, t, 1f, () -> hablar(t));
         } else {
             hablar(t);
         }
@@ -573,6 +578,7 @@ public class RepasoActivity extends AppCompatActivity {
             mpVerso = null;
         }
         if (voz != null) voz.detener();
+        if (azure != null) azure.detener();
         if (tts != null) tts.stop();
     }
 

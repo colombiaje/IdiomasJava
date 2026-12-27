@@ -24,7 +24,7 @@ COMPLEMENTO: Voz humana en Palabra, y canciones para el ritmo real.
 ID: voz_humana
 TITULO: Voz humana (palabras)
 SIRVE: Oír la palabra dicha por una persona. Es el mejor modelo de la app para una palabra.
-LIMITE: Son voluntarios: el acento y la calidad varían. Si no hay grabación, suena una voz sintética: la de Azure si está activada (en Lectura, Practicar y Sonidos) o la de Android.
+LIMITE: Son voluntarios: el acento y la calidad varían. Si no hay grabación, suena una voz sintética: la de Azure si está activada o la de Android.
 NO: Oír cómo cambia la palabra dentro de una frase.
 COMPLEMENTO: Escuchar la frase completa.
 

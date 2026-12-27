@@ -113,6 +113,7 @@ public class CancionActivity extends AppCompatActivity {
     private TextToSpeech tts;
     private boolean ttsListo = false;
     private VozHumana voz;
+    private VozAzure azure;
 
     // Cantar
     private Grabadora grabadora;
@@ -193,6 +194,7 @@ public class CancionActivity extends AppCompatActivity {
         });
         aplicarColoresModo();
         voz = new VozHumana(this);
+        azure = new VozAzure(this);
         grabadora = new Grabadora(this);
         tts = new TextToSpeech(this, s -> {
             if (s == TextToSpeech.SUCCESS) {
@@ -242,6 +244,7 @@ public class CancionActivity extends AppCompatActivity {
         if (marcando > 0) cancelarMarcado();
         if (mp != null && preparado && mp.isPlaying()) pausar();
         if (grabadora.grabando()) terminarGrabacion();
+        azure.detener();
         guardarEstado();
     }
 
@@ -257,6 +260,7 @@ public class CancionActivity extends AppCompatActivity {
             tts.shutdown();
         }
         if (voz != null) voz.detener();
+        if (azure != null) azure.liberar();
         if (grabadora != null) grabadora.liberar();
         super.onDestroy();
     }
@@ -742,6 +746,7 @@ public class CancionActivity extends AppCompatActivity {
     private void reproducir() {
         if (!preparado) return;
         voz.detener();
+        azure.detener();
         grabadora.detenerReproduccion();
         if (tts != null) tts.stop();
         if (mp.getCurrentPosition() >= mp.getDuration() - 200) mp.seekTo(0);
@@ -1133,13 +1138,17 @@ public class CancionActivity extends AppCompatActivity {
             return;
         }
         pausar();
+        azure.detener();
+        if (tts != null) tts.stop();
+        final float ritmo = velocidad < 1f ? 0.75f : 1f;
         String[] audio = Diccionario.audioDe(w);
         if (audio == null) {
-            hablar(w);
+            voz.detener();
+            azure.palabra(this, w, ritmo, () -> hablar(w));
             return;
         }
-        voz.reproducir(audio[1], velocidad < 1f ? 0.75f : 1f, ok -> {
-            if (!ok) hablar(w);
+        voz.reproducir(audio[1], ritmo, ok -> {
+            if (!ok) azure.palabra(this, w, ritmo, () -> hablar(w));
         });
     }
 
@@ -1243,6 +1252,7 @@ public class CancionActivity extends AppCompatActivity {
         segmentoFin = -1;
         alFinSegmento = null;
         voz.detener();
+        azure.detener();
         grabadora.detenerReproduccion();
         contando = true;
         btnCGrabar.setEnabled(false);

@@ -63,6 +63,36 @@ final class VozAzure {
         paso(textos, voz, velocidad, pausaMs, o, 0, turno);
     }
 
+    private long palabraDesde = 0; // tras un fallo no se insiste en cada toque
+
+    /** Palabra sin voz humana (Repaso y Canciones): Azure si está en uso; si no se puede, siFalla (voz de Android). */
+    void palabra(android.app.Activity a, String w, float ritmo, Runnable siFalla) {
+        detener();
+        if (!Azure.hablaAzure(a) || System.currentTimeMillis() < palabraDesde) {
+            siFalla.run();
+            return;
+        }
+        Limites.primeraVez(a, "voz_azure", () -> leer(java.util.Collections.singletonList(w), Azure.voz(a), 0, 0, ritmo,
+                new Oyente() {
+                    @Override
+                    public void trozo(int i) { }
+
+                    @Override
+                    public void fin() { }
+
+                    @Override
+                    public void fallo(int i, Azure.Fallo x) {
+                        // Como en el lector: sin red, 1 minuto; cuota, clave u otro, 10 minutos
+                        palabraDesde = System.currentTimeMillis()
+                                + (x.texto == R.string.voz_az_sin_red ? 60_000 : 600_000);
+                        String causa = x.detalle == null ? a.getString(x.texto) : a.getString(x.texto, x.detalle);
+                        android.widget.Toast.makeText(a, a.getString(R.string.voz_az_respaldo, causa),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                        siFalla.run();
+                    }
+                }));
+    }
+
     private Future<File> pedir(String texto, String voz, int velocidad, int i) {
         Future<File> f = pedidos.get(i);
         if (f == null) pedidos.put(i, f = hilo.submit(() -> Azure.sintetizar(ctx, texto, voz, velocidad)));
