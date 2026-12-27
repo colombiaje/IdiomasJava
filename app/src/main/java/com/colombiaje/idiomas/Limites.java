@@ -21,6 +21,9 @@ final class Limites {
     private static final String[] CAMPOS = {"TITULO: ", "SIRVE: ", "LIMITE: ", "NO: ", "COMPLEMENTO: "};
     private static final int[] ETIQUETAS = {0, R.string.lim_sirve, R.string.lim_limite, R.string.lim_no,
             R.string.lim_complemento};
+    /** Etiquetas de los bloques en inglés (ID terminado en _en). */
+    private static final int[] ETIQUETAS_EN = {0, R.string.lim_sirve_en, R.string.lim_limite_en,
+            R.string.lim_no_en, R.string.lim_complemento_en};
     private static Map<String, String[]> todos;
 
     private Limites() { }
@@ -59,26 +62,31 @@ final class Limites {
             for (int i = 1; i < g.length; i++) {
                 if (g[i] == null || g[i].equals("—")) continue;
                 sb.append("\n");
-                negrilla(sb, c.getString(ETIQUETAS[i]));
+                negrilla(sb, c.getString((id.endsWith("_en") ? ETIQUETAS_EN : ETIQUETAS)[i]));
                 sb.append(" ").append(g[i]);
             }
         }
-        return new AlertDialog.Builder(c).setTitle(R.string.lim_titulo).setMessage(sb);
+        return new AlertDialog.Builder(c).setTitle(ids[0].endsWith("_en") ? R.string.lim_titulo_en : R.string.lim_titulo).setMessage(sb);
+    }
+
+    private static int boton(String id) {
+        return id.endsWith("_en") ? R.string.lim_entendido_en : R.string.lim_entendido;
     }
 
     static void mostrar(Context c, String... ids) {
-        dialogo(c, ids).setPositiveButton(R.string.lim_entendido, null).show();
+        dialogo(c, ids).setPositiveButton(boton(ids[0]), null).show();
     }
 
     /** La primera vez que se usa la herramienta muestra sus límites y luego sigue; después, sigue directo. */
     static void primeraVez(Context c, String id, Runnable luego) {
         SharedPreferences sp = c.getSharedPreferences("limites", Context.MODE_PRIVATE);
-        if (sp.getBoolean(id, false) || de(c, id) == null) {
+        final String clave = id.endsWith("_en") ? id.substring(0, id.length() - 3) : id;
+        if (sp.getBoolean(clave, false) || de(c, id) == null) {
             luego.run();
             return;
         }
-        dialogo(c, id).setPositiveButton(R.string.lim_entendido, (d, w) -> {
-            sp.edit().putBoolean(id, true).apply();
+        dialogo(c, id).setPositiveButton(boton(id), (d, w) -> {
+            sp.edit().putBoolean(clave, true).apply();
             luego.run();
         }).show();
     }

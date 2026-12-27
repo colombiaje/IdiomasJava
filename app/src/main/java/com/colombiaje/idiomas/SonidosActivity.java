@@ -40,8 +40,7 @@ public class SonidosActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        int n = Oido.paraHoy(this);
-        btnOido.setText(n > 0 ? getString(R.string.oi_boton_hoy, n) : getString(R.string.oi_boton));
+        btnOido.setText(getString(R.string.oi_boton, Oido.dominadas(this), Oido.contrastes(this).size()));
     }
 
     private VozHumana voz;

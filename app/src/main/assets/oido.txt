@@ -1,6 +1,9 @@
 # Ejercicio Oído: pares mínimos con voz humana de EE. UU. (Wikimedia Commons), las dos palabras de la misma serie de grabaciones.
-# C: signo1|signo2 y luego palabra1|palabra2|audio1|audio2
+# C: signo1|signo2; P: par de presentación; ES/EN: qué significan (capa español / inglés); y luego palabra1|palabra2|audio1|audio2
 C: ɪ|iː
+P: ship|sheep
+ES: Ship es barco; sheep es oveja.
+EN: A ship goes on the sea. A sheep is an animal.
 list|least|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/33/En-us-list.ogg/En-us-list.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/7/70/En-us-least.ogg/En-us-least.ogg.mp3
 living|leaving|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/43/En-us-living.ogg/En-us-living.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/31/En-us-leaving.ogg/En-us-leaving.ogg.mp3
 fit|feet|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d9/En-us-fit.ogg/En-us-fit.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b5/En-us-feet.ogg/En-us-feet.ogg.mp3
@@ -28,6 +31,9 @@ bid|bead|https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/En-us-bi
 rip|reap|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d8/En-us-rip.ogg/En-us-rip.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/dd/En-us-reap.ogg/En-us-reap.ogg.mp3
 grit|greet|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/55/En-us-grit.oga/En-us-grit.oga.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0f/En-us-greet.ogg/En-us-greet.ogg.mp3
 C: æ|ʌ
+P: cap|cup
+ES: Cap es gorra; cup es taza.
+EN: You wear a cap on your head. You drink from a cup.
 track|truck|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/33/En-us-track.ogg/En-us-track.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5c/En-us-truck.ogg/En-us-truck.ogg.mp3
 cap|cup|https://upload.wikimedia.org/wikipedia/commons/transcoded/0/05/En-us-cap.ogg/En-us-cap.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/57/En-us-cup.ogg/En-us-cup.ogg.mp3
 drag|drug|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/50/En-us-drag.ogg/En-us-drag.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/35/En-us-drug.ogg/En-us-drug.ogg.mp3
@@ -45,6 +51,9 @@ rang|rung|https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f6/En-us-r
 flatter|flutter|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4b/En-us-flatter.ogg/En-us-flatter.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c9/En-us-flutter.ogg/En-us-flutter.ogg.mp3
 rabble|rubble|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8d/En-us-rabble.ogg/En-us-rabble.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/En-us-rubble.ogg/En-us-rubble.ogg.mp3
 C: ɛ|æ
+P: bed|bad
+ES: Bed es cama; bad es malo.
+EN: You sleep in a bed. Bad means not good.
 bed|bad|https://upload.wikimedia.org/wikipedia/commons/transcoded/1/14/En-us-bed.ogg/En-us-bed.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f2/En-us-bad.ogg/En-us-bad.ogg.mp3
 guess|gas|https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/En-us-guess.ogg/En-us-guess.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/En-us-gas.ogg/En-us-gas.ogg.mp3
 set|sat|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/50/En-us-set.ogg/En-us-set.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d6/En-us-sat.ogg/En-us-sat.ogg.mp3
@@ -63,6 +72,9 @@ kept|capped|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/37/En-us
 mesh|mash|https://upload.wikimedia.org/wikipedia/commons/transcoded/0/09/En-us-mesh.ogg/En-us-mesh.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fe/En-us-mash.ogg/En-us-mash.ogg.mp3
 neck|knack|https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c7/En-us-neck.ogg/En-us-neck.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/0/09/En-us-knack.ogg/En-us-knack.ogg.mp3
 C: ʃ|tʃ
+P: ship|chip
+ES: Ship es barco; chip es una papita frita.
+EN: A ship goes on the sea. A chip is a thin piece of fried potato.
 share|chair|https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c9/En-us-share.ogg/En-us-share.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8b/En-us-chair.ogg/En-us-chair.ogg.mp3
 shows|chose|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/En-us-shows.ogg/En-us-shows.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/En-us-chose.ogg/En-us-chose.ogg.mp3
 ship|chip|https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/En-us-ship.ogg/En-us-ship.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6d/En-us-chip.ogg/En-us-chip.ogg.mp3
@@ -78,6 +90,9 @@ lash|latch|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d5/En-us-
 leash|leech|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/48/En-us-leash.ogg/En-us-leash.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/d/de/En-us-leech.ogg/En-us-leech.ogg.mp3
 shopper|chopper|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/48/En-us-shopper.ogg/En-us-shopper.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/7/79/En-us-chopper.ogg/En-us-chopper.ogg.mp3
 C: b|v
+P: berry|very
+ES: Berry es una fruta pequeña; very es muy.
+EN: A berry is a small fruit. Very makes a word stronger: very good.
 boat|vote|https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cb/En-us-boat.ogg/En-us-boat.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9e/En-us-vote.ogg/En-us-vote.ogg.mp3
 berry|very|https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3f/En-us-berry.ogg/En-us-berry.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/En-us-very.ogg/En-us-very.ogg.mp3
 bent|vent|https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/En-us-bent.ogg/En-us-bent.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/6/66/En-us-vent.ogg/En-us-vent.ogg.mp3
@@ -88,6 +103,9 @@ buy|vie|https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cf/En-us-buy
 carb|carve|https://upload.wikimedia.org/wikipedia/commons/transcoded/0/01/En-us-carb.ogg/En-us-carb.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f8/En-us-carve.ogg/En-us-carve.ogg.mp3
 bigger|vigor|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5c/En-us-bigger.ogg/En-us-bigger.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/En-us-vigor.ogg/En-us-vigor.ogg.mp3
 C: s|z
+P: ice|eyes
+ES: Ice es hielo; eyes es ojos. Pista: antes de /z/ la vocal suele durar más.
+EN: Ice is frozen water. You see with your eyes. A clue: before /z/ the vowel is usually longer.
 ice|eyes|https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/En-us-ice.ogg/En-us-ice.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/5/55/En-us-eyes.ogg/En-us-eyes.ogg.mp3
 place|plays|https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a0/En-us-place.ogg/En-us-place.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/En-us-plays.ogg/En-us-plays.ogg.mp3
 race|raise|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/46/En-us-race.ogg/En-us-race.ogg.mp3|https://upload.wikimedia.org/wikipedia/commons/transcoded/4/44/En-us-raise.ogg/En-us-raise.ogg.mp3

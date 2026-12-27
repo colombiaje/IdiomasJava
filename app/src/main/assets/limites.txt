@@ -45,6 +45,13 @@ COMPLEMENTO: Voz humana en Palabra, y canciones o personas para el habla real.
 ID: oido
 TITULO: Oído (distinguir sonidos)
 SIRVE: Aprender a distinguir dos sonidos parecidos. El resultado es un conteo real: acertaste o no.
-LIMITE: Son palabras sueltas; dentro de una frase rápida es más difícil. Las voces de Azure son sintéticas y alguna palabra puede salir mal: si un par no suena bien, descártalo. Con menos de 9 de 12 puede haber sido suerte.
-NO: Medir cómo pronuncias. Distinguir ayuda a pronunciar, pero no lo reemplaza.
+LIMITE: Son palabras sueltas; dentro de una frase rápida es más difícil. Las voces de Azure son sintéticas y alguna palabra puede salir mal: si un par no suena bien, descártalo. Con menos de 9 de 12 puede haber sido suerte. Hacer las cinco sesiones seguidas puede medir memoria del momento; repartirlas o alternar parejas afianza más.
+NO: Medir cómo pronuncias. "Dominada" quiere decir que distingues esos sonidos en palabras sueltas, no que ya los dices bien.
 COMPLEMENTO: Grabarte y comparar con las mismas palabras, y escuchar frases completas.
+
+ID: oido_en
+TITULO: Listening (telling sounds apart)
+SIRVE: Learning to tell two similar sounds apart. The result is a real count: right or wrong.
+LIMITE: These are single words; in fast speech it is harder. The Azure voices are synthetic and a word may come out wrong: if a pair does not sound right, remove it. Under 9 out of 12 may be luck. Doing all five sessions in a row may only test short memory; spreading them out, or changing pairs, works better.
+NO: Measuring how you speak. "Mastered" means you hear the difference in single words, not that you already say it well.
+COMPLEMENTO: Record yourself and compare with the same words, and listen to full sentences.
