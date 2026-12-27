@@ -13,6 +13,7 @@ import android.speech.tts.TextToSpeech;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
@@ -60,6 +61,9 @@ public class RepasoActivity extends AppCompatActivity {
     private final List<JSONObject> sesion = new ArrayList<>();
     private int idx = 0;
     private boolean mostrada = false;
+    private boolean en; // capa inglés o español: el mismo interruptor "Modo inglés" del resto de la app
+    private boolean sonandoCtx = false;
+    private com.google.android.material.switchmaterial.SwitchMaterial sw;
 
     private TextView tvContexto, tvDefinicion, tvRespuesta, tvFuente, tvPista, tvProgreso, tvTitulo,
             tvPos, tvPregunta;
@@ -68,10 +72,58 @@ public class RepasoActivity extends AppCompatActivity {
     private TabLayout tabs;
     private TextToSpeech tts;
     private boolean ttsListo = false;
+    private Button btnOirCtx;
+    private TextView tvEspanol, tvVoz;
     private VozHumana voz;
     private VozAzure azure;
     private MediaPlayer mpVerso;
     private final Handler h = new Handler(Looper.getMainLooper());
+
+    private String tr(int es, int ingles, Object... x) {
+        return getString(en ? ingles : es, x);
+    }
+
+    private boolean modoGuardado() {
+        return getSharedPreferences("lector_modo", MODE_PRIVATE).getBoolean("modo_ingles", false);
+    }
+
+    /** Colores y textos fijos de la capa elegida. */
+    private void pintarCapa() {
+        int fondo = getColor(en ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
+        int acento = getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento);
+        findViewById(R.id.raiz).setBackgroundColor(fondo);
+        findViewById(R.id.barraPos).setBackgroundColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+        sw.setTextColor(acento);
+        tvPista.setTextColor(acento);
+        tvPregunta.setTextColor(acento);
+        btnAnterior.setText(tr(R.string.rep_anterior, R.string.rep_anterior_en));
+        btnSiguiente.setText(tr(R.string.rep_siguiente, R.string.rep_siguiente_en));
+        btnMostrar.setText(tr(R.string.rep_mostrar, R.string.rep_mostrar_en));
+        tvPregunta.setText(tr(R.string.rep_pregunta, R.string.rep_pregunta_en));
+        ((Button) findViewById(R.id.btnAbrirTexto)).setText(tr(R.string.rep_abrir, R.string.rep_abrir_en));
+        ((Button) findViewById(R.id.btnQuitarRep)).setText(tr(R.string.rep_borrar, R.string.rep_borrar_en));
+    }
+
+    /** Cambia la capa sin perder la tarjeta ni si ya se mostró la respuesta. */
+    private void cambiarCapa(boolean si) {
+        en = si;
+        getSharedPreferences("lector_modo", MODE_PRIVATE).edit().putBoolean("modo_ingles", si).apply();
+        detenerAudio();
+        pintarCapa();
+        if (!enTarjeta) {
+            mostrarLista();
+            return;
+        }
+        boolean antes = mostrada;
+        tituloTarjeta();
+        mostrarTarjeta();
+        if (antes) pintarRespuesta();
+    }
+
+    private void tituloTarjeta() {
+        tvTitulo.setText(pestana == PEST_CANCIONES ? tr(R.string.rep_titulo_canciones, R.string.rep_titulo_canciones_en)
+                : tr(R.string.rep_titulo_lecturas, R.string.rep_titulo_lecturas_en));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,6 +145,9 @@ public class RepasoActivity extends AppCompatActivity {
         tvPregunta = findViewById(R.id.tvPregunta);
         btnMostrar = findViewById(R.id.btnMostrar);
         btnOir = findViewById(R.id.btnOirRep);
+        btnOirCtx = findViewById(R.id.btnOirCtx);
+        tvEspanol = findViewById(R.id.tvEspanolRep);
+        tvVoz = findViewById(R.id.tvVozRep);
         btnOtraVez = findViewById(R.id.btnOtraVez);
         btnBien = findViewById(R.id.btnBien);
         btnFacil = findViewById(R.id.btnFacil);
@@ -107,9 +162,30 @@ public class RepasoActivity extends AppCompatActivity {
             if (s == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
                 tts.setSpeechRate(0.85f);
+                tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String id) { }
+
+                    @Override
+                    public void onDone(String id) {
+                        if ("ctx".equals(id)) runOnUiThread(() -> pintarPlay(false));
+                    }
+
+                    @Override
+                    public void onError(String id) {
+                        onDone(id);
+                    }
+                });
                 ttsListo = true;
             }
         });
+
+        en = modoGuardado();
+        sw = findViewById(R.id.swModo);
+        sw.setChecked(en);
+        pintarCapa();
+        sw.setOnCheckedChangeListener((v, si) -> cambiarCapa(si));
+        btnOirCtx.setOnClickListener(v -> oirContexto());
 
         findViewById(R.id.btnVolver).setOnClickListener(v -> atras());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -162,6 +238,7 @@ public class RepasoActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (modoGuardado() != en) sw.setChecked(!en); // cambió en el lector o en Canciones
         if (!enTarjeta) mostrarLista();
     }
 
@@ -239,13 +316,13 @@ public class RepasoActivity extends AppCompatActivity {
         enTarjeta = false;
         findViewById(R.id.vistaLista).setVisibility(View.VISIBLE);
         findViewById(R.id.vistaTarjeta).setVisibility(View.GONE);
-        tvTitulo.setText(R.string.rep_titulo);
+        tvTitulo.setText(tr(R.string.rep_titulo, R.string.rep_titulo_en));
 
         List<JSONObject> todos = Vocabulario.todos(this);
-        tvProgreso.setText(getString(R.string.rep_hoy_total, deHoy(todos).size(), todos.size()));
+        tvProgreso.setText(tr(R.string.rep_hoy_total, R.string.rep_hoy_total_en, deHoy(todos).size(), todos.size()));
         TabLayout.Tab t0 = tabs.getTabAt(0), t1 = tabs.getTabAt(1);
-        if (t0 != null) t0.setText(getString(R.string.rep_tab_lecturas, deHoy(filtrar(todos, PEST_LECTURAS)).size()));
-        if (t1 != null) t1.setText(getString(R.string.rep_tab_canciones, deHoy(filtrar(todos, PEST_CANCIONES)).size()));
+        if (t0 != null) t0.setText(tr(R.string.rep_tab_lecturas, R.string.rep_tab_lecturas_en, deHoy(filtrar(todos, PEST_LECTURAS)).size()));
+        if (t1 != null) t1.setText(tr(R.string.rep_tab_canciones, R.string.rep_tab_canciones_en, deHoy(filtrar(todos, PEST_CANCIONES)).size()));
 
         List<JSONObject> l = filtrar(todos, pestana);
         List<JSONObject> hoy = deHoy(l), hechas = new ArrayList<>(), proximas = new ArrayList<>();
@@ -258,8 +335,8 @@ public class RepasoActivity extends AppCompatActivity {
         proximas.sort((a, b) -> Long.compare(a.optLong("prox"), b.optLong("prox")));
 
         Button btnHoy = findViewById(R.id.btnRepasarHoy);
-        btnHoy.setText(hoy.isEmpty() ? getString(R.string.rep_nada_hoy)
-                : getString(R.string.rep_repasar_hoy, hoy.size()));
+        btnHoy.setText(hoy.isEmpty() ? tr(R.string.rep_nada_hoy, R.string.rep_nada_hoy_en)
+                : tr(R.string.rep_repasar_hoy, R.string.rep_repasar_hoy_en, hoy.size()));
         btnHoy.setEnabled(!hoy.isEmpty());
 
         // Orden de la lista = orden para Anterior / Siguiente al tocar un ítem
@@ -270,13 +347,13 @@ public class RepasoActivity extends AppCompatActivity {
         LinearLayout lista = findViewById(R.id.listaRep);
         lista.removeAllViews();
         if (l.isEmpty()) {
-            lista.addView(nota(getString(R.string.rep_vacio_tab)));
+            lista.addView(nota(tr(R.string.rep_vacio_tab, R.string.rep_vacio_tab_en)));
             return;
         }
-        seccion(lista, R.string.rep_sec_hoy, hoy, orden);
-        seccion(lista, R.string.rep_sec_hechas, hechas, orden);
-        seccion(lista, R.string.rep_sec_proximas, proximas, orden);
-        lista.addView(nota(getString(R.string.rep_ayuda_lista)));
+        seccion(lista, en ? R.string.rep_sec_hoy_en : R.string.rep_sec_hoy, hoy, orden);
+        seccion(lista, en ? R.string.rep_sec_hechas_en : R.string.rep_sec_hechas, hechas, orden);
+        seccion(lista, en ? R.string.rep_sec_proximas_en : R.string.rep_sec_proximas, proximas, orden);
+        lista.addView(nota(tr(R.string.rep_ayuda_lista, R.string.rep_ayuda_lista_en)));
     }
 
     private void seccion(LinearLayout lista, int titulo, List<JSONObject> items, List<JSONObject> orden) {
@@ -305,14 +382,15 @@ public class RepasoActivity extends AppCompatActivity {
         if (paraHoy(o)) {
             boolean n = nueva(o);
             color = getColor(n ? R.color.rep_nueva : R.color.rep_pendiente);
-            estado = getString(n ? R.string.rep_est_nueva
-                    : o.optLong("prox") < Vocabulario.inicioDeHoy() ? R.string.rep_est_atrasada : R.string.rep_est_hoy);
+            estado = n ? tr(R.string.rep_est_nueva, R.string.rep_est_nueva_en)
+                    : o.optLong("prox") < Vocabulario.inicioDeHoy() ? tr(R.string.rep_est_atrasada, R.string.rep_est_atrasada_en)
+                    : tr(R.string.rep_est_hoy, R.string.rep_est_hoy_en);
         } else if (repasadaHoy(o)) {
             color = getColor(R.color.rep_hoy);
-            estado = getString(R.string.rep_est_vuelve, fecha(o.optLong("prox")));
+            estado = tr(R.string.rep_est_vuelve, R.string.rep_est_vuelve_en, fecha(o.optLong("prox")));
         } else {
             color = getColor(R.color.rep_proxima);
-            estado = getString(R.string.rep_est_vuelve, fecha(o.optLong("prox")));
+            estado = tr(R.string.rep_est_vuelve, R.string.rep_est_vuelve_en, fecha(o.optLong("prox")));
         }
         View punto = new View(this);
         GradientDrawable g = new GradientDrawable();
@@ -361,8 +439,8 @@ public class RepasoActivity extends AppCompatActivity {
         return t;
     }
 
-    private static String fecha(long ms) {
-        return new SimpleDateFormat("EEE d MMM", new Locale("es")).format(new Date(ms));
+    private String fecha(long ms) {
+        return new SimpleDateFormat(en ? "EEE, MMM d" : "EEE d MMM", en ? Locale.US : new Locale("es")).format(new Date(ms));
     }
 
     // ---------- Tarjeta ----------
@@ -374,7 +452,7 @@ public class RepasoActivity extends AppCompatActivity {
         enTarjeta = true;
         findViewById(R.id.vistaLista).setVisibility(View.GONE);
         findViewById(R.id.vistaTarjeta).setVisibility(View.VISIBLE);
-        tvTitulo.setText(pestana == PEST_CANCIONES ? R.string.rep_titulo_canciones : R.string.rep_titulo_lecturas);
+        tituloTarjeta();
         tvProgreso.setText("");
         mostrarTarjeta();
     }
@@ -387,13 +465,13 @@ public class RepasoActivity extends AppCompatActivity {
         detenerAudio();
         JSONObject a = actual();
         if (a == null) {
-            Toast.makeText(this, R.string.rep_terminado, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr(R.string.rep_terminado, R.string.rep_terminado_en), Toast.LENGTH_SHORT).show();
             enTarjeta = false;
             mostrarLista();
             return;
         }
         mostrada = false;
-        tvPos.setText(getString(R.string.rep_pos, idx + 1, sesion.size(), a.optInt("veces")));
+        tvPos.setText(tr(R.string.rep_pos, R.string.rep_pos_en, idx + 1, sesion.size(), a.optInt("veces")));
         btnAnterior.setEnabled(idx > 0);
         btnAnterior.setAlpha(idx > 0 ? 1f : 0.35f);
         btnSiguiente.setEnabled(idx < sesion.size() - 1);
@@ -411,8 +489,15 @@ public class RepasoActivity extends AppCompatActivity {
             tvDefinicion.setText(sb);
         }
         tvFuente.setText(a.optString("docT", ""));
-        tvPista.setText(versoCancion ? R.string.rep_pista_cancion
-                : frase ? R.string.rep_pista_frase : R.string.rep_pista);
+        tvPista.setText(versoCancion ? tr(R.string.rep_pista_cancion, R.string.rep_pista_cancion_en)
+                : frase ? tr(R.string.rep_pista_frase, R.string.rep_pista_frase_en)
+                : tr(R.string.rep_pista, R.string.rep_pista_en));
+        tvVoz.setText("");
+        tvEspanol.setVisibility(View.GONE);
+        btnOir.setText(versoCancion ? tr(R.string.rep_oir_verso, R.string.rep_oir_verso_en)
+                : frase ? tr(R.string.rep_oir_frase, R.string.rep_oir_frase_en)
+                : tr(R.string.rep_oir_palabra, R.string.rep_oir_palabra_en));
+        btnOirCtx.setVisibility(View.GONE); // antes de mostrar daría la respuesta
         tvRespuesta.setVisibility(View.GONE);
         // El verso de una canción se puede oír antes de mostrar (es la pista)
         btnOir.setVisibility(versoCancion ? View.VISIBLE : View.GONE);
@@ -455,26 +540,49 @@ public class RepasoActivity extends AppCompatActivity {
     private void mostrar() {
         JSONObject a = actual();
         if (a == null) return;
+        pintarRespuesta();
+        oir();
+    }
+
+    private void pintarRespuesta() {
+        JSONObject a = actual();
+        if (a == null) return;
         mostrada = true;
         String t = a.optString("t");
         tvContexto.setText(resaltado(a.optString("ctx"), t));
         String ipa = "f".equals(a.optString("tipo")) || !Diccionario.listo() ? null : Diccionario.ipa(t);
-        tvRespuesta.setText(ipa == null ? t : t + "   " + ipa);
+        tvRespuesta.setText(ipa == null ? t : TextUtils.concat(t, "   ", Sonidos.signos(this, ipa)));
         tvRespuesta.setVisibility(View.VISIBLE);
         tvPista.setText("");
         btnMostrar.setVisibility(View.GONE);
-        btnOtraVez.setText(nota(R.string.rep_otra_vez, getString(R.string.rep_cuando_otra)));
-        btnBien.setText(nota(R.string.rep_bien, cuando(a, Vocabulario.BIEN)));
-        btnFacil.setText(nota(R.string.rep_facil, cuando(a, Vocabulario.FACIL)));
+        btnOtraVez.setText(nota(en ? R.string.rep_otra_vez_en : R.string.rep_otra_vez, tr(R.string.rep_cuando_otra, R.string.rep_cuando_otra_en)));
+        btnBien.setText(nota(en ? R.string.rep_bien_en : R.string.rep_bien, cuando(a, Vocabulario.BIEN)));
+        btnFacil.setText(nota(en ? R.string.rep_facil_en : R.string.rep_facil, cuando(a, Vocabulario.FACIL)));
         tvPregunta.setVisibility(View.VISIBLE);
         filaNotas.setVisibility(View.VISIBLE);
         btnOir.setVisibility(View.VISIBLE);
-        oir();
+        String ctx = a.optString("ctx").trim();
+        btnOirCtx.setVisibility(ctx.isEmpty() || ctx.equalsIgnoreCase(t) ? View.GONE : View.VISIBLE);
+        pintarPlay(false);
+        // Capa español: los equivalentes solo después de recordar la palabra en inglés
+        String es = en || "f".equals(a.optString("tipo")) || !Diccionario.listo() ? "" : Diccionario.espanol(t);
+        tvEspanol.setText(es.isEmpty() ? "" : getString(R.string.rep_espanol, es));
+        tvEspanol.setVisibility(es.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** ▶ Verso / ▶ Oración; mientras suena, el mismo botón la detiene. */
+    private void pintarPlay(boolean suena) {
+        sonandoCtx = suena;
+        JSONObject a = actual();
+        if (a == null) return;
+        btnOirCtx.setText(suena ? tr(R.string.rep_parar, R.string.rep_parar_en)
+                : esCancion(a) ? tr(R.string.rep_play_verso, R.string.rep_play_verso_en)
+                : tr(R.string.rep_play_oracion, R.string.rep_play_oracion_en));
     }
 
     private String cuando(JSONObject a, int notaRep) {
         int d = Vocabulario.siguiente(a, notaRep)[0];
-        return d == 1 ? getString(R.string.rep_cuando_dia) : getString(R.string.rep_cuando_dias, d);
+        return d == 1 ? tr(R.string.rep_cuando_dia, R.string.rep_cuando_dia_en) : tr(R.string.rep_cuando_dias, R.string.rep_cuando_dias_en, d);
     }
 
     /** Botón de dos renglones: la nota y, más pequeño, cuándo vuelve. */
@@ -505,33 +613,53 @@ public class RepasoActivity extends AppCompatActivity {
 
     // ---------- Audio ----------
 
-    /** Palabra: grabación humana si existe. si no, Azure (si está en uso). Verso de canción: el original. Lo demás, voz de Android. */
+    /** Verso u oración completa donde se guardó la palabra; solo suena al tocar su botón. */
+    private void oirContexto() {
+        JSONObject a = actual();
+        if (a == null) return;
+        boolean parar = sonandoCtx;
+        detenerAudio();
+        if (parar) return;
+        String ctx = a.optString("ctx").trim();
+        boolean original = esCancion(a) && oirVerso(a, ctx);
+        pintarPlay(true);
+        if (!original) {
+            azure.palabra(this, ctx, 1f, this::decirAzure, () -> pintarPlay(false), () -> hablar(ctx, "ctx"));
+        }
+    }
+
+    private void decirAzure() {
+        tvVoz.setText(tr(R.string.voz_az_suena, R.string.voz_az_suena_en, Azure.nombreVoz(Azure.voz(this))));
+    }
+
+    /** Palabra: grabación humana si existe; si no, Azure (si está en uso). Verso de canción: el original. Lo demás, voz de Android. */
     private void oir() {
         JSONObject a = actual();
         if (a == null) return;
         detenerAudio();
         String t = a.optString("t");
-        if ("f".equals(a.optString("tipo")) && esCancion(a) && oirVerso(a)) return;
+        if ("f".equals(a.optString("tipo")) && esCancion(a) && oirVerso(a, t)) return;
         String[] audio = "p".equals(a.optString("tipo")) && Diccionario.listo()
                 ? Diccionario.audioDe(t) : null;
         if (audio != null) {
             voz.reproducir(audio[1], 1.0f, ok -> {
-                if (!ok) azure.palabra(this, t, 1f, () -> hablar(t));
+                if (ok) tvVoz.setText(tr(R.string.audio_humano, R.string.audio_humano_en, audio[0]));
+                else azure.palabra(this, t, 1f, this::decirAzure, () -> { }, () -> hablar(t, "rep"));
             });
         } else if ("p".equals(a.optString("tipo"))) {
-            azure.palabra(this, t, 1f, () -> hablar(t));
+            azure.palabra(this, t, 1f, this::decirAzure, () -> { }, () -> hablar(t, "rep"));
         } else {
-            hablar(t);
+            hablar(t, "rep");
         }
     }
 
     /** Suena el verso desde la canción original; false si no se puede (otro equipo, sin tiempos). */
-    private boolean oirVerso(JSONObject a) {
+    private boolean oirVerso(JSONObject a, String verso) {
         String id = a.optString("doc").substring(Canciones.PREFIJO_DOC.length());
         Canciones.Cancion k = Canciones.obtener(this, id);
         if (k == null || !Canciones.audioDisponible(this, k)) return false;
         List<Canciones.Linea> l = Canciones.analizar(Canciones.letra(this, id));
-        String t = Vocabulario.clave(a.optString("t"));
+        String t = Vocabulario.clave(verso);
         int i = a.optInt("par", -1);
         if (i < 0 || i >= l.size() || !Vocabulario.clave(l.get(i).texto).equals(t)) {
             i = -1; // la letra cambió: buscar el verso por su texto
@@ -559,8 +687,13 @@ public class RepasoActivity extends AppCompatActivity {
                 h.postDelayed(this::detenerAudio, Math.max(1000, Math.min(20000, fin - ini)));
             });
             mp.setOnCompletionListener(m -> detenerAudio());
+            mp.setOnErrorListener((m, q, x) -> {
+                if (mpVerso == m) detenerAudio();
+                return true;
+            });
             mpVerso = mp;
             mp.prepareAsync();
+            tvVoz.setText(tr(R.string.rep_voz_original, R.string.rep_voz_original_en));
             return true;
         } catch (Exception e) {
             detenerAudio();
@@ -580,10 +713,16 @@ public class RepasoActivity extends AppCompatActivity {
         if (voz != null) voz.detener();
         if (azure != null) azure.detener();
         if (tts != null) tts.stop();
+        if (sonandoCtx) pintarPlay(false);
     }
 
-    private void hablar(String t) {
-        if (ttsListo) tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "rep");
+    private void hablar(String t, String id) {
+        if (!ttsListo) {
+            pintarPlay(false);
+            return;
+        }
+        tvVoz.setText(tr(R.string.audio_android_frase, R.string.audio_android_frase_en));
+        tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, id);
     }
 
     // ---------- Abrir y quitar ----------
@@ -618,8 +757,8 @@ public class RepasoActivity extends AppCompatActivity {
         if (a == null) return;
         String t = a.optString("t");
         new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.voc_quitar, t))
-                .setPositiveButton(R.string.voc_quitar_si, (d, w) -> {
+                .setMessage(tr(R.string.voc_quitar, R.string.voc_quitar_en, t))
+                .setPositiveButton(tr(R.string.voc_quitar_si, R.string.rep_borrar_en), (d, w) -> {
                     Vocabulario.borrar(this, t);
                     for (int i = sesion.size() - 1; i >= 0; i--) {
                         if (sesion.get(i) == a) {
@@ -635,7 +774,7 @@ public class RepasoActivity extends AppCompatActivity {
                         mostrarTarjeta();
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null).show();
+                .setNegativeButton(tr(android.R.string.cancel, R.string.rep_cancelar_en), null).show();
     }
 
     // ---------- Utilidades ----------

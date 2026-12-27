@@ -48,13 +48,21 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swModo"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="end"
+        android:layout_marginEnd="16dp"
+        android:text="@string/modo_ingles"
+        android:textSize="13sp" />
+
     <!-- Lista: pestañas Lecturas / Canciones -->
     <LinearLayout
         android:id="@+id/vistaLista"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/papel"
         android:orientation="vertical">
 
         <com.google.android.material.tabs.TabLayout
@@ -99,6 +107,7 @@
         android:visibility="gone">
 
     <LinearLayout
+        android:id="@+id/barraPos"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/modo_ingles_panel"
@@ -172,6 +181,15 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/tvEspanolRep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/dic_espanol"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvFuenteRep"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -200,6 +218,42 @@
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
+        <!-- Qué voz suena, y los dos audios: la palabra y su verso u oración -->
+        <TextView
+            android:id="@+id/tvVozRep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/dic_fuente"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnOirRep"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/rep_oir_palabra"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnOirCtx"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/rep_play_oracion"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -218,16 +272,6 @@
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
-
-            <Button
-                android:id="@+id/btnOirRep"
-                style="?attr/borderlessButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:minWidth="0dp"
-                android:text="@string/rep_oir"
-                android:textSize="13sp"
-                android:visibility="gone" />
 
             <Button
                 android:id="@+id/btnQuitarRep"

@@ -65,8 +65,8 @@ final class VozAzure {
 
     private long palabraDesde = 0; // tras un fallo no se insiste en cada toque
 
-    /** Palabra sin voz humana (Repaso y Canciones): Azure si está en uso; si no se puede, siFalla (voz de Android). */
-    void palabra(android.app.Activity a, String w, float ritmo, Runnable siFalla) {
+    /** Texto corto (Repaso y Canciones): Azure si está en uso; si no se puede, siFalla (voz de Android). */
+    void palabra(android.app.Activity a, String w, float ritmo, Runnable alSonar, Runnable alTerminar, Runnable siFalla) {
         detener();
         if (!Azure.hablaAzure(a) || System.currentTimeMillis() < palabraDesde) {
             siFalla.run();
@@ -75,10 +75,14 @@ final class VozAzure {
         Limites.primeraVez(a, "voz_azure", () -> leer(java.util.Collections.singletonList(w), Azure.voz(a), 0, 0, ritmo,
                 new Oyente() {
                     @Override
-                    public void trozo(int i) { }
+                    public void trozo(int i) {
+                        alSonar.run();
+                    }
 
                     @Override
-                    public void fin() { }
+                    public void fin() {
+                        alTerminar.run();
+                    }
 
                     @Override
                     public void fallo(int i, Azure.Fallo x) {

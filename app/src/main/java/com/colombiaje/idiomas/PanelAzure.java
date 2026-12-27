@@ -374,7 +374,9 @@ final class PanelAzure {
             SpannableStringBuilder sb = new SpannableStringBuilder("/" + s.signo + "/\n" + s.nota);
             int c = sb.toString().indexOf('\n');
             sb.setSpan(new android.text.style.RelativeSizeSpan(0.6f), c, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            TextView t = texto(a, "", 19);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(a.getColor(R.color.signo_fonetico)), 0, c,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            TextView t = texto(a, "", 22);
             t.setText(sb);
             t.setTypeface(Typeface.SERIF);
             t.setGravity(android.view.Gravity.CENTER);

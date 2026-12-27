@@ -134,7 +134,7 @@ public class SonidosActivity extends AppCompatActivity {
     /** Sonidos de la palabra que se tocó en el diccionario. */
     private void mostrarPalabra(String ipa) {
         TextView t = new TextView(this);
-        t.setText(getString(R.string.son_de_palabra, ipa));
+        t.setText(Sonidos.signos(this, getString(R.string.son_de_palabra, ipa)));
         t.setTextSize(14);
         t.setTextColor(getColor(R.color.encabezado_fondo));
         t.setPadding(dp(14), dp(10), dp(14), dp(4));
@@ -194,9 +194,9 @@ public class SonidosActivity extends AppCompatActivity {
         l.add(c);
         TextView sim = new TextView(this);
         sim.setText(s.ipa);
-        sim.setTextSize(22);
+        sim.setTextSize(25);
         sim.setTypeface(Typeface.SERIF);
-        sim.setTextColor(getColor(R.color.encabezado_fondo));
+        sim.setTextColor(getColor(R.color.signo_fonetico));
         sim.setGravity(Gravity.CENTER);
         sim.setPadding(dp(2), dp(12), dp(2), dp(12));
         // Solo el signo (el ejemplo va en la ficha) y su número de orden, pequeño, abajo a la derecha
@@ -286,9 +286,9 @@ public class SonidosActivity extends AppCompatActivity {
         fila.setGravity(Gravity.CENTER_VERTICAL);
         TextView sim = new TextView(this);
         sim.setText(s.ipa);
-        sim.setTextSize(36);
+        sim.setTextSize(40);
         sim.setTypeface(Typeface.SERIF);
-        sim.setTextColor(getColor(R.color.encabezado_fondo));
+        sim.setTextColor(getColor(R.color.signo_fonetico));
         sim.setPadding(0, 0, dp(14), 0);
         fila.addView(sim);
         Button btnSonido = boton(getString(R.string.son_sonido));
@@ -363,7 +363,7 @@ public class SonidosActivity extends AppCompatActivity {
         Runnable aplicarCapa = () -> {
             boolean en = modoIngles;
             etiquetaPar.setText(en ? R.string.son_par_en : R.string.son_par);
-            guia.setText(textoGuia(s, g, en));
+            guia.setText(Sonidos.signos(this, textoGuia(s, g, en)));
             val.setText(valoracion(s, en));
             fondoFicha.setBackgroundColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
             int acento = getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento);
@@ -455,7 +455,7 @@ public class SonidosActivity extends AppCompatActivity {
         com.google.android.material.button.MaterialButton b =
                 new com.google.android.material.button.MaterialButton(this, null,
                         com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        if (t != null) b.setText(t);
+        if (t != null) b.setText(Sonidos.signos(this, t));
         b.setAllCaps(false);
         b.setTextSize(14);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

@@ -343,10 +343,24 @@ final class Sonidos {
 
     private static final Pattern IPA = Pattern.compile("/[^/\\s][^/\\n]*?/");
 
+    /** Cada /signo/ del texto, más grande y en su color. */
+    static CharSequence signos(Context ctx, CharSequence texto) {
+        if (texto == null) return null;
+        SpannableStringBuilder sb = new SpannableStringBuilder(texto);
+        Matcher m = IPA.matcher(sb.toString());
+        while (m.find()) {
+            sb.setSpan(new android.text.style.RelativeSizeSpan(1.25f), m.start(), m.end(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(ctx.getColor(R.color.signo_fonetico)),
+                    m.start(), m.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
     /** Convierte cada /ipa/ del texto en un enlace que abre Sonidos con esa pronunciación. */
     static CharSequence enlazar(Context ctx, CharSequence texto) {
         if (texto == null) return null;
-        SpannableStringBuilder sb = new SpannableStringBuilder(texto);
+        SpannableStringBuilder sb = new SpannableStringBuilder(signos(ctx, texto));
         Matcher m = IPA.matcher(sb.toString());
         while (m.find()) {
             final String ipa = m.group();

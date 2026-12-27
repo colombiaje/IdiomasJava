@@ -196,7 +196,7 @@ public class OidoActivity extends AppCompatActivity {
             String nota = g == null ? null : en ? g[4] : g[1];
             if (nota != null && !nota.equals("—")) t.append("  ").append(nota);
         }
-        v.setText(t);
+        v.setText(Sonidos.signos(this, t));
         android.graphics.drawable.GradientDrawable caja = new android.graphics.drawable.GradientDrawable();
         caja.setColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
         caja.setCornerRadius(dp(10));
@@ -250,7 +250,7 @@ public class OidoActivity extends AppCompatActivity {
         w.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, c, 0);
         w.setSpan(new android.text.style.RelativeSizeSpan(0.8f), c, w.length(), 0);
         w.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.dic_fuente)), c, w.length(), 0);
-        t.setText(w);
+        t.setText(Sonidos.signos(this, w));
         t.setTextSize(18);
         t.setTextColor(getColor(R.color.primario));
         f.addView(t);
@@ -646,7 +646,7 @@ public class OidoActivity extends AppCompatActivity {
 
     private TextView texto(String t, int sp, int color) {
         TextView v = new TextView(this);
-        v.setText(t);
+        v.setText(Sonidos.signos(this, t));
         v.setTextSize(sp);
         v.setTextColor(getColor(color));
         v.setLineSpacing(0, 1.1f);
@@ -670,7 +670,7 @@ public class OidoActivity extends AppCompatActivity {
         s.setSpan(new android.text.style.RelativeSizeSpan(0.7f), w.length(), s.length(),
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         Button b = boton("", false);
-        b.setText(s);
+        b.setText(Sonidos.signos(this, s));
         b.setTextSize(21);
         b.setPadding(dp(4), 0, dp(4), 0);
         return b;

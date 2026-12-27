@@ -1021,7 +1021,8 @@ public class LectorActivity extends AppCompatActivity {
         findViewById(R.id.btnBuscar).setOnClickListener(v -> {
             barra.setVisibility(View.VISIBLE);
             etBuscar.requestFocus();
-            imm.showSoftInput(etBuscar, 0);
+            etBuscar.selectAll(); // lo que se escriba reemplaza la búsqueda anterior, no se le suma
+            etBuscar.post(() -> imm.showSoftInput(etBuscar, 0));
         });
         findViewById(R.id.btnCerrarBusqueda).setOnClickListener(v -> {
             imm.hideSoftInputFromWindow(etBuscar.getWindowToken(), 0);
@@ -1032,9 +1033,13 @@ public class LectorActivity extends AppCompatActivity {
         findViewById(R.id.btnAnterior).setOnClickListener(v -> irAHallazgo(hallazgoActual - 1));
         etBuscar.setOnEditorActionListener((v, actionId, ev) -> {
             imm.hideSoftInputFromWindow(etBuscar.getWindowToken(), 0);
-            irAHallazgo(hallazgoActual + 1);
+            // Texto recién escrito: queda en el resultado que ya se ve; si se repite la tecla, el siguiente
+            irAHallazgo(busquedaNueva ? hallazgoActual : hallazgoActual + 1);
+            busquedaNueva = false;
+            etBuscar.clearFocus(); // al volver a tocar el campo se selecciona todo
             return true;
         });
+        etBuscar.setSelectAllOnFocus(true);
         etBuscar.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
@@ -1045,16 +1050,38 @@ public class LectorActivity extends AppCompatActivity {
         });
     }
 
-    /** Busca sin distinguir mayúsculas; marca todas y va a la primera visible. */
+    private boolean busquedaNueva = false;
+    private int[] origenBusqueda; // {párrafo, letra} donde se estaba leyendo al empezar a escribir
+
+    /** Primera letra visible de la lectura. */
+    private int[] primeraVisible() {
+        int p = Math.max(0, layoutManager.findFirstVisibleItemPosition());
+        View v = layoutManager.findViewByPosition(p);
+        if (!(v instanceof TextView) || ((TextView) v).getLayout() == null) return new int[]{p, 0};
+        TextView tv = (TextView) v;
+        android.text.Layout l = tv.getLayout();
+        int y = Math.max(0, -tv.getTop() - tv.getTotalPaddingTop());
+        return new int[]{p, l.getLineStart(l.getLineForVertical(y))};
+    }
+
+    /** Comillas y apóstrofos tipográficos como los del teclado (misma longitud). */
+    private static String paraBuscar(String s) {
+        return s.toLowerCase(Locale.ROOT).replace('’', '\'').replace('‘', '\'').replace('“', '"').replace('”', '"');
+    }
+
+    /** Busca sin distinguir mayúsculas; marca todas y va a la primera desde donde se estaba leyendo. */
     private void buscar(String q) {
         java.util.Set<Integer> tocados = new java.util.HashSet<>();
         for (int[] h : hallazgos) tocados.add(h[0]);
         hallazgos.clear();
         hallazgoActual = -1;
-        String b = q.trim().toLowerCase(Locale.ROOT);
+        busquedaNueva = true;
+        String b = paraBuscar(q.trim());
+        if (b.length() < 2) origenBusqueda = null;
+        else if (origenBusqueda == null) origenBusqueda = primeraVisible();
         if (b.length() >= 2) {
             for (int p = 0; p < parrafos.size(); p++) {
-                String t = parrafos.get(p).toLowerCase(Locale.ROOT);
+                String t = paraBuscar(parrafos.get(p));
                 int i = t.indexOf(b);
                 while (i >= 0) {
                     hallazgos.add(new int[]{p, i, i + b.length()});
@@ -1068,10 +1095,10 @@ public class LectorActivity extends AppCompatActivity {
             tvConteo.setText(b.length() >= 2 ? getString(R.string.buscar_sin_resultados) : "");
             return;
         }
-        // Primera coincidencia desde donde se está leyendo
-        int desde = Math.max(0, layoutManager.findFirstVisibleItemPosition());
+        // Primera coincidencia desde donde se estaba leyendo (no desde donde llevó la letra anterior)
         int k = 0;
-        while (k < hallazgos.size() && hallazgos.get(k)[0] < desde) k++;
+        while (k < hallazgos.size() && (hallazgos.get(k)[0] < origenBusqueda[0]
+                || hallazgos.get(k)[0] == origenBusqueda[0] && hallazgos.get(k)[1] < origenBusqueda[1])) k++;
         irAHallazgo(k < hallazgos.size() ? k : 0);
     }
 
@@ -1085,7 +1112,28 @@ public class LectorActivity extends AppCompatActivity {
         if (anterior >= 0 && anterior != p) adapter.notifyItemChanged(anterior);
         adapter.notifyItemChanged(p);
         tvConteo.setText(getString(R.string.buscar_conteo, k + 1, n));
+        if (mostrarLetra(p, hallazgos.get(k)[1])) return;
+        // El párrafo no está en pantalla: primero se trae y luego se baja hasta la palabra
         layoutManager.scrollToPositionWithOffset(p, 0);
+        final int este = k;
+        final View lista = findViewById(R.id.listaParrafos);
+        lista.post(() -> {
+            if (hallazgoActual == este && este < hallazgos.size() && hallazgos.get(este)[0] == p) {
+                mostrarLetra(p, hallazgos.get(este)[1]);
+            }
+        });
+    }
+
+    /** Deja a la vista el renglón de esa letra (los párrafos pueden ser más largos que la pantalla). */
+    private boolean mostrarLetra(int p, int letra) {
+        View v = layoutManager.findViewByPosition(p);
+        if (!(v instanceof TextView) || ((TextView) v).getLayout() == null) return false;
+        TextView tv = (TextView) v;
+        android.text.Layout l = tv.getLayout();
+        int y = tv.getTotalPaddingTop() + l.getLineTop(l.getLineForOffset(Math.min(letra, l.getText().length())));
+        int alto = findViewById(R.id.listaParrafos).getHeight();
+        layoutManager.scrollToPositionWithOffset(p, alto / 4 - y);
+        return true;
     }
 
     // ---- Pantalla: barras del sistema y panel ----

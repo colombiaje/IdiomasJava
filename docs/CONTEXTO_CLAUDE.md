@@ -1,8 +1,14 @@
 # Informe de contexto — Crátilo (app Android para aprender idiomas)
 
-Actualizado: 27 dic 2026, build 72. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
+Actualizado: 27 dic 2026, build 73. Para continuar en un chat nuevo: leer este archivo completo y `docs/METODO_INGLES.md` (§5 a §7) antes de proponer cambios.
 
 ## 0. Siguiente paso (para el chat nuevo)
+- **Build 73, por probar (pedido por Jorge, 27 dic):**
+  1. *Buscador del lector.* Fallaba desde la segunda búsqueda: 🔍 dejaba el texto anterior y lo nuevo se le sumaba (0 resultados); además saltaba al inicio del párrafo y no a la palabra (los del Timeo son más largos que la pantalla), la tecla de buscar se saltaba el primer resultado, y ’ no coincidía con '. Ahora 🔍 o tocar el campo selecciona todo, se baja hasta el renglón (`mostrarLetra`) y se busca desde donde se estaba leyendo (`origenBusqueda`).
+  2. *Repaso con capas* (interruptor Modo inglés como en Oído, prefs `lector_modo`): inglés = botones y avisos en inglés, sin español; español = además los equivalentes (`Diccionario.espanol`) solo después de Mostrar.
+  3. *▶ Verso / ▶ Oración en Repaso:* solo suena al tocar el botón (decisión de Jorge: para concentrarse), después de Mostrar; canción = grabación original (si no se puede, Azure o Android); lectura = Azure. El mismo botón detiene.
+  4. Repaso y Canciones dicen qué voz suena, como el lector.
+  5. Signos fonéticos más grandes (×1,25) y en color frambuesa `signo_fonetico` (#C2185B) en diccionario, Repaso, Oído, Sonidos y detalle de Evaluar (`Sonidos.signos`).
 - **Build 72, por probar: lo mismo en Repaso y Canciones** (`VozAzure.palabra`). Frases guardadas en Repaso y versos no cambian.
 - **Build 71, probada OK por Jorge (velocidades, consumo y Comparar): palabras sin voz humana con Azure también en el lector** (Palabra y Practicar; aprobado por Jorge, 27 dic). Causa: `hablar` excluía a propósito las palabras. Se pide un solo audio a velocidad normal y Lento/Medio lo reproducen a 0,5/0,75 (`VozAzure.leer` con `ritmo`), porque la marca `prosody` cobraría 31 caracteres más por palabra. Una palabra con voz humana (EE. UU. o británica) no cambia; si Azure falla, Android.
 - **Build 70, por probar: pares de Sonidos sin voz humana de EE. UU.** Causa: *cop, fool, ben, fan, sip, jeep, jet* sin grabación y *cheap* solo británica. Pares nuevos, con las dos palabras de la misma serie de grabaciones (comprobado en `ingles.db`, no escuchado): nut/not, pig/big, fast/vast, sue/zoo, she/see, gin/chin, yam/jam. Queda full/fool: el único par ʊ/uː con voz humana era soot/suit y *soot* tiene varias pronunciaciones. En Sonidos, la palabra sin voz humana de EE. UU. suena con Azure si está en uso (`oirPalabra` → `hablarAzure`; hoy *fool, about, food, hello*, 18 caracteres en total y una sola vez por equipo y voz); si falla: humana británica o Android. Se marca en rojo claro (sintética). La Guía conserva los pares viejos como ejemplos escritos.

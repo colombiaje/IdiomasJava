@@ -35,6 +35,8 @@
 
     <!-- Colores de las propiedades del diccionario -->
     <color name="dic_categoria">#1F3A5F</color>
+    <!-- Signos fonéticos en toda la app: resaltan sobre el azul y el gris -->
+    <color name="signo_fonetico">#C2185B</color>
     <color name="dic_espanol">#1B6E3A</color>
     <color name="dic_definicion">#3A3A3A</color>
     <color name="dic_forma">#6A3FA0</color>

@@ -1095,6 +1095,7 @@ public class CancionActivity extends AppCompatActivity {
             }
         }
         actualizarBotonesGuardar();
+        decirVoz("");
         if (palIni < 0) {
             tvExplicacion.setText(R.string.can_toca_palabra);
             btnVerEspanol.setVisibility(View.GONE);
@@ -1144,12 +1145,26 @@ public class CancionActivity extends AppCompatActivity {
         String[] audio = Diccionario.audioDe(w);
         if (audio == null) {
             voz.detener();
-            azure.palabra(this, w, ritmo, () -> hablar(w));
+            conAzure(w, ritmo);
             return;
         }
         voz.reproducir(audio[1], ritmo, ok -> {
-            if (!ok) azure.palabra(this, w, ritmo, () -> hablar(w));
+            if (ok) decirVoz(getString(R.string.audio_humano, audio[0]));
+            else conAzure(w, ritmo);
         });
+    }
+
+    private void conAzure(String w, float ritmo) {
+        azure.palabra(this, w, ritmo,
+                () -> decirVoz(getString(R.string.voz_az_suena, Azure.nombreVoz(Azure.voz(this)))),
+                () -> { }, () -> hablar(w));
+    }
+
+    /** Dice qué voz suena (humana, Azure o Android), como en el lector. */
+    private void decirVoz(String s) {
+        TextView v = findViewById(R.id.tvVozPalabra);
+        v.setText(s);
+        v.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void hablar(String t) {
@@ -1157,6 +1172,7 @@ public class CancionActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.voz_no_lista, Toast.LENGTH_SHORT).show();
             return;
         }
+        decirVoz(getString(R.string.audio_android_frase));
         tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "cancion");
     }
 

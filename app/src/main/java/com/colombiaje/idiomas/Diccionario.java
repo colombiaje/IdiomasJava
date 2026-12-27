@@ -406,6 +406,26 @@ public class Diccionario {
     }
 
     /** true si la palabra (o su lema) tiene equivalentes en español. */
+    /** Hasta seis equivalentes en español (los de la palabra; si no tiene, los de su lema); "" si no hay. */
+    static synchronized String espanol(String palabra) {
+        Set<String> r = new LinkedHashSet<>();
+        juntarEspanol(buscar(palabra), r, true);
+        return android.text.TextUtils.join(", ", r);
+    }
+
+    private static void juntarEspanol(JSONArray entradas, Set<String> r, boolean conLema) {
+        for (int k = 0; entradas != null && k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            JSONArray es = e == null ? null : e.optJSONArray("es");
+            for (int j = 0; es != null && j < es.length() && r.size() < 6; j++) r.add(es.optString(j));
+        }
+        for (int k = 0; conLema && r.isEmpty() && entradas != null && k < entradas.length(); k++) {
+            JSONObject e = entradas.optJSONObject(k);
+            String lema = e == null ? "" : e.optString("of", "");
+            if (!lema.isEmpty()) juntarEspanol(buscar(lema), r, false);
+        }
+    }
+
     public static synchronized boolean tieneEspanol(String palabra) {
         JSONArray entradas = buscar(palabra);
         if (entradas == null) return false;
