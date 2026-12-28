@@ -429,7 +429,14 @@ final class PanelAzure {
         }
         caja.addView(g);
         int letras = p.texto.replaceAll("[^\\p{L}]", "").length();
-        if (letras != p.sonidos.size()) {
+        java.util.List<String> signos = new java.util.ArrayList<>();
+        for (Azure.Sonido s : p.sonidos) signos.add(s.signo);
+        String porque = LetrasSonidos.explicar(p.texto, signos);
+        if (porque != null && !porque.isEmpty()) { // qué letras son mudas y cuáles van juntas, en esta palabra
+            TextView nota = texto(a, "", 13);
+            nota.setText(Sonidos.signos(a, a.getString(R.string.az_det_letras_de, letras, p.sonidos.size(), porque)));
+            caja.addView(nota);
+        } else if (letras != p.sonidos.size()) {
             caja.addView(gris(a, a.getString(R.string.az_det_letras, letras, p.sonidos.size())));
         }
         SpannableStringBuilder sb = new SpannableStringBuilder(

@@ -659,6 +659,7 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="grab_sin_permiso_en">Recording needs microphone permission.</string>
     <string name="az_evaluando_en">Assessing with Azure…</string>
     <string name="dud_adivina">«%1$s» es la palabra entera más parecida que encontró Azure. No significa que hayas pronunciado cada una de sus letras.</string>
+    <string name="az_det_letras_de">%1$d letras, %2$d sonidos: %3$s.</string>
     <string name="az_det_letras">%1$d letras, %2$d sonidos: hay letras que no suenan y otras que juntas forman un solo sonido.</string>
     <string name="btn_palabra_en">Word</string>
     <string name="btn_frase_en">Phrase</string>
