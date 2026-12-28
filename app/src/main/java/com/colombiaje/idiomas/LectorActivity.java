@@ -383,11 +383,12 @@ public class LectorActivity extends AppCompatActivity {
 
     /** Fondo de la lectura, del panel e interruptor según el modo (inglés: petróleo; español: terracota). */
     private void aplicarColoresModo(androidx.appcompat.widget.SwitchCompat sw) {
-        int lectura = getColor(practicando ? R.color.practica_lectura
+        boolean azure = Azure.activado(this) && Azure.hayClave(this); // en Practicar: lila encendido, durazno apagado
+        int lectura = getColor(practicando ? (azure ? R.color.practica_azure_lectura : R.color.practica_lectura)
                 : modoIngles ? R.color.modo_ingles_lectura : R.color.modo_es_lectura);
-        int panel = getColor(practicando ? R.color.practica_panel
+        int panel = getColor(practicando ? (azure ? R.color.practica_azure_panel : R.color.practica_panel)
                 : modoIngles ? R.color.modo_ingles_panel : R.color.modo_es_panel);
-        int borde = getColor(practicando ? R.color.practica_borde
+        int borde = getColor(practicando ? (azure ? R.color.practica_azure_borde : R.color.practica_borde)
                 : modoIngles ? R.color.modo_ingles_borde : R.color.modo_es_borde);
         int acento = getColor(modoIngles ? R.color.modo_ingles_acento : R.color.modo_es_acento);
         findViewById(R.id.listaParrafos).setBackgroundColor(lectura);
@@ -855,6 +856,7 @@ public class LectorActivity extends AppCompatActivity {
     private void pintarModoAzure() {
         boolean con = Azure.activado(this) && Azure.hayClave(this);
         PanelAzure.pintarInterruptor(this, findViewById(R.id.btnModoAzure), false);
+        if (practicando) aplicarColoresModo(swModoIngles);
         findViewById(R.id.btnEvaluar).setAlpha(con ? 1f : 0.5f);
         ((Button) findViewById(R.id.btnVoz)).setText(getString(R.string.voz_boton,
                 Azure.hablaAzure(this) ? Azure.nombreVoz(Azure.voz(this)) : "Android"));

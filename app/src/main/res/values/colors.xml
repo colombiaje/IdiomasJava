@@ -62,4 +62,8 @@
     <color name="son_rojo_borde">#E8B4AF</color>
     <color name="son_gris">#FFFFFF</color>
     <color name="son_gris_borde">#D5DCE6</color>
+    <!-- Practicar con Azure encendido: lila, para no confundirse con el rojizo (español) ni el azulado (inglés) -->
+    <color name="practica_azure_lectura">#FAF6FE</color>
+    <color name="practica_azure_panel">#E9DDF6</color>
+    <color name="practica_azure_borde">#B39BD3</color>
 </resources>

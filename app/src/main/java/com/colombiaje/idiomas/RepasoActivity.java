@@ -123,7 +123,10 @@ public class RepasoActivity extends AppCompatActivity {
 
     private void pintarAzure() {
         PanelAzure.pintarInterruptor(this, findViewById(R.id.btnModoAzure), en);
-        findViewById(R.id.btnEvaluarRep).setAlpha(Azure.activado(this) && Azure.hayClave(this) ? 1f : 0.5f);
+        boolean con = Azure.activado(this) && Azure.hayClave(this);
+        findViewById(R.id.btnEvaluarRep).setAlpha(con ? 1f : 0.5f);
+        findViewById(R.id.panelPractica).setBackgroundColor(
+                getColor(con ? R.color.practica_azure_panel : R.color.practica_panel));
     }
 
     /** Cambia la capa sin perder la tarjeta ni si ya se mostró la respuesta. */
