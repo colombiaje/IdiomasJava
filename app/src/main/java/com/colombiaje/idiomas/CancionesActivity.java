@@ -54,12 +54,12 @@ public class CancionesActivity extends AppCompatActivity {
         findViewById(R.id.btnAgregarCancion).setOnClickListener(v -> {
             idDestino = null;
             // El selector de Android no dice para qué es: se avisa que primero va el AUDIO
-            new AlertDialog.Builder(this)
+            Cerrar.en(new AlertDialog.Builder(this)
                     .setTitle(R.string.can_paso1_titulo)
                     .setMessage(R.string.can_paso1_msg)
                     .setPositiveButton(R.string.can_elegir_audio, (d, w) ->
                             elegirAudio.launch(new String[]{"audio/*"}))
-                    .setNegativeButton(android.R.string.cancel, null).show();
+                    .setNegativeButton(android.R.string.cancel, null).show());
         });
     }
 
@@ -152,7 +152,7 @@ public class CancionesActivity extends AppCompatActivity {
             op.add(todas[j]);
             accion.add(j);
         }
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(k.titulo)
                 .setItems(op.toArray(new String[0]), (d, n) -> {
                     idDestino = k.id;
@@ -162,14 +162,14 @@ public class CancionesActivity extends AppCompatActivity {
                     else if (i == 2) borrarTiempos(k);
                     else if (i == 3) elegirAudio.launch(new String[]{"audio/*"});
                     else confirmarQuitar(k);
-                }).show();
+                }).show());
     }
 
     private void renombrar(Canciones.Cancion k) {
         EditText et = new EditText(this);
         et.setText(k.titulo);
         et.setSelectAllOnFocus(true);
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.can_renombrar)
                 .setView(conMargen(et))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -179,7 +179,7 @@ public class CancionesActivity extends AppCompatActivity {
                     Canciones.actualizar(this, k);
                     mostrarLista();
                 })
-                .setNegativeButton(android.R.string.cancel, null).show();
+                .setNegativeButton(android.R.string.cancel, null).show());
     }
 
     /** Deja la letra igual pero sin tiempos (los versos se vuelven a marcar al repetirlos). */
@@ -240,7 +240,7 @@ public class CancionesActivity extends AppCompatActivity {
     private void pedirLetra() {
         String titulo = tituloDestino();
         boolean nueva = idDestino == null && audioNuevo != null;
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(getString(nueva ? R.string.can_letra_titulo_nueva : R.string.can_letra_titulo_de, titulo))
                 .setItems(getResources().getStringArray(R.array.can_letra_opciones), (d, i) -> {
                     if (i == 0) buscarLrclib(titulo);
@@ -249,7 +249,7 @@ public class CancionesActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cancelarNueva())
                 .setOnCancelListener(d -> cancelarNueva())
-                .show();
+                .show());
     }
 
     private String tituloDestino() {
@@ -268,7 +268,7 @@ public class CancionesActivity extends AppCompatActivity {
         et.setText(sugerido.replace('.', ' ').replace('_', ' ').replaceAll("\\s+", " ").trim());
         et.setSelectAllOnFocus(true);
         et.setHint(R.string.can_buscar_hint);
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.can_buscar_titulo)
                 .setView(conMargen(et))
                 .setPositiveButton(R.string.can_buscar, (d, w) -> {
@@ -292,7 +292,7 @@ public class CancionesActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> pedirLetra())
                 .setOnCancelListener(d -> pedirLetra())
-                .show();
+                .show());
     }
 
     private void mostrarResultados(String q, List<Lrclib.Resultado> res) {
@@ -313,12 +313,12 @@ public class CancionesActivity extends AppCompatActivity {
                     + r.pista + " — " + r.artista
                     + (r.duracion > 0 ? String.format(java.util.Locale.ROOT, " · %d:%02d", r.duracion / 60, r.duracion % 60) : "");
         }
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.can_resultados)
                 .setItems(items, (d, i) -> usarLetra(res.get(i).letra()))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> buscarLrclib(q))
                 .setOnCancelListener(d -> buscarLrclib(q))
-                .show();
+                .show());
     }
 
     private void cancelarNueva() {
@@ -358,12 +358,13 @@ public class CancionesActivity extends AppCompatActivity {
         et.setMaxLines(12);
         et.setGravity(Gravity.TOP);
         et.setHint(R.string.can_pegar_hint);
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.can_letra_pegar)
                 .setView(conMargen(et))
                 .setPositiveButton(android.R.string.ok, (d, w) -> usarLetra(et.getText().toString()))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cancelarNueva())
-                .show();
+                .setOnCancelListener(d -> cancelarNueva())
+                .show());
     }
 
     private void usarLetra(String texto) {

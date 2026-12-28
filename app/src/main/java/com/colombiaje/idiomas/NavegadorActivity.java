@@ -208,9 +208,9 @@ public class NavegadorActivity extends AppCompatActivity {
                 if (isFinishing()) return;
                 espera.dismiss();
                 if (err != null) {
-                    new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
+                    Cerrar.en(new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
                             .setMessage(getString(R.string.nav_error_descarga, err))
-                            .setPositiveButton(android.R.string.ok, null).show();
+                            .setPositiveButton(android.R.string.ok, null).show());
                     return;
                 }
                 startActivity(new Intent(this, ImportarActivity.class)
@@ -233,14 +233,14 @@ public class NavegadorActivity extends AppCompatActivity {
     private void importarPagina() {
         String url = web.getUrl();
         if (url == null || !url.startsWith("http")) return;
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.nav_importar_pagina)
                 .setMessage(getString(R.string.nav_importar_pagina_pregunta, web.getTitle()))
                 .setPositiveButton(R.string.nav_importar, (d, w) ->
                         startActivity(new Intent(this, ImportarActivity.class)
                                 .putExtra(ImportarActivity.EXTRA_URL, url)))
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .show());
     }
 
     private void aplicarMargenes() {

@@ -74,11 +74,11 @@ public class ImportarActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 espera.dismiss();
                 if (ferr != null) {
-                    new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
+                    Cerrar.en(new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
                             .setMessage(ferr)
                             .setPositiveButton(android.R.string.ok, (x, y) -> finish())
                             .setOnCancelListener(x -> finish())
-                            .show();
+                            .show());
                 } else {
                     startActivity(new Intent(this, LectorActivity.class)
                             .putExtra(LectorActivity.EXTRA_DOC, fid));

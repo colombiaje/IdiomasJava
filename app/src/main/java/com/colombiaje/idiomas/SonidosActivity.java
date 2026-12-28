@@ -279,6 +279,7 @@ public class SonidosActivity extends AppCompatActivity {
         nav.addView(ant);
         nav.addView(cuenta, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         nav.addView(sig);
+        nav.addView(Cerrar.equis(this, d::cancel), new LinearLayout.LayoutParams(dp(40), dp(44)));
         v.addView(nav);
 
         // Signo · 🔊 Sonido · nombre (solo si dice algo distinto del signo)

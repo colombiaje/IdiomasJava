@@ -74,7 +74,7 @@ final class Limites {
     }
 
     static void mostrar(Context c, String... ids) {
-        dialogo(c, ids).setPositiveButton(boton(ids[0]), null).show();
+        Cerrar.en(dialogo(c, ids).setPositiveButton(boton(ids[0]), null).show());
     }
 
     /** La primera vez que se usa la herramienta muestra sus límites y luego sigue; después, sigue directo. */
@@ -85,9 +85,9 @@ final class Limites {
             luego.run();
             return;
         }
-        dialogo(c, id).setPositiveButton(boton(id), (d, w) -> {
+        Cerrar.en(dialogo(c, id).setPositiveButton(boton(id), (d, w) -> {
             sp.edit().putBoolean(clave, true).apply();
             luego.run();
-        }).show();
+        }).show());
     }
 }

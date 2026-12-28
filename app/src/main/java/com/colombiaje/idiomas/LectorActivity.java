@@ -884,13 +884,13 @@ public class LectorActivity extends AppCompatActivity {
         }
         SharedPreferences sp = getSharedPreferences("azure", MODE_PRIVATE);
         if (!sp.getBoolean("acepta_envio", false)) {
-            new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_envio_titulo)
+            Cerrar.en(new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_envio_titulo)
                     .setMessage(R.string.az_envio)
                     .setPositiveButton(R.string.az_envio_si, (d, w) -> {
                         sp.edit().putBoolean("acepta_envio", true).apply();
                         Limites.primeraVez(this, "evaluar", this::enviarAEvaluar);
                     })
-                    .setNegativeButton(android.R.string.cancel, null).show();
+                    .setNegativeButton(android.R.string.cancel, null).show());
             return;
         }
         Limites.primeraVez(this, "evaluar", this::enviarAEvaluar);
@@ -940,9 +940,9 @@ public class LectorActivity extends AppCompatActivity {
     private void avisarConsumo(boolean voz) {
         int n = ConsumoAzure.avisoNuevo(this, voz);
         if (n > 0) {
-            new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_con_titulo)
+            Cerrar.en(new androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.az_con_titulo)
                     .setMessage(getString(voz ? R.string.az_aviso_voz : R.string.az_aviso, n))
-                    .setPositiveButton(R.string.lim_entendido, null).show();
+                    .setPositiveButton(R.string.lim_entendido, null).show());
         }
     }
 

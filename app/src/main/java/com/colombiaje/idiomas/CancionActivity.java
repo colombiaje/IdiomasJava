@@ -1330,11 +1330,11 @@ public class CancionActivity extends AppCompatActivity {
     private void pedirSincronizar() {
         if (lineas.isEmpty() || !preparado) return;
         if (sincronizando) return;
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.can_sincronizar)
                 .setMessage(sinc ? R.string.can_sinc_reemplazar : R.string.can_sinc_explicar)
                 .setPositiveButton(R.string.can_sinc_empezar, (d, w) -> empezarSinc())
-                .setNegativeButton(android.R.string.cancel, null).show();
+                .setNegativeButton(android.R.string.cancel, null).show());
     }
 
     // ---------- Marcar un verso ahí mismo ----------

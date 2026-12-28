@@ -181,8 +181,9 @@ public class RepasoActivity extends AppCompatActivity {
             }
 
             @Override
-            public void modelo(Runnable alTerminar) {
-                RepasoActivity.this.modelo(alTerminar);
+            public void modelo(boolean completo, Runnable alTerminar) {
+                if (completo) contexto(alTerminar);
+                else RepasoActivity.this.modelo(alTerminar);
             }
 
             @Override
@@ -204,16 +205,14 @@ public class RepasoActivity extends AppCompatActivity {
                 filaNotas.setVisibility(resto);
                 findViewById(R.id.btnAbrirTexto).setVisibility(abierta ? View.GONE : View.VISIBLE);
                 findViewById(R.id.btnQuitarRep).setVisibility(abierta ? View.GONE : View.VISIBLE);
-                btnPracticar.setText(abierta ? tr(R.string.rep_practicar_cerrar, R.string.rep_practicar_cerrar_en)
-                        : tr(R.string.rep_practicar, R.string.rep_practicar_en));
+                btnPracticar.setVisibility(resto); // el panel se cierra con su ✕
             }
         });
         btnPracticar.setOnClickListener(v -> {
             JSONObject a = actual();
             if (a == null || !mostrada) return;
             detenerAudio();
-            if (practica.abierta()) practica.cerrar();
-            else practica.abrir(a.optString("t"), !"f".equals(a.optString("tipo")));
+            practica.abrir(a.optString("t"), !"f".equals(a.optString("tipo")), a.optString("ctx").trim(), esCancion(a));
         });
         btnOtraVez = findViewById(R.id.btnOtraVez);
         btnBien = findViewById(R.id.btnBien);
@@ -236,10 +235,6 @@ public class RepasoActivity extends AppCompatActivity {
                     @Override
                     public void onDone(String id) {
                         runOnUiThread(() -> {
-                            if ("ctx".equals(id)) {
-                                pintarPlay(false);
-                                return;
-                            }
                             Runnable r = trasTts;
                             trasTts = null;
                             if (r != null) r.run();
@@ -716,12 +711,20 @@ public class RepasoActivity extends AppCompatActivity {
         boolean parar = sonandoCtx;
         detenerAudio();
         if (parar) return;
-        String ctx = a.optString("ctx").trim();
-        boolean original = esCancion(a) && oirVerso(a, ctx);
         pintarPlay(true);
-        if (!original) {
-            azure.palabra(this, ctx, ritmoFrase(), this::decirAzure, () -> pintarPlay(false), () -> hablar(ctx, "ctx"));
-        }
+        contexto(() -> pintarPlay(false));
+    }
+
+    /** Verso original de la canción si se puede; si no, y en lecturas, Azure o Android. */
+    private void contexto(Runnable alTerminar) {
+        JSONObject a = actual();
+        if (a == null) return;
+        String ctx = a.optString("ctx").trim();
+        if (esCancion(a) && oirVerso(a, ctx, alTerminar)) return;
+        azure.palabra(this, ctx, ritmoFrase(), this::decirAzure, alTerminar, () -> {
+            trasTts = alTerminar;
+            hablar(ctx, "rep");
+        });
     }
 
     /** Un solo audio para las tres velocidades: ir más lento no gasta otra vez. */
@@ -737,21 +740,20 @@ public class RepasoActivity extends AppCompatActivity {
         tvVoz.setText(tr(R.string.voz_az_suena, R.string.voz_az_suena_en, Azure.nombreVoz(Azure.voz(this))));
     }
 
-    /** Verso de canción: el original si se puede. Lo demás, la voz modelo. */
     private void oir() {
         JSONObject a = actual();
         if (a == null || practica.ocupada()) return;
         detenerAudio();
-        if ("f".equals(a.optString("tipo")) && esCancion(a) && oirVerso(a, a.optString("t"))) return;
         modelo(() -> { });
     }
 
-    /** Voz modelo: palabra con grabación humana si existe; si no (y las frases), Azure si está en uso, o Android. */
+    /** Voz modelo: verso guardado, el original; palabra, grabación humana si existe; lo demás, Azure si está en uso, o Android. */
     private void modelo(Runnable alTerminar) {
         JSONObject a = actual();
         if (a == null) return;
         String t = a.optString("t");
         boolean palabra = "p".equals(a.optString("tipo"));
+        if (!palabra && esCancion(a) && oirVerso(a, t, alTerminar)) return;
         float ritmo = palabra ? ritmoPalabra() : ritmoFrase();
         Runnable sintetica = () -> azure.palabra(this, t, ritmo, this::decirAzure, alTerminar, () -> {
             trasTts = alTerminar;
@@ -769,7 +771,7 @@ public class RepasoActivity extends AppCompatActivity {
     }
 
     /** Suena el verso desde la canción original; false si no se puede (otro equipo, sin tiempos). */
-    private boolean oirVerso(JSONObject a, String verso) {
+    private boolean oirVerso(JSONObject a, String verso, Runnable alTerminar) {
         String id = a.optString("doc").substring(Canciones.PREFIJO_DOC.length());
         Canciones.Cancion k = Canciones.obtener(this, id);
         if (k == null || !Canciones.audioDisponible(this, k)) return false;
@@ -805,11 +807,11 @@ public class RepasoActivity extends AppCompatActivity {
                     if (ritmo != 1f) m.setPlaybackParams(m.getPlaybackParams().setSpeed(ritmo).setPitch(1f));
                     r = ritmo;
                 } catch (Exception ignored) { } // el equipo no permite cambiarla: suena normal
-                h.postDelayed(this::detenerAudio, (long) (Math.max(1000, Math.min(20000, fin - ini)) / r));
+                h.postDelayed(() -> finVerso(m, alTerminar), (long) (Math.max(1000, Math.min(20000, fin - ini)) / r));
             });
-            mp.setOnCompletionListener(m -> detenerAudio());
+            mp.setOnCompletionListener(m -> finVerso(m, alTerminar));
             mp.setOnErrorListener((m, q, x) -> {
-                if (mpVerso == m) detenerAudio();
+                finVerso(m, alTerminar);
                 return true;
             });
             mpVerso = mp;
@@ -817,22 +819,31 @@ public class RepasoActivity extends AppCompatActivity {
             tvVoz.setText(tr(R.string.rep_voz_original, R.string.rep_voz_original_en));
             return true;
         } catch (Exception e) {
-            detenerAudio();
+            pararVerso();
             return false;
         }
+    }
+
+    private void finVerso(MediaPlayer m, Runnable alTerminar) {
+        if (mpVerso != m) return; // ya se detuvo
+        pararVerso();
+        alTerminar.run();
+    }
+
+    private void pararVerso() {
+        if (mpVerso == null) return;
+        try {
+            mpVerso.stop();
+        } catch (Exception ignored) { }
+        mpVerso.release();
+        mpVerso = null;
     }
 
     private void detenerAudio() {
         h.removeCallbacksAndMessages(null);
         trasTts = null;
         if (practica != null) practica.callar();
-        if (mpVerso != null) {
-            try {
-                mpVerso.stop();
-            } catch (Exception ignored) { }
-            mpVerso.release();
-            mpVerso = null;
-        }
+        pararVerso();
         if (voz != null) voz.detener();
         if (azure != null) azure.detener();
         if (tts != null) tts.stop();
@@ -841,7 +852,9 @@ public class RepasoActivity extends AppCompatActivity {
 
     private void hablar(String t, String id) {
         if (!ttsListo) {
-            pintarPlay(false);
+            Runnable r = trasTts;
+            trasTts = null;
+            if (r != null) r.run();
             return;
         }
         tvVoz.setText(tr(R.string.audio_android_frase, R.string.audio_android_frase_en));

@@ -28,8 +28,8 @@ final class PracticaRepaso {
         /** Detiene todo lo que suena (incluida esta práctica, con callar()). */
         void callarTodo();
 
-        /** Voz modelo del texto; alTerminar cuando acaba de sonar. */
-        void modelo(Runnable alTerminar);
+        /** Voz modelo de lo guardado o, con completo, de su verso u oración; alTerminar cuando acaba de sonar. */
+        void modelo(boolean completo, Runnable alTerminar);
 
         void pedirMicrofono();
 
@@ -49,7 +49,11 @@ final class PracticaRepaso {
     private final TextView guia;
     private final Button btnGrabar, btnComparar, btnEvaluar;
 
-    private String texto;
+    private final com.google.android.material.button.MaterialButtonToggleGroup unidad;
+    private final Button btnCorto, btnCompleto;
+    private String corto, completo; // la palabra o frase guardada, y su verso u oración (null si es lo mismo)
+    private boolean cortoEsPalabra;
+    private String texto; // lo que se practica ahora
     private boolean palabra, abierta, grabando, evaluando;
     private Runnable cuenta;
     private int turno = 0; // para no seguir una comparación que ya se detuvo
@@ -65,6 +69,18 @@ final class PracticaRepaso {
         btnGrabar = a.findViewById(R.id.btnGrabarRep);
         btnComparar = a.findViewById(R.id.btnCompararRep);
         btnEvaluar = a.findViewById(R.id.btnEvaluarRep);
+        unidad = a.findViewById(R.id.grupoUnidadRep);
+        btnCorto = a.findViewById(R.id.btnUnidadCorta);
+        btnCompleto = a.findViewById(R.id.btnUnidadCompleta);
+        unidad.addOnButtonCheckedListener((g, id, si) -> {
+            if (!si || !abierta) return;
+            casa.callarTodo();
+            elegir(id == R.id.btnUnidadCompleta);
+            actualizar();
+        });
+        android.widget.FrameLayout equis = a.findViewById(R.id.cerrarPractica);
+        equis.addView(Cerrar.equis(a, this::cerrar));
+        a.findViewById(R.id.btnConsumoRep).setOnClickListener(v -> PanelAzure.consumo(a, () -> { }));
         btnGrabar.setOnClickListener(v -> {
             if (grabando) terminar();
             else casa.pedirMicrofono();
@@ -86,15 +102,30 @@ final class PracticaRepaso {
         return cuenta != null || grabando;
     }
 
-    void abrir(String t, boolean esPalabra) {
-        texto = t;
-        palabra = esPalabra;
+    void abrir(String t, boolean esPalabra, String entero, boolean cancion) {
+        corto = t;
+        cortoEsPalabra = esPalabra;
+        completo = entero.isEmpty() || Vocabulario.clave(entero).equals(Vocabulario.clave(t)) ? null : entero;
+        abierta = false;
+        unidad.check(R.id.btnUnidadCorta);
+        elegir(false);
+        unidad.setVisibility(completo == null ? View.INVISIBLE : View.VISIBLE);
+        btnCorto.setText(esPalabra ? tr(R.string.btn_palabra, R.string.btn_palabra_en)
+                : tr(R.string.btn_frase, R.string.btn_frase_en));
+        btnCompleto.setText(cancion ? tr(R.string.rep_verso, R.string.rep_verso_en)
+                : tr(R.string.rep_oracion, R.string.rep_oracion_en));
+        ((Button) a.findViewById(R.id.btnConsumoRep)).setText(tr(R.string.az_consumo, R.string.az_consumo_en));
         abierta = true;
         btnComparar.setText(tr(R.string.btn_paso_comparar, R.string.btn_paso_comparar_en));
         btnEvaluar.setText(tr(R.string.az_evaluar, R.string.az_evaluar_en));
         panel.setVisibility(View.VISIBLE);
         actualizar();
         casa.cambio(true);
+    }
+
+    private void elegir(boolean entero) {
+        texto = entero && completo != null ? completo : corto;
+        palabra = cortoEsPalabra && texto.equals(corto);
     }
 
     void cerrar() {
@@ -141,6 +172,8 @@ final class PracticaRepaso {
         btnGrabar.setText(grabando ? tr(R.string.btn_termine, R.string.btn_termine_en)
                 : tr(R.string.btn_paso_grabarme, R.string.btn_paso_grabarme_en));
         btnGrabar.setEnabled(cuenta == null && !evaluando);
+        btnCorto.setEnabled(!ocupada() && !evaluando);
+        btnCompleto.setEnabled(!ocupada() && !evaluando);
         btnComparar.setEnabled(hay && !ocupada());
         btnEvaluar.setEnabled(hay && !ocupada() && !evaluando);
         if (evaluando) guia.setText(tr(R.string.az_evaluando, R.string.az_evaluando_en));
@@ -246,7 +279,7 @@ final class PracticaRepaso {
         casa.callarTodo();
         final int este = ++turno;
         guia.setText(tr(R.string.guia_comparando, R.string.guia_comparando_en));
-        casa.modelo(() -> h.postDelayed(() -> {
+        casa.modelo(texto.equals(completo), () -> h.postDelayed(() -> {
             if (este != turno || !abierta || ocupada()) return;
             guia.setText(tr(R.string.guia_tu_voz, R.string.guia_tu_voz_en));
             grabadora.reproducir(f, () -> {
@@ -267,13 +300,13 @@ final class PracticaRepaso {
         }
         SharedPreferences sp = a.getSharedPreferences("azure", AppCompatActivity.MODE_PRIVATE);
         if (!sp.getBoolean("acepta_envio", false)) {
-            new AlertDialog.Builder(a).setTitle(R.string.az_envio_titulo)
+            Cerrar.en(new AlertDialog.Builder(a).setTitle(R.string.az_envio_titulo)
                     .setMessage(R.string.az_envio)
                     .setPositiveButton(R.string.az_envio_si, (d, w) -> {
                         sp.edit().putBoolean("acepta_envio", true).apply();
                         Limites.primeraVez(a, "evaluar", this::enviar);
                     })
-                    .setNegativeButton(android.R.string.cancel, null).show();
+                    .setNegativeButton(android.R.string.cancel, null).show());
             return;
         }
         Limites.primeraVez(a, "evaluar", this::enviar);
@@ -303,9 +336,9 @@ final class PracticaRepaso {
                 if (a.isFinishing() || a.isDestroyed()) return;
                 int n = ConsumoAzure.avisoNuevo(a, false);
                 if (n > 0) {
-                    new AlertDialog.Builder(a).setTitle(R.string.az_con_titulo)
+                    Cerrar.en(new AlertDialog.Builder(a).setTitle(R.string.az_con_titulo)
                             .setMessage(a.getString(R.string.az_aviso, n))
-                            .setPositiveButton(R.string.lim_entendido, null).show();
+                            .setPositiveButton(R.string.lim_entendido, null).show());
                 }
                 if (!abierta) return;
                 actualizar();

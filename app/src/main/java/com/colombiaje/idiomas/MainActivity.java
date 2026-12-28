@@ -137,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
         TextView titulo = new TextView(this);
         titulo.setText(R.string.enl_titulo);
         titulo.setTextSize(20);
+        titulo.setPadding(0, 0, (int) (36 * dp), 0); // sitio para la ✕
         titulo.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         caja.addView(titulo);
         TextView ayuda = new TextView(this);
@@ -192,7 +193,7 @@ public class MainActivity extends AppCompatActivity {
 
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(caja);
-        hoja.setContentView(sv);
+        hoja.setContentView(Cerrar.hoja(hoja, sv));
         hoja.show();
     }
 
@@ -212,12 +213,12 @@ public class MainActivity extends AppCompatActivity {
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         caja.addView(nombre);
         caja.addView(url);
-        AlertDialog dlg = new AlertDialog.Builder(this)
+        AlertDialog dlg = Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.enl_agregar)
                 .setView(caja)
                 .setPositiveButton(R.string.enl_guardar, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .show());
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String u = url.getText().toString().trim();
             if (!u.matches("(?i)^https?://\\S+$")) {
@@ -271,7 +272,7 @@ public class MainActivity extends AppCompatActivity {
                 b.setPositiveButton(R.string.dic_redescargar, (d, w) -> descargarDiccionario(info));
             }
         }
-        b.show();
+        Cerrar.en(b.show());
     }
 
     private String tamano(long bytes) {
@@ -314,9 +315,9 @@ public class MainActivity extends AppCompatActivity {
                     String[] i = Diccionario.infoCompleto();
                     mostrarSync(getString(R.string.dic_listo, i == null ? "?" : i[0]));
                 } else if (!error.isEmpty()) {
-                    new AlertDialog.Builder(this).setTitle(R.string.dic_titulo)
+                    Cerrar.en(new AlertDialog.Builder(this).setTitle(R.string.dic_titulo)
                             .setMessage(getString(R.string.dic_error, error))
-                            .setPositiveButton(android.R.string.ok, null).show();
+                            .setPositiveButton(android.R.string.ok, null).show());
                 }
             });
         }).start();
@@ -443,8 +444,8 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 espera.dismiss();
                 if (ferr != null) {
-                    new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
-                            .setMessage(ferr).setPositiveButton(android.R.string.ok, null).show();
+                    Cerrar.en(new AlertDialog.Builder(this).setTitle(R.string.importar_titulo_error)
+                            .setMessage(ferr).setPositiveButton(android.R.string.ok, null).show());
                 } else {
                     recargar();
                     abrir(fid); // al volver al inicio, onResume sincroniza
@@ -455,7 +456,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void confirmarBorrado(Biblioteca.Documento d) {
         if (Biblioteca.ID_TIMEO.equals(d.id)) return;
-        new AlertDialog.Builder(this)
+        Cerrar.en(new AlertDialog.Builder(this)
                 .setTitle(R.string.borrar_titulo)
                 .setMessage(getString(R.string.borrar_mensaje, d.titulo))
                 .setPositiveButton(R.string.borrar_si, (x, y) -> {
@@ -463,7 +464,7 @@ public class MainActivity extends AppCompatActivity {
                     recargar();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .show());
     }
 
     private void aplicarMargenes() {

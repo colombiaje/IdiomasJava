@@ -399,13 +399,13 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_aviso">Ya se usó más del %1$d %% de las 5 horas gratuitas de evaluación de este mes. Al 95 %% la evaluación queda en pausa.</string>
     <string name="az_ent_igual">✓ Azure entendió «%1$s»</string>
     <string name="az_ent_dudosa">Azure dudó: primero «%1$s», después «%2$s»</string>
-    <string name="az_ent_otra">✗ Azure lo tomó por «%1$s»</string>
+    <string name="az_ent_otra">Azure la confundió con «%1$s»</string>
     <string name="az_ent_nada">✗ Azure no reconoció ninguna palabra; se esperaba «%1$s»</string>
     <string name="az_ent_sin">No se pudo comprobar qué se entendió</string>
     <string name="az_det_duracion">Duración de las vocales: %1$s</string>
     <string name="az_det_invertida">La /%1$s/ débil duró más que /%2$s/. Haz corta y suave la débil; el peso va en la otra.</string>
     <string name="az_res_repetida">Esta grabación ya estaba evaluada: no gastó cuota.</string>
-    <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó, sobró o no se evaluó. Toca una palabra.</string>
+    <string name="az_res_ayuda">Verde: bien · Amarillo: por pulir · Rojo: por trabajar · Blanco: faltó, sobró o no se evaluó. Toca una palabra para oírla y ver sus sonidos.</string>
     <string name="az_res_sin_palabras">No se reconocieron palabras del texto.</string>
     <string name="az_res_debiles">Sonidos débiles (fallaron en 3 de tus últimos 5 intentos): %1$s</string>
     <string name="az_res_aviso">Los números son una guía, no una medida exacta: la misma palabra puede variar mucho entre un intento y otro. Fíjate en lo que se repite.</string>
@@ -428,10 +428,10 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="dud_corta">Es una palabra muy corta: Azure se equivoca con facilidad aunque la digas bien.</string>
     <string name="dud_contra_si">Azure entendió la palabra, pero dio notas bajas a sus sonidos. Se contradice: no te guíes por esos números; repite.</string>
     <string name="dud_contra_no">Se oyó otra palabra, pero varios sonidos se parecen a los de «%1$s». Mira la duración de las vocales y ③ Comparar.</string>
-    <string name="dud_otra">Los sonidos se compararon con «%1$s», aunque se oyó otra palabra. No indican cómo pronuncias esa otra.</string>
+    <string name="dud_otra">Los números de abajo sí comparan tu voz con cada sonido de «%1$s».</string>
     <string name="dud_dudosa">Azure no estaba seguro de la palabra. Repite para confirmar.</string>
     <string name="dud_sin_comprobar">No se pudo comprobar qué palabra se entendió; los sonidos solos no bastan para saber si acertaste.</string>
-    <string name="dud_frase">En frases, Azure sabe de antemano el texto: puede dar por buena una palabra mal dicha. Para comprobar una, practícala en Palabra.</string>
+    <string name="dud_frase">Límite de Azure en frases: conoce el texto de antemano y puede dar por buena una palabra mal dicha. Lo que marca en amarillo o rojo sí merece atención. Para comprobar una palabra, practícala sola.</string>
     <string name="audio_android_frase">🔈 Voz de Android · sintética, entonación poco natural</string>
     <string name="voz_boton">🔈 %1$s</string>
     <string name="voz_titulo_corto">🔈 Voz</string>
@@ -637,8 +637,6 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="vel_medio_en">Medium</string>
     <string name="rep_practicar">🎙 Practicar</string>
     <string name="rep_practicar_en">🎙 Practise</string>
-    <string name="rep_practicar_cerrar">✕ Cerrar práctica</string>
-    <string name="rep_practicar_cerrar_en">✕ Close practice</string>
     <string name="btn_paso_grabarme_en">② Record</string>
     <string name="btn_paso_comparar_en">③ Compare</string>
     <string name="az_evaluar_en">④ Assess</string>
@@ -660,4 +658,13 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="grab_muy_corta_en">The recording was too short. Try again.</string>
     <string name="grab_sin_permiso_en">Recording needs microphone permission.</string>
     <string name="az_evaluando_en">Assessing with Azure…</string>
+    <string name="dud_adivina">«%1$s» es la palabra entera más parecida que encontró Azure. No significa que hayas pronunciado cada una de sus letras.</string>
+    <string name="az_det_letras">%1$d letras, %2$d sonidos: hay letras que no suenan y otras que juntas forman un solo sonido.</string>
+    <string name="btn_palabra_en">Word</string>
+    <string name="btn_frase_en">Phrase</string>
+    <string name="rep_verso">Verso</string>
+    <string name="rep_verso_en">Line</string>
+    <string name="rep_oracion">Oración</string>
+    <string name="rep_oracion_en">Sentence</string>
+    <string name="az_consumo_en">Usage</string>
 </resources>
