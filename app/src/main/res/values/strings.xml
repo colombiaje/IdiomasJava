@@ -350,8 +350,6 @@
     <string name="son_guia_error">Error típico:</string>
     <!-- Azure y límites de cada herramienta -->
     <string name="az_evaluar">④ Evaluar</string>
-    <string name="az_con">Con Azure</string>
-    <string name="az_sin">Sin Azure</string>
     <string name="az_consumo">Consumo</string>
     <string name="lim_boton">ⓘ</string>
     <string name="lim_titulo">Hasta dónde llega</string>
@@ -361,9 +359,6 @@
     <string name="lim_complemento">Complemente con:</string>
     <string name="lim_entendido">Entendido</string>
     <string name="can_c_limite">ⓘ Cantar ayuda al ritmo y la memoria; no mide la pronunciación. Azure no evalúa canto. Toca para saber más.</string>
-    <string name="az_guia_con">Con Azure: puedes evaluar, y las frases suenan con la voz elegida en 🔈.</string>
-    <string name="az_guia_sin">Sin Azure: no gasta cuota. Frases con la voz de Android; Grabarme y Comparar siguen igual.</string>
-    <string name="az_guia_sin_evaluar">Evaluar necesita Azure. Toca «Sin Azure» para activarlo, o usa ③ Comparar.</string>
     <string name="az_evaluando">Evaluando con Azure…</string>
     <string name="az_envio_titulo">Tu grabación se envía a Microsoft</string>
     <string name="az_envio">Para evaluar, la grabación de esta frase y su texto se envían a Azure, el servicio de Microsoft. Solo ocurre cuando tocas ④ Evaluar.
@@ -647,8 +642,6 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="rep_guia_grabada_en">Your recording: %1$d s. Compare it with ③, assess it with ④ or record again.</string>
     <string name="rep_guia_grabando">Di la frase en voz alta y toca ■ Terminé.</string>
     <string name="rep_guia_grabando_en">Say the phrase aloud and tap ■ Done.</string>
-    <string name="rep_evaluar_sin">Evaluar necesita Azure. Actívalo en una lectura: Practicar → «Sin Azure».</string>
-    <string name="rep_evaluar_sin_en">Assess needs Azure. Turn it on in a reading: Practicar → “Sin Azure”.</string>
     <string name="guia_cuenta_en">Get ready… %1$d</string>
     <string name="guia_grabando_palabra_en">Now! Say the word (it stops by itself).</string>
     <string name="guia_comparar_en">Done. Tap ③ Compare: first the model voice, then yours.</string>
@@ -668,4 +661,21 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="rep_oracion">Oración</string>
     <string name="rep_oracion_en">Sentence</string>
     <string name="az_consumo_en">Usage</string>
+    <!-- Interruptor de Azure: dice el estado -->
+    <string name="az_encendido">Azure: encendido</string>
+    <string name="az_encendido_en">Azure: on</string>
+    <string name="az_apagado">Azure: apagado</string>
+    <string name="az_apagado_en">Azure: off</string>
+    <string name="az_solo_evaluar">Azure: solo evaluar</string>
+    <string name="az_solo_evaluar_en">Azure: assess only</string>
+    <string name="az_guia_con">Azure encendido: suena la voz elegida y puedes evaluar.</string>
+    <string name="az_guia_con_en">Azure on: the chosen voice is used and you can assess.</string>
+    <string name="az_guia_solo">Azure encendido solo para evaluar: suena la voz de Android.</string>
+    <string name="az_guia_solo_en">Azure on for assessing only: the Android voice is used.</string>
+    <string name="az_guia_sin">Azure apagado: no gasta cuota. Suena la voz de Android; Grabarme y Comparar siguen igual.</string>
+    <string name="az_guia_sin_en">Azure off: no quota used. The Android voice is used; Record and Compare still work.</string>
+    <string name="az_encender_msg">Evaluar necesita Azure. Al encenderlo, también cambia la voz que suena, si elegiste una de Azure.</string>
+    <string name="az_encender_msg_en">Assess needs Azure. Turning it on also changes the voice you hear, if you chose an Azure one.</string>
+    <string name="az_encender_si">Encender y evaluar</string>
+    <string name="az_encender_si_en">Turn on and assess</string>
 </resources>

@@ -202,8 +202,26 @@
         <FrameLayout
             android:id="@+id/manija"
             android:layout_width="match_parent"
-            android:layout_height="22dp"
+            android:layout_height="38dp"
             android:contentDescription="@string/panel_manija">
+
+            <!-- Vale para todo el panel: escuchar y practicar -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModoAzure"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="0dp"
+                android:text="@string/az_apagado"
+                android:textSize="12sp" />
 
             <View
                 android:layout_width="44dp"
@@ -630,22 +648,6 @@
                     android:paddingStart="2dp"
                     android:paddingEnd="2dp"
                     android:text="@string/az_evaluar"
-                    android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/btnModoAzure"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_weight="1.1"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:text="@string/az_sin"
                     android:textSize="13sp" />
 
                 <Button

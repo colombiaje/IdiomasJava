@@ -104,6 +104,7 @@ public class RepasoActivity extends AppCompatActivity {
         int acento = getColor(en ? R.color.modo_ingles_acento : R.color.modo_es_acento);
         findViewById(R.id.raiz).setBackgroundColor(fondo);
         findViewById(R.id.barraPos).setBackgroundColor(getColor(en ? R.color.modo_ingles_panel : R.color.modo_es_panel));
+        pintarAzure();
         sw.setText(en ? R.string.modo_ingles : R.string.modo_espanol);
         sw.setTextColor(acento);
         tvPista.setTextColor(acento);
@@ -118,6 +119,11 @@ public class RepasoActivity extends AppCompatActivity {
         btnPracticar.setText(tr(R.string.rep_practicar, R.string.rep_practicar_en));
         ((Button) findViewById(R.id.btnAbrirTexto)).setText(tr(R.string.rep_abrir, R.string.rep_abrir_en));
         ((Button) findViewById(R.id.btnQuitarRep)).setText(tr(R.string.rep_borrar, R.string.rep_borrar_en));
+    }
+
+    private void pintarAzure() {
+        PanelAzure.pintarInterruptor(this, findViewById(R.id.btnModoAzure), en);
+        findViewById(R.id.btnEvaluarRep).setAlpha(Azure.activado(this) && Azure.hayClave(this) ? 1f : 0.5f);
     }
 
     /** Cambia la capa sin perder la tarjeta ni si ya se mostró la respuesta. */
@@ -194,6 +200,11 @@ public class RepasoActivity extends AppCompatActivity {
             }
 
             @Override
+            public void azureCambio() {
+                pintarAzure();
+            }
+
+            @Override
             public boolean ingles() {
                 return en;
             }
@@ -256,6 +267,13 @@ public class RepasoActivity extends AppCompatActivity {
         pintarCapa();
         sw.setOnCheckedChangeListener((v, si) -> cambiarCapa(si));
         btnOirCtx.setOnClickListener(v -> oirContexto());
+        findViewById(R.id.btnModoAzure).setOnClickListener(v -> {
+            if (practica.ocupada()) return;
+            PanelAzure.cambiarInterruptor(this, en, () -> {
+                detenerAudio();
+                pintarAzure();
+            });
+        });
 
         findViewById(R.id.btnVolver).setOnClickListener(v -> atras());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -313,6 +331,7 @@ public class RepasoActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        pintarAzure();
         if (modoGuardado() != en) sw.setChecked(!en); // cambió en el lector o en Canciones
         if (!enTarjeta) mostrarLista();
     }

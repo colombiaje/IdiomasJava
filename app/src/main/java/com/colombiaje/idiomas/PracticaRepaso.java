@@ -35,6 +35,9 @@ final class PracticaRepaso {
 
         boolean ingles();
 
+        /** Se encendió Azure o cambió la clave desde la práctica. */
+        void azureCambio();
+
         /** Se abrió o se cerró el panel. */
         void cambio(boolean abierta);
     }
@@ -80,7 +83,7 @@ final class PracticaRepaso {
         });
         android.widget.FrameLayout equis = a.findViewById(R.id.cerrarPractica);
         equis.addView(Cerrar.equis(a, this::cerrar));
-        a.findViewById(R.id.btnConsumoRep).setOnClickListener(v -> PanelAzure.consumo(a, () -> { }));
+        a.findViewById(R.id.btnConsumoRep).setOnClickListener(v -> PanelAzure.consumo(a, casa::azureCambio));
         btnGrabar.setOnClickListener(v -> {
             if (grabando) terminar();
             else casa.pedirMicrofono();
@@ -291,11 +294,14 @@ final class PracticaRepaso {
     private void evaluar() {
         if (evaluando || ocupada()) return;
         if (!Azure.hayClave(a)) {
-            PanelAzure.pedirClave(a, () -> { });
+            PanelAzure.pedirClave(a, casa::azureCambio);
             return;
         }
         if (!Azure.activado(a)) {
-            guia.setText(tr(R.string.rep_evaluar_sin, R.string.rep_evaluar_sin_en));
+            PanelAzure.encenderParaEvaluar(a, casa.ingles(), () -> {
+                casa.azureCambio();
+                evaluar();
+            });
             return;
         }
         SharedPreferences sp = a.getSharedPreferences("azure", AppCompatActivity.MODE_PRIVATE);

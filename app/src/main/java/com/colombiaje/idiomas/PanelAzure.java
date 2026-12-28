@@ -100,6 +100,43 @@ final class PanelAzure {
         });
     }
 
+    // ---------- Interruptor (Lectura y Repaso) ----------
+
+    /** Dice el estado, no la orden: encendido (azul), solo evaluar (voz de Android elegida) o apagado (gris). */
+    static void pintarInterruptor(AppCompatActivity a, com.google.android.material.button.MaterialButton b, boolean en) {
+        boolean con = Azure.activado(a) && Azure.hayClave(a), voz = Azure.hablaAzure(a);
+        b.setText(!con ? (en ? R.string.az_apagado_en : R.string.az_apagado)
+                : voz ? (en ? R.string.az_encendido_en : R.string.az_encendido)
+                : (en ? R.string.az_solo_evaluar_en : R.string.az_solo_evaluar));
+        int azul = a.getColor(R.color.encabezado_fondo), gris = a.getColor(R.color.dic_fuente);
+        b.setTextColor(con ? 0xFFFFFFFF : gris);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(con ? azul : 0));
+        b.setStrokeColor(android.content.res.ColorStateList.valueOf(con ? azul : gris));
+    }
+
+    static void cambiarInterruptor(AppCompatActivity a, boolean en, Runnable alCambiar) {
+        if (!Azure.hayClave(a)) {
+            pedirClave(a, alCambiar);
+            return;
+        }
+        Azure.activar(a, !Azure.activado(a));
+        alCambiar.run();
+        Toast.makeText(a, !Azure.activado(a) ? (en ? R.string.az_guia_sin_en : R.string.az_guia_sin)
+                : Azure.hablaAzure(a) ? (en ? R.string.az_guia_con_en : R.string.az_guia_con)
+                : (en ? R.string.az_guia_solo_en : R.string.az_guia_solo), Toast.LENGTH_LONG).show();
+    }
+
+    /** ④ con Azure apagado: lo dice claro y ofrece encenderlo ahí mismo. */
+    static void encenderParaEvaluar(AppCompatActivity a, boolean en, Runnable luego) {
+        Cerrar.en(new AlertDialog.Builder(a).setTitle(en ? R.string.az_apagado_en : R.string.az_apagado)
+                .setMessage(en ? R.string.az_encender_msg_en : R.string.az_encender_msg)
+                .setPositiveButton(en ? R.string.az_encender_si_en : R.string.az_encender_si, (d, w) -> {
+                    Azure.activar(a, true);
+                    luego.run();
+                })
+                .setNegativeButton(android.R.string.cancel, null).show());
+    }
+
     // ---------- Consumo ----------
 
     static void consumo(AppCompatActivity a, Runnable alCambiar) {

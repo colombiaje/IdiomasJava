@@ -854,22 +854,19 @@ public class LectorActivity extends AppCompatActivity {
 
     private void pintarModoAzure() {
         boolean con = Azure.activado(this) && Azure.hayClave(this);
-        ((Button) findViewById(R.id.btnModoAzure)).setText(con ? R.string.az_con : R.string.az_sin);
+        PanelAzure.pintarInterruptor(this, findViewById(R.id.btnModoAzure), false);
         findViewById(R.id.btnEvaluar).setAlpha(con ? 1f : 0.5f);
         ((Button) findViewById(R.id.btnVoz)).setText(getString(R.string.voz_boton,
                 Azure.hablaAzure(this) ? Azure.nombreVoz(Azure.voz(this)) : "Android"));
     }
 
     private void cambiarModoAzure() {
-        if (!Azure.hayClave(this)) {
-            PanelAzure.pedirClave(this, this::pintarModoAzure);
-            return;
-        }
-        Azure.activar(this, !Azure.activado(this));
-        azureVozDesde = 0;
-        detener();
-        pintarModoAzure();
-        tvGuia.setText(Azure.activado(this) ? R.string.az_guia_con : R.string.az_guia_sin);
+        if (grabandoTexto || cuenta != null || evaluando) return;
+        PanelAzure.cambiarInterruptor(this, false, () -> {
+            azureVozDesde = 0;
+            detener();
+            pintarModoAzure();
+        });
     }
 
     private void evaluar() {
@@ -879,7 +876,10 @@ public class LectorActivity extends AppCompatActivity {
             return;
         }
         if (!Azure.activado(this)) {
-            tvGuia.setText(R.string.az_guia_sin_evaluar);
+            PanelAzure.encenderParaEvaluar(this, false, () -> {
+                pintarModoAzure();
+                evaluar();
+            });
             return;
         }
         SharedPreferences sp = getSharedPreferences("azure", MODE_PRIVATE);
@@ -1252,13 +1252,19 @@ public class LectorActivity extends AppCompatActivity {
      * también la palabra (onRangeStart).
      */
     private void hablar(int parrafo, int ini, int fin) {
-        boolean esPalabra = ini == palIni && fin == palFin;
+        boolean esPalabra = esUnaPalabra(parrafo, ini, fin);
         if (Azure.hablaAzure(this) && System.currentTimeMillis() >= azureVozDesde) {
             hablarAzure(parrafo, ini, fin);
         } else {
             hablarAndroid(parrafo, ini, fin);
             if (!esPalabra && ttsListo) tvFuenteAudio.setText(R.string.audio_android_frase);
         }
+    }
+
+    /** Lo elegido es una sola palabra (una frase abierta desde Repaso también llega en palIni..palFin). */
+    private boolean esUnaPalabra(int parrafo, int ini, int fin) {
+        return ini == palIni && fin == palFin
+                && !parrafos.get(parrafo).substring(ini, fin).trim().matches("(?s).*\\s.*");
     }
 
     /** Voz neuronal de Azure (frases, párrafos y palabras sin voz humana); si falla, sigue la de Android desde ese punto. */
@@ -1274,10 +1280,16 @@ public class LectorActivity extends AppCompatActivity {
         final List<String> textos = new ArrayList<>();
         for (int[] t : trozos) textos.add(texto.substring(t[0], t[1]));
         if (textos.isEmpty()) return;
+        if (!esUnaPalabra(parrafo, ini, fin)) { // con su coma o punto, Azure sabe cómo entonar el final
+            int u = trozos.get(trozos.size() - 1)[1];
+            if (u < texto.length() && ",;:.?!".indexOf(texto.charAt(u)) >= 0) {
+                textos.set(textos.size() - 1, textos.get(textos.size() - 1) + texto.charAt(u));
+            }
+        }
         final String voz = Azure.voz(this);
         final int nivel = nivelVelocidad();
         // Palabra: un solo audio para las tres velocidades (la versión lenta de Azure cobraría 31 caracteres más)
-        final boolean esPalabra = ini == palIni && fin == palFin;
+        final boolean esPalabra = esUnaPalabra(parrafo, ini, fin);
         final int cambio = esPalabra || nivel == 2 ? 0 : nivel == 0 ? -40 : -20;
         final float ritmo = esPalabra ? velocidadHumana() : 1f;
         Limites.primeraVez(this, "voz_azure", () -> {
@@ -1347,7 +1359,7 @@ public class LectorActivity extends AppCompatActivity {
         String texto = parrafos.get(parrafo);
         trasNativa = null;
         vozHumana.detener();
-        if (fin - ini > 0 && !(ini == palIni && fin == palFin)) tvFuenteAudio.setText("");
+        if (fin - ini > 0 && !esUnaPalabra(parrafo, ini, fin)) tvFuenteAudio.setText("");
         leyIni = leyFin = -1;
         clIni = clFin = -1;
         tts.setSpeechRate(velocidad());
@@ -1566,6 +1578,7 @@ public class LectorActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         manejador.postDelayed(consultaPeriodica, CONSULTA_CADA_MS);
+        pintarModoAzure(); // pudo cambiar en Repaso
     }
 
     private void restaurarEstado() {
