@@ -430,8 +430,8 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="audio_android_frase">🔈 Voz de Android · sintética, entonación poco natural</string>
     <string name="voz_boton">🔈 %1$s</string>
     <string name="voz_titulo_corto">🔈 Voz</string>
-    <string name="voz_titulo">Voz para frases, párrafos y palabras sin voz humana</string>
-    <string name="voz_titulo_sin_red">Voz para frases, párrafos y palabras sin voz humana (sin confirmar con Azure)</string>
+    <string name="voz_titulo">Voz para frases, párrafos y palabras</string>
+    <string name="voz_titulo_sin_red">Voz para frases, párrafos y palabras (sin confirmar con Azure)</string>
     <string name="voz_mujer">%1$s · mujer · Azure</string>
     <string name="voz_hombre">%1$s · hombre · Azure</string>
     <string name="voz_android">Android · no gasta cuota</string>
@@ -678,4 +678,6 @@ Grabarme y Comparar no envían nada: se quedan en este equipo.</string>
     <string name="az_encender_msg_en">Assess needs Azure. Turning it on also changes the voice you hear, if you chose an Azure one.</string>
     <string name="az_encender_si">Encender y evaluar</string>
     <string name="az_encender_si_en">Turn on and assess</string>
+    <string name="voz_en_palabras">Usar esta voz también en las palabras que tienen grabación humana</string>
+    <string name="az_res_toda">▶ Oír toda la frase</string>
 </resources>

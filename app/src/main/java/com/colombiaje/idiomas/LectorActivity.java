@@ -435,9 +435,9 @@ public class LectorActivity extends AppCompatActivity {
         tramoLibre = false;
         adapter.notifyItemChanged(selParrafo);
         final int p = selParrafo, a = palIni, b = palFin;
-        String[] audio = Diccionario.audioDe(parrafos.get(p).substring(a, b));
+        String[] audio = Azure.grabacion(this, parrafos.get(p).substring(a, b));
         if (audio == null) {
-            tvFuenteAudio.setText(R.string.audio_sintetico);
+            tvFuenteAudio.setText(Azure.vozEnPalabras(this) ? R.string.audio_android_frase : R.string.audio_sintetico);
             hablar(p, a, b);
             return;
         }
@@ -670,7 +670,7 @@ public class LectorActivity extends AppCompatActivity {
     /** Voz nativa del texto elegido: en Palabra, la grabación humana si existe; si no, TTS. */
     private void sonarNativa(Runnable despues) {
         final int p = selParrafo, a = tramoIni, b = tramoFin;
-        String[] audio = practicaPalabra() ? Diccionario.audioDe(parrafos.get(p).substring(a, b)) : null;
+        String[] audio = practicaPalabra() ? Azure.grabacion(this, parrafos.get(p).substring(a, b)) : null;
         if (audio == null) {
             hablar(p, a, b);
             trasNativa = despues;
@@ -849,7 +849,7 @@ public class LectorActivity extends AppCompatActivity {
         if (!practicaPalabra()) return Azure.hablaAzure(this) ? "voz_azure" : "voz_android";
         String sintetica = Azure.hablaAzure(this) ? "voz_azure" : "voz_android";
         if (selParrafo < 0 || tramoIni < 0) return sintetica;
-        return Diccionario.audioDe(parrafos.get(selParrafo).substring(tramoIni, tramoFin)) != null
+        return Azure.grabacion(this, parrafos.get(selParrafo).substring(tramoIni, tramoFin)) != null
                 ? "voz_humana" : sintetica;
     }
 

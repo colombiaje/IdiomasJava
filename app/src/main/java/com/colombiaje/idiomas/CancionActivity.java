@@ -1142,7 +1142,7 @@ public class CancionActivity extends AppCompatActivity {
         azure.detener();
         if (tts != null) tts.stop();
         final float ritmo = velocidad < 1f ? 0.75f : 1f;
-        String[] audio = Diccionario.audioDe(w);
+        String[] audio = Azure.grabacion(this, w);
         if (audio == null) {
             voz.detener();
             conAzure(w, ritmo);

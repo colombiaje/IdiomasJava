@@ -781,7 +781,7 @@ public class RepasoActivity extends AppCompatActivity {
             trasTts = alTerminar;
             hablar(t, "rep");
         });
-        String[] audio = palabra && Diccionario.listo() ? Diccionario.audioDe(t) : null;
+        String[] audio = palabra ? Azure.grabacion(this, t) : null;
         if (audio == null) {
             sintetica.run();
             return;

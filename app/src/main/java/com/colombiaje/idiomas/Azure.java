@@ -158,6 +158,24 @@ final class Azure {
         sp(c).edit().putString("voz", v).apply();
     }
 
+    /** ¿La voz elegida suena también en las palabras que tienen grabación humana? */
+    static boolean vozEnPalabras(Context c) {
+        return sp(c).getBoolean("voz_palabras", false) && (hablaAzure(c) || ANDROID.equals(voz(c)));
+    }
+
+    static boolean marcaPalabras(Context c) {
+        return sp(c).getBoolean("voz_palabras", false);
+    }
+
+    static void marcarPalabras(Context c, boolean si) {
+        sp(c).edit().putBoolean("voz_palabras", si).apply();
+    }
+
+    /** Grabación humana que debe sonar para la palabra; null si no hay o si se prefirió la voz elegida. */
+    static String[] grabacion(Context c, String palabra) {
+        return vozEnPalabras(c) || !Diccionario.listo() ? null : Diccionario.audioDe(palabra);
+    }
+
     static String nombreVoz(String v) {
         for (String[] x : VOCES) if (x[0].equals(v)) return x[1];
         return v;

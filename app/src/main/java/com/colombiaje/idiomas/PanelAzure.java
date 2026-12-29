@@ -211,6 +211,16 @@ final class PanelAzure {
         ids.add(Azure.ANDROID);
         nombres.add(a.getString(R.string.voz_android));
         String actual = Azure.hablaAzure(a) ? Azure.voz(a) : Azure.ANDROID;
+        android.widget.CheckBox palabras = new android.widget.CheckBox(a);
+        palabras.setText(R.string.voz_en_palabras);
+        palabras.setChecked(Azure.marcaPalabras(a));
+        palabras.setOnCheckedChangeListener((x, si) -> {
+            Azure.marcarPalabras(a, si);
+            alCambiar.run();
+        });
+        android.widget.FrameLayout pie = new android.widget.FrameLayout(a);
+        pie.setPadding(dp(a, 18), dp(a, 4), dp(a, 18), dp(a, 4));
+        pie.addView(palabras);
         Cerrar.en(new AlertDialog.Builder(a).setTitle(hay == null ? R.string.voz_titulo_sin_red : R.string.voz_titulo)
                 .setSingleChoiceItems(nombres.toArray(new String[0]), ids.indexOf(actual), (d, i) -> {
                     Azure.elegirVoz(a, ids.get(i));
@@ -219,6 +229,7 @@ final class PanelAzure {
                     d.dismiss();
                     alCambiar.run();
                 })
+                .setView(pie)
                 .setPositiveButton(R.string.dic_cerrar, null)
                 .setNegativeButton(R.string.az_consumo, (d, w) -> consumo(a, alCambiar))
                 .setNeutralButton(R.string.voz_limites, (d, w) -> Limites.mostrar(a, "voz_azure", "voz_android"))
@@ -334,6 +345,29 @@ final class PanelAzure {
             v.addView(gris(a, a.getString(R.string.dud_corta)), ancho(a, 8));
         }
         v.addView(gris(a, a.getString(R.string.az_res_aviso)), ancho(a, 8));
+
+        if (!esPalabra) {
+            TextView fuente = gris(a, "");
+            Button toda = new com.google.android.material.button.MaterialButton(a, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            toda.setAllCaps(false);
+            toda.setText(R.string.az_res_toda);
+            boolean[] suena = {false};
+            toda.setOnClickListener(x -> {
+                if (suena[0]) {
+                    voz.callar();
+                    return;
+                }
+                voz.frase(texto, fuente, () -> {
+                    suena[0] = false;
+                    toda.setText(R.string.az_res_toda);
+                });
+                suena[0] = true;
+                toda.setText(R.string.rep_parar);
+            });
+            v.addView(toda, ancho(a, 8));
+            v.addView(fuente);
+        }
 
         Button cerrar = new com.google.android.material.button.MaterialButton(a);
         cerrar.setAllCaps(false);
